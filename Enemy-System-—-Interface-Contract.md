@@ -1,4 +1,4 @@
-# Enemy System — Interface Contract
+
 
 **Team 1** | Skeleton delivered (placeholder implementations) | Issues: [#1](https://github.com/UQcsse3200/2026-studio-3/issues/1), [#17](https://github.com/UQcsse3200/2026-studio-3/issues/17)
 
