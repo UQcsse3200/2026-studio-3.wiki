@@ -114,9 +114,9 @@ All 12 `CardLibraryTest` tests currently pass.
 
 ## Current Integration Status
 
-The Card Library is currently using a minimal `CardConfig` stub while the final Card Data Model implementation from [#31](https://github.com/UQcsse3200/2026-studio-3/issues/31) is being integrated.
+The Card Library now uses the official `CardConfig` from [#31](https://github.com/UQcsse3200/2026-studio-3/issues/31). Cards are registered and retrieved using the public `id` field.
 
-Once the final `CardConfig` is merged, the temporary stub will be removed and this documentation will be updated if required.
+Per-card field validation remains the responsibility of `CardConfig.validate()` and the card loader. `CardLibrary.register()` only enforces collection-level rules such as unique IDs.
 
 Filtering by card type or rarity is not currently part of the Card Library API and is considered an optional extension.
 
