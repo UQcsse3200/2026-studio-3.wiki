@@ -4,8 +4,9 @@ The Card Library is Team 6's central registry of card definitions. Other systems
 
 Public retrieval goes through `CardService`. `CardLibrary` is the implementation that also registers cards.
 
-- `CardService`: [source](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6-Ziqin/source/core/src/main/com/csse3200/game/cards/CardService.java)
-- `CardLibrary`: [source](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6-Ziqin/source/core/src/main/com/csse3200/game/cards/CardLibrary.java)
+- `CardService`: [source](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6/source/core/src/main/com/csse3200/game/cards/CardService.java)
+- `CardLibrary`: [source](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6/source/core/src/main/com/csse3200/game/cards/CardLibrary.java)
+- Initial card set: [Initial Cards](Initial-Cards)
 
 Team 5 and other gameplay systems should depend on `CardService`. Card loading within Team 6 uses `CardLibrary.register(...)`.
 
@@ -29,7 +30,7 @@ CardLibrary library = new CardLibrary(List.of(strike, defend));
 
 `register()` stores each card using its unique ID.
 
-It does not validate individual card fields such as energy cost, rarity, type, or effect information. Per-card validation is the responsibility of `CardConfig.validate()` and the card loading/validation component.
+It does not validate individual card fields such as energy cost, rarity, type, or effect information. Per-card validation is the responsibility of `CardValidator` and `CardConfigLoader`.
 
 ## Retrieving Cards
 
@@ -78,7 +79,7 @@ List<CardConfig> allCards = cards.getAllCards();
 ## What This API Does Not Do
 
 - It does not load JSON files. This is handled by the card loading component.
-- It does not validate energy cost, rarity, type, target type, or effect fields. This is handled by `CardConfig.validate()` and the loading/validation component.
+- It does not validate energy cost, rarity, type, target type, or effect fields. This is handled by `CardValidator` and `CardConfigLoader`.
 - It does not create in-game card entities. Runtime card entity ownership is handled through Team 5 / Team 6 integration.
 
 ## Example for Other Teams
@@ -116,10 +117,10 @@ All 12 `CardLibraryTest` tests currently pass.
 
 The Card Library now uses the official `CardConfig` from [#31](https://github.com/UQcsse3200/2026-studio-3/issues/31). Cards are registered and retrieved using the public `id` field.
 
-Per-card field validation remains the responsibility of `CardConfig.validate()` and the card loader. `CardLibrary.register()` only enforces collection-level rules such as unique IDs.
+Per-card field validation remains the responsibility of `CardValidator` and the card loader. `CardLibrary.register()` only enforces collection-level rules such as unique IDs.
 
 Filtering by card type or rarity is not currently part of the Card Library API and is considered an optional extension.
 
 ## Where to Get It
 
-Currently on the `Feature6-Ziqin` branch.
+Merged into the team branch `Feature6`.

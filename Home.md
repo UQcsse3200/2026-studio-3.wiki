@@ -3,6 +3,10 @@ You can use the navigation bar on the right to find the page you're looking for.
 
 **A recommended starting place is [Getting Started](Getting-Started).**
 
+## Team 6 — Cards
+* [Card Library API](Card-Library-API)
+* [Initial Cards](Initial-Cards)
+
 ## Game Engine Links:
 * Entities and Components
   * [Entity Component System (ECS)](Entity-Component-System-(ECS))

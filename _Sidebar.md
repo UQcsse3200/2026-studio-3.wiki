@@ -56,6 +56,13 @@
 
 [Settings](Settings)
 
+<details>
+  <summary>Cards (Team 6)</summary>
+
+  * [Card Library API](Card-Library-API)
+  * [Initial Cards](Initial-Cards)
+</details>
+
 ## Troubleshooting
 
 [MacOS Setup Guide](MacOS-Setup-Guide)
