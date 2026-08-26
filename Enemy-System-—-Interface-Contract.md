@@ -236,18 +236,7 @@ We need Team 7 to confirm:
 - The class name of the player stats component
 - The signature of its damage method (ours is `takeDamage(int)`; it'd be good to keep both sides consistent)
 
-### Q2: Should damage be typed?
-
-`takeDamage(int)` currently doesn't distinguish damage types, and enemies have a single `armour` field. Team 1 has considered splitting this into physical armour and a magic shield, but that requires **the damage source to declare its own type** — implementing it on the enemy side alone achieves nothing.
-
-We need to confirm:
-
-- Team 5 / Team 6: will cards carry a damage type?
-- Team 7: is player armour a single value, or split by type?
-
-If we go ahead, the extension would be an additional `takeDamage(int, DamageType)` overload, and **existing calls would be unaffected**.
-
-### Q3: Who owns status effects on enemies?
+### Q2: Who owns status effects on enemies?
 
 `IntentType` already reserves `BUFF` and `DEBUFF`, but `EnemyIntent` only carries a type and a value, which can't express *which* effect or *how many turns* it lasts.
 
