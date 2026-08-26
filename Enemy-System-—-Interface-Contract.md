@@ -153,8 +153,8 @@ behaviour.executeIntent(playerEntity);
 |---|---|
 | `ATTACK` | Deals damage to the player |
 | `DEFEND` | Grants the enemy armour |
-| `BUFF` | Strengthens the enemy (see Q3) |
-| `DEBUFF` | Weakens the player (see Q3) |
+| `BUFF` | Strengthens the enemy (see Q2) |
+| `DEBUFF` | Weakens the player (see Q2) |
 | `UNKNOWN` | Intent is hidden or not yet decided |
 
 ### EnemyTier
@@ -213,7 +213,7 @@ These are placeholder implementations. The behaviour below isn't final, but **th
 |---|---|---|
 | Enemy roster | Empty. Every id misses and returns a fully-default enemy (1 health / 0 attack / 0 armour). `availableEnemies()` returns an empty list | [#18](https://github.com/UQcsse3200/2026-studio-3/issues/18) |
 | Behaviour patterns | `rollIntent()` always returns "attack for 5" and ignores the `behaviour` field | [#20](https://github.com/UQcsse3200/2026-studio-3/issues/20) |
-| BUFF / DEBUFF | `executeIntent()` only handles `ATTACK` and `DEFEND`; other types are skipped silently | See Q3 |
+| BUFF / DEBUFF | `executeIntent()` only handles `ATTACK` and `DEFEND`; other types are skipped silently | See Q2 |
 | Enemies attacking the player | Deals no damage | See Q1 |
 | Rendering | Enemy entities carry only the stats and behaviour components — no texture or animation | [#21](https://github.com/UQcsse3200/2026-studio-3/issues/21) |
 
