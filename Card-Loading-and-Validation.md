@@ -55,13 +55,13 @@ Other systems should retrieve card definitions through `CardLibrary` or `CardSer
 
 Before creating any cards, the loader checks that:
 
-* The filename is not `null` or blank.
-* The requested file exists.
-* The file contains valid JSON.
-* The JSON root is an object.
-* The root contains a `cards` array.
-* The `cards` array contains at least one entry.
-* Every card entry is a JSON object.
+- The filename is not `null` or blank.
+- The requested file exists.
+- The file contains valid JSON.
+- The JSON root is an object.
+- The root contains a `cards` array.
+- The `cards` array contains at least one entry.
+- Every card entry is a JSON object.
 
 Every card must explicitly contain these fields:
 
@@ -91,15 +91,15 @@ The loader never returns a partially valid collection. If any error is found, lo
 
 `CardLoadingException` is thrown when the configuration cannot be loaded or validated. Examples include:
 
-* Missing or invalid file paths
-* Malformed JSON
-* Invalid root structures
-* Missing or empty `cards` arrays
-* Null or non-object card entries
-* Missing required fields
-* Unsupported enum values
-* Invalid card or effect values
-* Duplicate card IDs
+- Missing or invalid file paths
+- Malformed JSON
+- Invalid root structures
+- Missing or empty `cards` arrays
+- Null or non-object card entries
+- Missing required fields
+- Unsupported enum values
+- Invalid card or effect values
+- Duplicate card IDs
 
 Malformed JSON errors preserve the original exception as the cause. This provides useful diagnostic information without exposing partially loaded card data.
 
@@ -134,20 +134,20 @@ Successfully loaded cards are returned as an immutable list. This prevents calle
 
 `CardConfigLoaderTest` contains 13 tests covering:
 
-* Valid configuration loading
-* Default file loading
-* Registration with `CardLibrary`
-* Immutable results
-* Null and blank filenames
-* Missing files
-* Malformed JSON
-* Invalid root structures
-* Missing and empty `cards` arrays
-* Null card entries
-* Missing required fields
-* Invalid card values and unsupported types
-* Duplicate card IDs
-* Aggregated validation errors
+- Valid configuration loading
+- Default file loading
+- Registration with `CardLibrary`
+- Immutable results
+- Null and blank filenames
+- Missing files
+- Malformed JSON
+- Invalid root structures
+- Missing and empty `cards` arrays
+- Null card entries
+- Missing required fields
+- Invalid card values and unsupported types
+- Duplicate card IDs
+- Aggregated validation errors
 
 The tests can be run from the `source` directory:
 
@@ -166,15 +166,15 @@ All loader tests, existing project tests and formatting checks passed after inte
 
 ## Known Limitations
 
-* `texturePath` is checked only for a non-blank value. The loader does not confirm that the referenced artwork exists on disk.
-* The current production card artwork paths are placeholders and their image files have not yet been added.
-* `description` is required by `CardConfigLoader`, but it is not currently required by `CardValidator`.
-* Card IDs are case-sensitive.
-* Any invalid card prevents the entire configuration from loading; partial loading is intentionally unsupported.
+- `texturePath` is checked only for a non-blank value. The loader does not confirm that the referenced artwork exists on disk.
+- The current production card artwork paths are placeholders and their image files have not yet been added.
+- `description` is required by `CardConfigLoader`, but it is not currently required by `CardValidator`.
+- Card IDs are case-sensitive.
+- Any invalid card prevents the entire configuration from loading; partial loading is intentionally unsupported.
 
 ## Related Documentation
 
-[Cards / Library Feature Ticket](https://github.com/UQcsse3200/2026-studio-3/issues/5)
-[Card Loading and Validation](https://github.com/UQcsse3200/2026-studio-3/issues/37)
-[Card Loading and Validation Pull Request](https://github.com/UQcsse3200/2026-studio-3/pull/48)
-[Card Data Model Document](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-Data-Model)
+- [Cards / Library Feature Ticket](https://github.com/UQcsse3200/2026-studio-3/issues/5)
+- [Card Loading and Validation](https://github.com/UQcsse3200/2026-studio-3/issues/37)
+- [Card Loading and Validation Pull Request](https://github.com/UQcsse3200/2026-studio-3/pull/48)
+- [Card Data Model Document](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-Data-Model)
