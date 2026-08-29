@@ -59,6 +59,7 @@
 <details>
   <summary>Cards (Team 6)</summary>
 
+  * [Card Data Model](Card-Data-Model)
   * [Card Library API](Card-Library-API)
   * [Initial Cards](Initial-Cards)
 </details>
