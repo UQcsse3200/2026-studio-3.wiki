@@ -174,9 +174,7 @@ All loader tests, existing project tests and formatting checks passed after inte
 
 ## Related Documentation
 
-* [[Card Data Model](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6/docs/wiki/Card-Data-Model.md)](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6/docs/wiki/Card-Data-Model.md)
-* [[Cards / Library Feature #5](https://github.com/UQcsse3200/2026-studio-3/issues/5)](https://github.com/UQcsse3200/2026-studio-3/issues/5)
-* [[Card Data Model and Validator #31](https://github.com/UQcsse3200/2026-studio-3/issues/31)](https://github.com/UQcsse3200/2026-studio-3/issues/31)
-* [[Card Library and Retrieval API #32](https://github.com/UQcsse3200/2026-studio-3/issues/32)](https://github.com/UQcsse3200/2026-studio-3/issues/32)
-* [[Card Loading and Validation #33](https://github.com/UQcsse3200/2026-studio-3/issues/33)](https://github.com/UQcsse3200/2026-studio-3/issues/33)
-* [[Card Loading and Validation PR #48](https://github.com/UQcsse3200/2026-studio-3/pull/48)](https://github.com/UQcsse3200/2026-studio-3/pull/48)
+[Cards / Library Feature Ticket](https://github.com/UQcsse3200/2026-studio-3/issues/5)
+[Card Loading and Validation](https://github.com/UQcsse3200/2026-studio-3/issues/37)
+[Card Loading and Validation Pull Request](https://github.com/UQcsse3200/2026-studio-3/pull/48)
+[Card Data Model Document](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-Data-Model)
