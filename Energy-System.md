@@ -4,7 +4,7 @@ Team 7 | Core API: stable, Turn lifecycle: pending Team 3 integration | Issues: 
 
 This page describes how other teams interact with the player's energy resource. The component is `EnergyComponent` — it tracks current and max energy, exposes safe spend/restore methods for the card system, and provides turn lifecycle hooks intended to be called by the turn/battle system.
 
-Like `CombatStatsComponent`, there's no separate energy class for enemies — `EnergyComponent` is player-only, attached directly by `PlayerFactory`.
+There's no separate energy class for enemies — `EnergyComponent` is player-only, attached directly by `PlayerFactory`.
 
 ## Quick Start
 
