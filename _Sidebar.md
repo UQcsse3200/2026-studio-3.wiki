@@ -63,6 +63,12 @@
   * [Initial Cards](Initial-Cards)
 </details>
 
+<details>
+  <summary>In-Combat Card Mechanics & Decks (Team 5)</summary> 
+
+  * [Card Effect Resolution](Card-Effect-Resolution) 
+</details>
+
 ## Troubleshooting
 
 [MacOS Setup Guide](MacOS-Setup-Guide)
