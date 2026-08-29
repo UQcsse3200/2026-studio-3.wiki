@@ -1,4 +1,4 @@
-Team 7 | Core API: stable, Turn lifecycle: pending Team 3 integration | Issues: #
+Team 7 | Core API: stable, Turn lifecycle
 
 ## Overview
 
