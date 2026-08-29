@@ -4,6 +4,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 **A recommended starting place is [Getting Started](Getting-Started).**
 
 ## Team 6 — Cards
+* [Card Data Model](Card-Data-Model)
 * [Card Library API](Card-Library-API)
 * [Initial Cards](Initial-Cards)
 
@@ -36,4 +37,3 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Terrain](Terrain)
 * [Concurrency & Threading](Concurrency-&-Threading): General-purpose multi-threading through the Job System.
 * [Settings](Settings): The Settings Screen.
-
