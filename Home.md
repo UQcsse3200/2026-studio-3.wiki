@@ -7,6 +7,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Data Model](Card-Data-Model)
 * [Card Library API](Card-Library-API)
 * [Initial Cards](Initial-Cards)
+* [Card Loading and Validation](Card-Loading-and-Validation)
 
 ## Team 5 — In-Combat Card Mechanics & Decks
 * [Card Effect Resolution](Card-Effect-Resolution)
