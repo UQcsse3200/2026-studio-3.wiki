@@ -14,6 +14,9 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Player & Battle Deck](Player-and-Battle-Deck)
 * [Card Effect Resolution](Card-Effect-Resolution)
 
+## Team 7 — Player system / Damage, money, health, energy, piety, other stats to make effects work / status effects
+* [Combat‐Stats‐System]
+
 ## Game Engine Links:
 * Entities and Components
   * [Entity Component System (ECS)](Entity-Component-System-(ECS))
