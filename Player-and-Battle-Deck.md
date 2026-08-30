@@ -1,7 +1,3 @@
-**Team 5** | Player & Battle Deck - implemented, integration pending | Branch: `Team5-Team6-integration-for-team5-test`
-
----
-
 ## Overview
 
 This page describes Team 5's deck-side card systems. These systems manage where cards are before and during combat. They do not define card data, apply card effects, calculate damage, or handle drag-and-drop card targeting.
@@ -70,14 +66,24 @@ The Player Deck only stores card ownership and deck order. It does not shuffle c
 
 The intended flow is:
 
-```text
-PlayerDeck
-  -> copied at battle start
-  -> BattleDeck draw pile
-  -> draw cards into hand
-  -> play or discard cards
-  -> move used cards into discard pile
-  -> reshuffle discard pile when the draw pile runs out
+```mermaid
+flowchart TD
+    A[PlayerDeck: owned card IDs] --> B[Create BattleDeck at battle start]
+    B --> C[Copy cards into draw pile]
+    C --> D[Shuffle draw pile]
+    D --> E[Draw cards]
+    E --> F[Hand]
+    F --> G{Card played?}
+    G -- Yes --> H[Validate card, target and energy]
+    H --> I[Resolve card effects]
+    I --> J[Move played card to discard pile]
+    G -- No, turn ends --> K[Discard hand]
+    K --> L[Discard pile]
+    J --> L
+    L --> M{Draw pile empty?}
+    M -- Yes --> N[Reshuffle discard pile into draw pile]
+    N --> C
+    M -- No --> E
 ```
 
 `BattleDeck.playCard(cardId)` only moves the card from hand to discard pile. Card validation, target selection, energy spending, and effect resolution should happen before or around this call in the wider combat flow.
