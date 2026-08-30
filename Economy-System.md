@@ -2,7 +2,7 @@
 <body>
 <!--StartFragment--><html><head></head><body><h1>Economy System</h1>
 <p><em>[Keira0206] · edited just now · 1 revision</em></p>
-<p><strong>Team 7 | Core API: stable, Persistence: pending confirmation with Team 4 | Issues: #[10]</strong></p>
+<p><strong>Team 7 | Core API: stable, Persistence: pending confirmation with Team 4 | Issues: #10</strong></p>
 <h2>Overview</h2>
 <p>This page describes how other teams interact with the player's gold resource. The component is <code>InventoryComponent</code> — it tracks the player's gold, exposes safe spend/add methods for the shop and reward systems, and enforces a hard floor of 0 (gold can never go negative).</p>
 <p>There's no separate inventory class for enemies — <code>InventoryComponent</code> is player-only, attached directly by <code>PlayerFactory</code>.</p>
