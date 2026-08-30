@@ -1,4 +1,4 @@
-Team 7 | Core API: stable, Turn lifecycle
+Team 7 | Core API: stable, Turn lifecycle | Issues: #2，#23
 
 ## Overview
 
