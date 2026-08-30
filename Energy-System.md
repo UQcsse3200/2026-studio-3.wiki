@@ -91,7 +91,7 @@ Confirmed with Team 5 — boolean return on spendEnergy() is sufficient for now.
 
 **Who calls `onTurnStart()`/`onTurnEnd()`, and when?**
 
-Confirmed with Team 3 (Aidan) — no specific `onTurnEnd()` behaviour is required 
+Confirmed with Team 3 — no specific `onTurnEnd()` behaviour is required 
 for now; this may be revisited pending a decision from the design committee. 
 `onTurnStart()` remains ready for Team 3 to call once the turn manager exists.
 
