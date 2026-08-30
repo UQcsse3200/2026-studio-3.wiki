@@ -4,6 +4,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 **A recommended starting place is [Getting Started](Getting-Started).**
 
 ## Team 6 — Cards
+* [Card Service & Testing](Card-Service-Testing)
 * [Card Data Model](Card-Data-Model)
 * [Card Library API](Card-Library-API)
 * [Initial Cards](Initial-Cards)
