@@ -87,11 +87,13 @@ entity.getEvents().addListener("updateEnergy", (Integer e) -> updateEnergyBar(e)
 
 **Does `spendEnergy()` need a more detailed failure reason?**
 
-Currently returns `boolean` only — insufficient energy and invalid (negative) input both return `false` with no distinction. If Team 5's card-play flow always checks `canAfford()` before calling `spendEnergy()`, `boolean` is sufficient. Confirm with Team 5.
+Confirmed with Team 5 — boolean return on spendEnergy() is sufficient for now. canAfford() isn't required for the initial integration but is planned for future UI use (e.g. greying out unplayable cards).
 
 **Who calls `onTurnStart()`/`onTurnEnd()`, and when?**
 
-These hooks exist but nothing calls them yet — needs Team 3's turn manager to be built and wired in. Confirm timing/ownership with Team 3.
+Confirmed with Team 3 (Aidan) — no specific `onTurnEnd()` behaviour is required 
+for now; this may be revisited pending a decision from the design committee. 
+`onTurnStart()` remains ready for Team 3 to call once the turn manager exists.
 
 ## Where to Get It
 
