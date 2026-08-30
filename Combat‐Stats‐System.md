@@ -1,4 +1,4 @@
-Team 7 | Health/Death: stable, Armor/Status Effects: in progress | Issues: #<fill in>
+Team 7 | Health/Death: stable, Armor/Block: stable, Status Effects: framework stable, turn-wiring pending | Issues: #47
 
 ## Overview
 This page describes how other teams interact with the player's combat stats. The
@@ -29,7 +29,7 @@ Tests / isolated usage — no factory needed
 
 `entity.addComponent(stats);`
 
-`stats.takeDamage(15);`      // health drops, armor/status effects apply first
+`stats.takeDamage(15);`      // health drops, block/armor absorb first
 
 `stats.heal(5);`              // heal cannot exceed max health
 
@@ -45,7 +45,7 @@ Tests / isolated usage — no factory needed
 | `int getMaxHealth()` | Max health |
 | `void setHealth(int health)` | Sets health directly, floored at 0, capped at max — prefer `takeDamage`/`heal` unless you have a reason to bypass them |
 | `void heal(int health)` | Adds health, ignores non-positive amounts, capped at max |
-| `void takeDamage(int damage)` | Full pipeline: status-effect modifiers → armor absorption → health. Fires the death event exactly once |
+| `void takeDamage(int damage)` | Pipeline: block absorption → armor absorption → health. No longer applies status-effect damage modifiers internally — see Status Effects section. Fires the death event exactly once |
 | `boolean isDead()` | True when health is 0 |
 | `void setMaxHealth(int)` / `void addMaxHealth(int)` | Floored at a minimum of 1 |
 
@@ -61,6 +61,10 @@ Tests / isolated usage — no factory needed
 
 
 ## Armor
+Permanent damage-reduction pool. Unlike Block (see below), Armor persists
+until consumed by incoming damage or explicitly cleared via `clearArmor()`
+— it does not reset automatically at any point in the turn cycle.
+
 | Method | Description |
 |---|---|
 | `int getArmor()` | Current armor |
@@ -73,15 +77,54 @@ Tests / isolated usage — no factory needed
 `stats.addArmor(5);`   // a defend card resolves
 // 20 health, 5 armor, takes 8 damage -> armor absorbs 5, remaining 3 reduces health
 
+## Block
+Per-turn damage-reduction pool, matching the "Slay the Spire" style block
+mechanic (Team 6). Unlike Armor, Block is intended to reset to 0 once per
+turn regardless of whether it was consumed.
+
+| Method | Description |
+|---|---|
+| `int getBlock()` | Current block |
+| `void setBlock(int block)` | Clamped to a minimum of 0 |
+| `void addBlock(int amount)` | Adds block, non-positive amounts ignored |
+| `void resetBlock()` | Sets block to 0 — intended to run once per turn |
+
+### Usage
+
+`stats.addBlock(5);`   // a defend card resolves
+// 20 health, 5 block, takes 8 damage -> block absorbs 5, remaining 3 reduces health
+
+### Damage resolution order
+`takeDamage(int damage)` absorbs incoming damage in this order: block first,
+then any remaining damage is absorbed by armor, then the remainder reduces
+health.
+
+`stats.addBlock(3);`
+`stats.addArmor(4);`
+`stats.takeDamage(10);`
+// 10 damage -> block absorbs 3, remaining 7 -> armor absorbs 4, remaining 3 -> health -3
+
 
 ## Status Effects
 | Method | Description |
 |---|---|
-| `void applyStatusEffect(StatusEffect effect)` | Applies an effect; overwrites an existing effect with the same id (not stacked) |
-| `StatusEffect getStatusEffect(String effectId)` | Returns the active effect, or null |
-| `boolean hasStatusEffect(String effectId)` | Whether an effect is active |
-| `void removeStatusEffect(String effectId)` | Removes an effect explicitly |
-| `void updateStatusEffects()` | Ticks all active effects down by one, removing expired ones. Must be called exactly once per turn — not yet wired to a turn manager |
+| `void applyStatusEffect(StatusEffect effect)` | Applies an effect; overwrites an existing effect with the same type (not stacked) |
+| `void applyStatusEffect(String type, int value, int duration)` | Convenience overload — builds the StatusEffect internally |
+| `StatusEffect getStatusEffect(String type)` | Returns the active effect, or null |
+| `boolean hasStatusEffect(String type)` | Whether an effect is active |
+| `void removeStatusEffect(String type)` | Removes an effect explicitly |
+| `void updateStatusEffects()` | Ticks all active effects down by one, removing expired ones. Effects with duration ≤ 0 are treated as permanent and never removed (e.g. Strength). Must be called exactly once per turn — not yet wired to a turn manager |
+
+`StatusEffect` fields are named `type` (String), `value` (int) and `duration`
+(int), aligned with Team 6's `EffectConfig` naming.
+
+### Usage
+
+`stats.applyStatusEffect(new StatusEffect("VULNERABLE", 2, 2));`
+
+`stats.applyStatusEffect("VULNERABLE", 2, 2);`   // three-arg overload
+
+`stats.applyStatusEffect("STRENGTH", 2, 0);`   // duration 0 = permanent
 
 ## Events
 Entities broadcast state changes through the event system. Listen rather than poll.
@@ -92,6 +135,7 @@ Entities broadcast state changes through the event system. Listen rather than po
 | `updateMaxHealth` | `int` max health | Every max-health write |
 | `entityIsDead` | none | Health reaches 0 — fires exactly once |
 | `updateArmor` | `int` current armor | Every armor write |
+| `updateBlock` | `int` current block | Every block write |
 | `statusEffectApplied` | `String` effect id | Effect applied |
 | `statusEffectRemoved` | `String` effect id | Effect removed or expired |
 
@@ -105,8 +149,13 @@ Entities broadcast state changes through the event system. Listen rather than po
 ## Current Limitations
 | Item | Current state |
 |---|---|
-| Status-effect damage formula | Placeholder — only one hard-coded "vulnerable" (+50% damage) effect exists. Not final, pending Team 5/6 sign-off |
-| `updateStatusEffects()` | Not called by anything yet — needs a turn manager that doesn't exist |
+## Current Limitations
+| Item | Current state |
+|---|---|
+| Status-effect damage formula | No longer owned by `CombatStatsComponent`. `takeDamage()` does not calculate any status-effect-based damage modification internally — callers needing this should read the relevant effect via `getStatusEffect()` and calculate it themselves |
+| `updateStatusEffects()` | Written and tested, but not yet called by anything — needs Team 3's turn event (`BattleController`), which isn't merged yet |
+| `resetBlock()` | Same situation as `updateStatusEffects()` — written and tested, not yet auto-called each turn, depends on the same Team 3 turn event |
+| NPC max health | Always equals starting health — no independent config field for NPCs yet |
 | NPC max health | Always equals starting health — no independent config field for NPCs yet |
 | `hit(CombatStatsComponent)` | Legacy collision-damage entry point (used by `TouchAttackComponent` on Ghost King). Routes through `takeDamage` correctly, but the whole collision-attack mechanic is a candidate for removal now that combat is card-driven |
 
