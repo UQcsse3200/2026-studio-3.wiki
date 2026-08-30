@@ -6,7 +6,7 @@ Related pages:
 
 - [Card Library API](Card-Library-API)
 - Source: [`cards.json`](https://github.com/UQcsse3200/2026-studio-3/blob/Feature6/source/core/assets/configs/cards.json)
-- End-to-end tests: `CardsEndToEndTest` on branch `Feature6-zeyu`
+- End-to-end tests: `CardsEndToEndTest` on branch `Feature6`
 
 ## Sprint Grouping → CardType Mapping
 
