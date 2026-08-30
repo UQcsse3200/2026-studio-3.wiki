@@ -11,6 +11,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Loading and Validation](Card-Loading-and-Validation)
 
 ## Team 5 — In-Combat Card Mechanics & Decks
+* [Player & Battle Deck](Player-and-Battle-Deck)
 * [Card Effect Resolution](Card-Effect-Resolution)
 
 ## Game Engine Links:

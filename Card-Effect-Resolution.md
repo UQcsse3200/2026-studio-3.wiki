@@ -206,5 +206,5 @@ Not yet on `main`. Please don't merge other team branches into this one directly
 
 - [Card Library API](Card-Library-API) — Team 6, where `CardConfig` / `EffectConfig` / `CardService` come from
 - [Initial Cards](Initial-Cards) — Team 6's six Sprint 1 example cards
-- Player & Battle Deck *(Team 5, to be written)*
+- [Player & Battle Deck](Player-and-Battle-Deck) — Team 5 player-owned deck and combat draw/hand/discard state
 - [Enemy System — Interface Contract](Enemy-System-—-Interface-Contract) — Team 1
