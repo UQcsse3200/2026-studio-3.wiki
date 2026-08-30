@@ -17,7 +17,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 ## Team 7 — Player system / Damage, money, health, energy, piety, other stats to make effects work / status effects
 * [Combat‐Stats‐System](https://github.com/UQcsse3200/2026-studio-3/wiki/Combat%E2%80%90Stats%E2%80%90System)
 * [Energy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Energy-System)
-
+* [Economy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Enconomy-System)
 
 ## Game Engine Links:
 * Entities and Components
