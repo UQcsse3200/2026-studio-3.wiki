@@ -15,7 +15,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Effect Resolution](Card-Effect-Resolution)
 
 ## Team 7 — Player system / Damage, money, health, energy, piety, other stats to make effects work / status effects
-* [Combat‐Stats‐System]
+* [Combat‐Stats‐System](https://github.com/UQcsse3200/2026-studio-3/wiki/Combat%E2%80%90Stats%E2%80%90System)
 
 ## Game Engine Links:
 * Entities and Components
