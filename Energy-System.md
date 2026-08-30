@@ -1,4 +1,4 @@
-Team 7 | Core API: stable, Turn lifecycle | Issues: #2，#23
+Team 7 | Core API: stable, Turn lifecycle | Issues: [#1](https://github.com/UQcsse3200/2026-studio-3/issues/2), [#17](https://github.com/UQcsse3200/2026-studio-3/issues/23)
 
 ## Overview
 
