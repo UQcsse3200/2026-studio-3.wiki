@@ -1,0 +1,95 @@
+# Map Graph System
+
+## Overview
+
+The Map Graph System represents the structure of the game map and manages player progression between map nodes.
+
+The system is centred around the `MapGraph` class, which stores `MapNode` objects, maintains connections between nodes, tracks the player's current node, and updates node states as encounters are completed.
+
+## Node States
+
+Each `MapNode` has a `NodeState` representing its current progression state:
+
+* `CURRENT` - the node currently occupied by the player.
+* `AVAILABLE` - a node that the player may move to.
+* `LOCKED` - a node that is not currently accessible.
+* `COMPLETED` - a node whose encounter has been completed.
+
+These states are used by the map progression and UI systems to determine which nodes can be selected and how each node should be displayed.
+
+## Current Node Tracking
+
+`MapGraph` maintains a reference to the player's current node through `currentNode`.
+
+The current node can be retrieved using:
+
+`getCurrentNode()`
+
+This allows other systems to determine the player's current position within the map graph.
+
+## Retrieving Nodes by State
+
+Nodes can be retrieved according to their current state using:
+
+`getNodesByState(NodeState state)`
+
+The method returns a list containing all nodes whose state matches the supplied `NodeState`.
+
+For example, this can be used by the map UI to retrieve all `AVAILABLE` nodes that should be selectable by the player.
+
+## Player Movement
+
+Player movement between nodes is handled by:
+
+`moveToNode(Integer nodeId)`
+
+Before moving, the method validates that:
+
+* the target node exists;
+* the target node is `AVAILABLE`;
+* the target node is connected to the current node.
+
+If the movement is valid, `currentNode` is updated to the target node and the target node's state becomes `CURRENT`.
+
+If any validation condition fails, the movement is rejected and the map state remains unchanged.
+
+## Encounter Completion
+
+Encounter progression is handled by:
+
+`completeNode(Integer nodeId, boolean success)`
+
+When an encounter is completed successfully:
+
+1. The completed node is changed to `COMPLETED`.
+2. Connected nodes that are currently `LOCKED` become `AVAILABLE`.
+3. Connected nodes already in another state are left unchanged.
+
+If the encounter is unsuccessful, no progression state changes are made.
+
+`MapGraph` also implements `EncounterCallback`, allowing encounter completion events to trigger the appropriate map progression updates.
+
+## Node Connections
+
+Connections between nodes are maintained by `MapGraph`.
+
+`connectNodes(Integer firstId, Integer secondId)`
+
+creates a bidirectional connection between two existing nodes.
+
+These connections are used when determining which nodes can be reached from the player's current position.
+
+## Relevant Classes
+
+* `MapGraph` - stores the graph and manages progression state.
+* `MapNode` - represents an individual node in the map.
+* `NodeState` - defines the possible progression states of a node.
+* `EncounterCallback` - allows encounter completion events to update map progression.
+
+## Testing
+
+Unit tests for the Map Graph System are located in:
+
+(Insert link to tests page)
+
+Current tests cover node-state retrieval, encounter completion behaviour, invalid node handling, and initial current-node state.
