@@ -6,6 +6,48 @@ Team 6 owns the static card definitions such as `CardConfig`, card IDs, costs, t
 
 ---
 
+## Cross-Team Integration
+
+The latest test branch now has `CardPlayService` as the main bridge between the deck state and the wider combat flow.
+
+```mermaid
+flowchart LR
+    T6[Team 6 Card Library<br/>CardConfig / EffectConfig / CardService]
+    T5Deck[Team 5 Decks<br/>PlayerDeck / BattleDeck]
+    T3[Team 3 Battle Flow and UI<br/>turn phase, selected card, selected target,<br/>result dispatch]
+    T5Play[Team 5 CardPlayService<br/>validate play request]
+    T7Energy[Team 7 EnergyComponent<br/>canAfford / spendEnergy]
+    T5Effects[Team 5 CardEffectResolutionService<br/>resolve card effects]
+    Result[CardPlayResult<br/>resolved effects + DeckSnapshot]
+    T1[Team 1 Enemy System<br/>consume enemyEffects]
+    T7Stats[Team 7 Combat Stats<br/>consume playerEffects]
+
+    T6 --> T5Deck
+    T5Deck --> T5Play
+    T3 --> T5Play
+    T6 --> T5Play
+    T7Energy --> T5Play
+    T5Play --> T5Effects
+    T5Effects --> Result
+    Result --> T3
+    T3 --> T1
+    T3 --> T7Stats
+```
+
+Team 3 is expected to provide the combat timing, selected card, and selected target. Team 5 validates that request, spends energy through Team 7, resolves the card effects, updates the battle deck, and returns a structured `CardPlayResult` to Team 3. Team 3 / battle flow is then responsible for distributing `enemyEffects()` to Team 1 and `playerEffects()` to Team 7.
+
+The intended communication flow is:
+
+1. Team 3 confirms a card play attempt and sends the card ID / target information to Team 5.
+2. Team 5 reads the card config from Team 6's card library.
+3. Team 5 calls Team 7's energy function, such as `spendEnergy(card.cost)`, to check whether the card can actually be played.
+4. If the player does not have enough energy, Team 5 returns a failed `CardPlayResult` to Team 3. No card effects are resolved, no effects are applied, and the card remains in hand.
+5. If the player has enough energy, Team 5 resolves the card effects and packages them into a successful `CardPlayResult`.
+6. Team 5 returns the `CardPlayResult` to Team 3 / battle flow.
+7. Team 3 / battle flow then passes `enemyEffects()` to Team 1 and `playerEffects()` to Team 7.
+
+---
+
 ## Player Deck
 
 `PlayerDeck` stores the player's owned cards outside a single combat encounter.
@@ -88,6 +130,18 @@ flowchart TD
 
 `BattleDeck.playCard(cardId)` only moves the card from hand to discard pile. Card validation, target selection, energy spending, and effect resolution should happen before or around this call in the wider combat flow.
 
+### Card play service
+
+`CardPlayService` is the higher-level entry point for playing a card from the current hand. It coordinates:
+
+- Team 6 card lookup and card validation.
+- Team 5 `BattleDeck` hand/discard state.
+- Team 7 energy checks and energy spending.
+- Team 5 card effect resolution.
+- Immutable post-play `DeckSnapshot` data for Team 3/UI.
+
+The expected request object is `CardPlayRequest`, which contains the played card ID and a `CardPlayTarget` such as `SELF`, `SINGLE_ENEMY`, or `ALL_ENEMIES`. A successful play returns `CardPlayResult.success(...)` with resolved effects and updated draw/hand/discard snapshots. A failed play returns a `CardPlayFailureReason` and does not spend energy or move the card.
+
 ---
 
 ## Demo UI
@@ -109,8 +163,9 @@ The demo exists because Team 6's final card data and card assets have not been m
 | Real card data lookup | Decks store IDs only; full card data should be retrieved through Team 6's Card Library |
 | Drag-and-drop | Out of scope for Team 5 deck logic; expected to integrate with Team 3 |
 | Effect resolution | Handled by Team 5's Card Effect Resolution system, not by `PlayerDeck` or `BattleDeck` |
-| Damage/status application | Out of scope for deck logic; resolved effects are handed to the relevant gameplay systems |
+| Damage/status application | Out of scope for deck logic; resolved effects are returned to Team 3, then Team 3 distributes them to the relevant gameplay systems |
 | UI integration | Demo overlay exists, but it is not yet wired to live battle deck state |
+| Full combat integration | `CardPlayService` exists on the test branch, but still needs to be wired into Team 3's real battle UI/input flow |
 
 ---
 
