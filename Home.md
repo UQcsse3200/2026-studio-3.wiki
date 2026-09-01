@@ -11,7 +11,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Loading and Validation](Card-Loading-and-Validation)
 
 ## Team 2 — Non-Battle Encounters
-- [Non-Battle Encounter Framework](Non-Battle-Encounter-Framework)
+* [Non-Battle Encounter Framework](https://github.com/UQcsse3200/2026-studio-3/wiki/Non-Battle-Encounter-Framework)
 
 ## Team 4 — Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
