@@ -57,6 +57,16 @@
 [Settings](Settings)
 
 <details>
+  <summary>Non-Battle Encounters (Team 2)</summary>
+
+  * [Non-Battle Encounter Framework](Non-Battle-Encounter-Framework)
+  * [Shop Encounter System](Shop-Encounter-System)
+  * [Chance Encounter System](Chance-Encounter-System)
+  * [Encounter Resolution and Cross-System Integration](Encounter-Resolution-and-Cross-System-Integration)
+  * [Chance and Shop Encounter UI](Chance-and-Shop-Encounter-UI)
+</details>
+
+<details>
   <summary>Cards (Team 6)</summary>
 
   * [Card Data Model](Card-Data-Model)
