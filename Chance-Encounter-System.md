@@ -1,5 +1,3 @@
-# Chance Encounter System
-
 ## Overview
 
 The Chance Encounter System handles random non-battle events that present the player with a set of choices and apply an outcome based on the selected option.
@@ -192,7 +190,7 @@ However, the current Sprint 1 Chance UI does not expose a dedicated cancel/leave
 
 For the shared map lifecycle and callback architecture, see:
 
-**Non-Battle Encounter Framework**
+[Non-Battle Encounter Framework](Non-Battle-Encounter-Framework)
 
 ## Player State Integration
 
@@ -284,7 +282,9 @@ These items are intended for future integration and robustness work rather than 
 
 ## Related Pull Requests
 
-- PR #45 — Chance core
-- PR #50 — Chance and Shop UI
-- PR #69 — Encounter integration
-- PR #33 — Related non-battle encounter framework
+## Related Pull Requests
+
+- [PR #45 — Chance core](https://github.com/UQcsse3200/2026-studio-3/pull/45)
+- [PR #50 — Chance and Shop UI](https://github.com/UQcsse3200/2026-studio-3/pull/50)
+- [PR #69 — Encounter integration](https://github.com/UQcsse3200/2026-studio-3/pull/69)
+- [PR #33 — Related non-battle encounter framework](https://github.com/UQcsse3200/2026-studio-3/pull/33)
