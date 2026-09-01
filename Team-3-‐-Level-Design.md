@@ -144,13 +144,18 @@ At the start of each round, the enemies reveal what they plan to do. The player 
 
 ## Main Components
 
-## Main Components
-
 - **`BattleController`** – Controls the battle loop, processes events, manages enemy turns, and checks for victory or defeat.
 - **`BattleTransitions`** – Defines all permitted transitions between battle phases.
 - **`BattlePhase` and `BattleEvent`** – Define the possible battle states and the events that move the battle between them.
 - **`BattleActions`** – Connects player input from the battle UI to the controller.
 - **`BattleDisplay` and `BattleArea`** – Provide the current battle interface and controls.
+
+## Victory & Defeat Conditions
+
+The battle ends when either:
+
+- all enemies are defeated, resulting in victory; or
+- the player reaches zero health, resulting in defeat.
 
 # Questions
 How can we call the card effect to the player??
