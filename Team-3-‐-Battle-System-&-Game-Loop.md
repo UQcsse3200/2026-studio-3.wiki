@@ -155,6 +155,10 @@ if (/* player chooses attack */) {
 * Rejecting null events
 * Rejecting invalid transitions
 
+`BattleTransitionsTest` currently covers:
+* Allowing diagram transitions
+* Rejecting transitions not in the diagram
+
 All these tests currently pass.
 
 
