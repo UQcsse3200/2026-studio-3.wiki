@@ -131,6 +131,31 @@ if (/* player chooses attack */) {
 }
 ```
 
+## Tests
+`BattleControllerTest` covers:
+* Rejecting a null player
+* Rejecting empty enemy lists
+* Rejecting null enemy lists
+* Rejecting null enemies
+* Starting in the SETUP phase with no current enemy
+* Applying valid transitions
+* Reporting handled events
+* Completing player action cycle
+* Processing multiple enemies
+* Completing two battle rounds
+* Skipping dead enemies
+* Rolling living enemy intents
+* Entering victory when all enemies are dead
+* Entering defeat when player is dead
+* Entering defeat when the player is dead
+* Rejecting starting a battle twice 
+* Queueing listener events
+* Rejecting events after a victory
+* Rejecting events after a defeat
+* Rejecting null events
+* Rejecting invalid transitions
+
+All these tests currently pass.
 
 
 
