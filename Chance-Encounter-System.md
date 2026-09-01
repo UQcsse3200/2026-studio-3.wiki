@@ -286,3 +286,7 @@ These items are intended for future integration and robustness work rather than 
 - [PR #50 — Chance and Shop UI](https://github.com/UQcsse3200/2026-studio-3/pull/50)
 - [PR #69 — Encounter integration](https://github.com/UQcsse3200/2026-studio-3/pull/69)
 - [PR #33 — Related non-battle encounter framework](https://github.com/UQcsse3200/2026-studio-3/pull/33)
+
+---
+
+*AI assistance disclosure: ChatGPT and Codex were used to assist with implementation review, documentation drafting, and formatting. Technical details were manually verified against the current repository implementation and related pull requests. Full prompts and verification details are recorded in the Sprint 1 Achievement Form.*
