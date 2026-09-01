@@ -140,7 +140,17 @@ stateDiagram-v2
     VICTORY --> [*]
     DEFEAT --> [*]
 ```
-At the start of each round, the enemies reveal what they plan to do. The player can then react with the possible actions of attacking, defending, or something completely different. After the player has finished. Each of the living enemies performs their action. After each of 
+At the start of each round, the enemies reveal what they plan to do. The player can then react with the possible actions of attacking, defending, or something completely different. After the player has finished. Each of the living enemies performs their action. The system then checks the victory and defeat conditions, after the resolution of all their actions.
+
+## Main Components
+
+## Main Components
+
+- **`BattleController`** – Controls the battle loop, processes events, manages enemy turns, and checks for victory or defeat.
+- **`BattleTransitions`** – Defines all permitted transitions between battle phases.
+- **`BattlePhase` and `BattleEvent`** – Define the possible battle states and the events that move the battle between them.
+- **`BattleActions`** – Connects player input from the battle UI to the controller.
+- **`BattleDisplay` and `BattleArea`** – Provide the current battle interface and controls.
 
 # Questions
 How can we call the card effect to the player??
