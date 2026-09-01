@@ -168,6 +168,12 @@ For cases that don't need energy/deck handling (tests, or lower-level code), [Ca
 
 ---
 
+## Debugging
+
+A backtick-toggle debug dialog (`cards/debug/`) shows a live, colour-coded table of every card resolved so far this turn — card, effect type, target, value, duration — read directly from `CardEffectResolutionService`, so it always reflects real resolver output. Read-only; it never mutates gameplay state. Useful for visually verifying the resolver (e.g. confirming Strength is applying correctly) without a full battle scene wired up. See [Issue #108](https://github.com/UQcsse3200/2026-studio-3/issues/108) for details.
+
+---
+
 ## Damage Calculation Rules
 
 | Modifier | Effect |
