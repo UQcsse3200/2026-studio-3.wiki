@@ -1,6 +1,6 @@
 # Economy System
 
-**Team 7 | Core API: stable, Persistence: pending confirmation with Team 4 | Issues: [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10)**
+**Team 7 | Core API: stable, Persistence: confirmed with Team 4 | Issues: [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10)**
 
 ## Overview
 
@@ -39,6 +39,15 @@ inventory.addGold(20);        // adds gold (also accepts negative deltas)
 | `void addGold(int gold)` | Adds to gold; accepts negative deltas (e.g. for effects that drain gold). Result is clamped at 0 |
 | `boolean subtractGold(int amount)` | Deducts gold if affordable. Fails safely (no state change, returns `false`) if insufficient funds or `amount` is negative |
 
+## Persistence
+
+Per the sprint spec, the `Player` entity (and therefore this component) must remain the **same instance** across node/room transitions — gold should never reset or be recreated when moving between combat and the map.
+
+**Confirmed with Team 4 (Discord, 2026.08.31):** the map system currently only manages node generation, connections, and progression state — it does **not** create or recreate the `Player` entity during node transitions, and there is no map-side save/load mechanism. As a result, `InventoryComponent` state (gold) persists automatically across rooms without additional save/load logic.
+
+This was verified with an automated test (`shouldRetainGoldAcrossSimulatedNodeTransition`) confirming the same `InventoryComponent` instance is retained across a simulated transition.
+
+
 ## Open Questions
 
 **Should shop purchases use `subtractGold()` or `addGold(-price)`?**
@@ -49,7 +58,7 @@ Open — the two behave differently on insufficient funds. Recommend standardizi
 
 ## Where to Get It
 
-Currently on: `Feature-7-Keyuelu`
+Currently on: `Feature-7`
 Contact: `Keira0206` (Team 7)
 
 ## Related Pages
