@@ -46,7 +46,7 @@ Tests / isolated usage — no factory needed
 | `void setHealth(int health)` | Sets health directly, floored at 0, capped at max — prefer `takeDamage`/`heal` unless you have a reason to bypass them |
 | `void heal(int health)` | Adds health, ignores non-positive amounts, capped at max |
 | `void takeDamage(int damage)` | Pipeline: block absorption → armor absorption → health. No longer applies status-effect damage modifiers internally — see Status Effects section. Fires the death event exactly once |
-| `boolean isDead()` | True when health is 0 |
+| `public Boolean isDead()` | True when health is 0 |
 | `void setMaxHealth(int)` / `void addMaxHealth(int)` | Floored at a minimum of 1 |
 
 ### Usage
@@ -126,6 +126,39 @@ health.
 
 `stats.applyStatusEffect("STRENGTH", 2, 0);`   // duration 0 = permanent
 
+## Player Actions
+
+Resolves the player's attack and defend actions against CombatStatsComponent.
+Lives in PlayerBehaviourComponent, attached by PlayerFactory, so every player
+entity has one. Self-contained — no dependency on components.combat; the battle
+controller calls into it, not the reverse.
+
+| Method | Description |
+|---|---|
+| `void attack(Entity target, int cardDamage)` | Deals cardDamage + baseAttack to the target, scaled by status-effect modifiers, then routed through takeDamage(). No-op if target is null or either entity lacks a CombatStatsComponent|
+| `void defend(int amount)` | Adds amount to the player's armor |
+
+### Usage
+
+`PlayerBehaviourComponent behaviour = player.getComponent(PlayerBehaviourComponent.class);`
+
+`behaviour.attack(enemyEntity, 5);`   // a 5-damage card resolves
+// player baseAttack 5, no status effects -> 10 damage to the enemy
+
+`behaviour.defend(5);`   // a defend card resolves -> player gains 5 armor
+
+### Damage calculation
+
+`attack()` computes cardDamage + baseAttack, then applies the attacker's
+outgoing modifier (FEEBLE → 0.75×) and the target's incoming modifier
+(VULNERABLE → 1.5×), rounds to the nearest int, and passes the result to
+takeDamage() — so block and armor still absorb as normal.
+
+`playerStats.applyStatusEffect("FEEBLE", 1, 2);`
+`enemyStats.applyStatusEffect("VULNERABLE", 1, 2);`
+`behaviour.attack(enemyEntity, 5);`
+// (5 card + 5 baseAttack) x 0.75 feeble x 1.5 vulnerable = 11.25 -> rounds to 11
+
 ## Events
 Entities broadcast state changes through the event system. Listen rather than poll.
 
@@ -149,9 +182,6 @@ Entities broadcast state changes through the event system. Listen rather than po
 ## Current Limitations
 | Item | Current state |
 |---|---|
-## Current Limitations
-| Item | Current state |
-|---|---|
 | Status-effect damage formula | No longer owned by `CombatStatsComponent`. `takeDamage()` does not calculate any status-effect-based damage modification internally — callers needing this should read the relevant effect via `getStatusEffect()` and calculate it themselves |
 | `updateStatusEffects()` | Written and tested, but not yet called by anything — needs Team 3's turn event (`BattleController`), which isn't merged yet |
 | `resetBlock()` | Same situation as `updateStatusEffects()` — written and tested, not yet auto-called each turn, depends on the same Team 3 turn event |
@@ -168,7 +198,7 @@ Currently no — `addMaxHealth` only raises the ceiling, it doesn't add current 
 They live on the shared `CombatStatsComponent` base class, so `EnemyStatsComponent` inherits them automatically — functionally shared already. Needs Qi Ding to confirm this is the intended design.
 
 ## Where to Get It
-Currently on: `feature-7`
+Currently on: `main`
 Contact: <[Jay](https://github.com/Jeyllyrez)> (Team 7)
 
 ## Related Pages
