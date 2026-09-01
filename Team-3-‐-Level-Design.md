@@ -84,7 +84,9 @@ if you are developing a `Entity` that a card on the battle screen need to be dra
 ```
 <br> this creates a hit box around you entity!
 
-
+Battle Screen
+Battle Actions
+battle Area
 # Game Loop
 
 
