@@ -67,3 +67,70 @@ The battle ends when either:
 
 - all enemies are defeated, resulting in victory; or
 - the player reaches zero health, resulting in defeat.
+
+## Public Methods & Usages
+BattleController class signature - requires a `List<Entity> enemies` and `Entity player` as arguments:
+```
+public BattleController(Entity player, List<Entity> enemies) throws IllegalArgumentException
+```
+```
+   /**
+   * Starts the battle encounter
+   * @throws IllegalStateException if the battle has already begun 
+   */
+  public void start() throws IllegalStateException
+```
+```
+   /**
+   * Player intends to attack the enemy on their turn
+   */
+  public void selectAttack()
+```
+```
+  /**
+   * Player intends to defend themselves on their turn
+   */
+  public void selectDefend() 
+```
+```
+  /**
+   * Player intends to do other actions on their turn
+   */
+  public void selectOther()
+```
+```
+  /**
+   * Player decides to end their turn
+   */
+  public void endPlayerTurn()
+```
+```
+  /**
+   * Resets the current battle to a completely new battle that has no previous player and
+   * enemy turns
+   */
+  public void resetBattle()
+```
+```
+  /**
+   * Retrieves the current phase of the battle (e.g. player turn, enemy turn, player attack, etc.)
+   * @return the current phase of the BattleController instance
+   */
+  public BattlePhase getCurrentPhase()
+```
+`selectDefend()`, `selectAttack()`, and `selectOther` dictates the Player's intention on their turn. `start()` begins the finite state machine, and `resetBattle()` brings it back to the start, erasing all previous actions. `getCurrentPhase()` provides the current stage at which the battle is at.
+
+An example usage would be:
+```
+BattleController controller = new BattleController()
+
+controller.start();
+
+if (/* player chooses attack */) {
+    controller.selectAttack();
+}
+```
+
+
+
+
