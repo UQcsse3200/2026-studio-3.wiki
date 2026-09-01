@@ -126,6 +126,34 @@ health.
 
 `stats.applyStatusEffect("STRENGTH", 2, 0);`   // duration 0 = permanent
 
+### Concrete Status Effect Behaviour
+
+Concrete Status Effect calculations are handled separately by
+`StatusEffectCalculator`. It reads the active Status Effects stored in
+`CombatStatsComponent` and provides the corresponding calculation values
+for other combat systems.
+
+#### Method Description
+
+| Method | Description |
+|---|---|
+| `getOutgoingDamageModifier(CombatStatsComponent stats)` | Returns the outgoing damage modifier based on Feeble. Returns `0.75` when Feeble is active and `1.0` otherwise. |
+| `getIncomingDamageModifier(CombatStatsComponent stats)` | Returns the incoming damage modifier based on Vulnerable. Returns `1.5` when Vulnerable is active and `1.0` otherwise. |
+| `getPoisonDamage(CombatStatsComponent stats)` | Returns the current Poison value as damage. Returns `0` when Poison is not active. |
+
+#### Status Effect Behaviour
+
+**Feeble**  
+Feeble reduces outgoing damage by 25% while active. The current
+implementation uses a fixed `0.75` modifier.
+
+**Vulnerable**  
+Vulnerable increases incoming damage while active. The current
+implementation uses a fixed `1.5` modifier.
+
+**Poison**  
+Poison returns its current stored `value` as the damage value when queried.
+
 ## Player Actions
 
 Resolves the player's attack and defend actions against CombatStatsComponent.
