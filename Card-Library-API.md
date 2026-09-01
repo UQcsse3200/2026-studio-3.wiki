@@ -30,7 +30,7 @@ CardLibrary library = new CardLibrary(List.of(strike, defend));
 
 `register()` stores each card using its unique ID.
 
-It does not validate individual card fields such as energy cost, rarity, type, or effect information. Per-card validation is the responsibility of `CardValidator` and `CardConfigLoader`.
+Before registration, `CardLibrary.register()` validates the supplied `CardConfig` through `CardValidator.validate()`. If validation succeeds, the library then applies collection-level rules such as duplicate ID protection before storing the card.
 
 ## Retrieving Cards
 
@@ -79,7 +79,7 @@ List<CardConfig> allCards = cards.getAllCards();
 ## What This API Does Not Do
 
 - It does not load JSON files. This is handled by the card loading component.
-- It does not validate energy cost, rarity, type, target type, or effect fields. This is handled by `CardValidator` and `CardConfigLoader`.
+- It does not define the card validation rules itself. Validation rules are implemented by `CardValidator`, which is called during registration. `CardConfigLoader` is responsible for loading card definitions from JSON..
 - It does not create in-game card entities. Runtime card entity ownership is handled through Team 5 / Team 6 integration.
 
 ## Example for Other Teams
@@ -111,16 +111,16 @@ Calling systems are responsible for deciding how an unknown card ID should affec
 - null and blank registration inputs
 - protection of the returned collection from modification
 
-All 12 `CardLibraryTest` tests currently pass.
+The initial `CardLibraryTest` suite contained 12 tests covering the core registration and retrieval behaviour. The test suite was later expanded with additional validation, edge-case, and coverage tests.
 
 ## Current Integration Status
 
-The Card Library now uses the official `CardConfig` from [#31](https://github.com/UQcsse3200/2026-studio-3/issues/31). Cards are registered and retrieved using the public `id` field.
+The Card Library uses the official `CardConfig` from [#31](https://github.com/UQcsse3200/2026-studio-3/issues/31). Cards are registered and retrieved using the public `id` field.
 
-Per-card field validation remains the responsibility of `CardValidator` and the card loader. `CardLibrary.register()` only enforces collection-level rules such as unique IDs.
+`CardLibrary.register()` uses `CardValidator.validate()` for per-card validation and also enforces collection-level rules such as duplicate ID protection.
 
 Filtering by card type or rarity is not currently part of the Card Library API and is considered an optional extension.
 
 ## Where to Get It
 
-Merged into the team branch `Feature6`.
+Merged into `main` as part of the Sprint 1 Team 6 integration via PR #77.
