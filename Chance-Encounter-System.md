@@ -282,8 +282,6 @@ These items are intended for future integration and robustness work rather than 
 
 ## Related Pull Requests
 
-## Related Pull Requests
-
 - [PR #45 — Chance core](https://github.com/UQcsse3200/2026-studio-3/pull/45)
 - [PR #50 — Chance and Shop UI](https://github.com/UQcsse3200/2026-studio-3/pull/50)
 - [PR #69 — Encounter integration](https://github.com/UQcsse3200/2026-studio-3/pull/69)
