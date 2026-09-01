@@ -95,7 +95,6 @@ The battle system is the foundation for the turn-based combat within the game. F
 (The battle system is still being developed.)
 
 ```mermaid
-```mermaid
 stateDiagram-v2
     direction LR
 
@@ -141,8 +140,6 @@ stateDiagram-v2
     VICTORY --> [*]
     DEFEAT --> [*]
 ```
-```
-
 At the start of each round, the enemies reveal what they plan to do. The player can then react with the possible actions of attacking, defending, or something completely different. After the player has finished. Each of the living enemies performs their action. After each of 
 
 # Questions
