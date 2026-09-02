@@ -26,4 +26,8 @@ This class is responsible for configuring how each Node will look on the UI.
 This class is responsible for drawing a line to represent a connection (a valid path) between MapNodes.
 * In the constructer the class calculates the length and angle using the parameters Vector2 start and Vector2 end provided from `MapDisplay`. A dotted line image is used as the line art, it's size and angle is set by the calculated values. The position of the start and end is the centre of the `MapNodeActor`'s.
 
+## Testing
+* Testing for `MapNodeActor` and `MapConnectionGroup` can be found in the maps folder [here]https://github.com/UQcsse3200/2026-studio 3/tree/main/source/core/src/test/com/csse3200/game/maps
+* MapDisplay is tested visually instead since it’s the UI implementation. The nodes should have at least a node’s width distance apart if they are to be next to each other. The map should be scrollable and the height of the map will scale with the number of layers. Connections should be drawn below nodes. The image for each node is dependant on it’s RoomType and NodeState
+
 
