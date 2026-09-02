@@ -4,7 +4,7 @@
 
 The Map Graph System represents the structure of the game map and manages player progression between map nodes.
 
-The system is centred around the `MapGraph` class, which stores `MapNode` objects, maintains connections between nodes, tracks the player's current node, and updates node states as encounters are completed.
+The system is centred around the `MapGraph` class, which stores `MapNode` objects, maintains connections between nodes, tracks the player's current node, and updates node states as encounters are completed. The MapGraph system is able to procedurally generate unique combinations of connections and `MapNode` objects that form into distinct paths for the player to traverse in game. This generation is handled internally in the instantiation of the `MapGraph` class. 
 
 ## Node States
 
@@ -36,6 +36,12 @@ Nodes can be retrieved according to their current state using:
 The method returns a list containing all nodes whose state matches the supplied `NodeState`.
 
 For example, this can be used by the map UI to retrieve all `AVAILABLE` nodes that should be selectable by the player.
+
+## Retrieving Nodes by Row/Layer
+
+`getNodesByHeight(int height)`
+
+Returns a list of all the nodes at the provided layer or height. The layers in the MapGraph are indexed from 1.
 
 ## Player Movement
 
@@ -90,6 +96,6 @@ These connections are used when determining which nodes can be reached from the 
 
 Unit tests for the Map Graph System are located in:
 
-(Insert link to tests page)
+MapGraphTest
 
 Current tests cover node-state retrieval, encounter completion behaviour, invalid node handling, and initial current-node state.
