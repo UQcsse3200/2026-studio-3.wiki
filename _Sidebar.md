@@ -78,6 +78,7 @@
   <summary> Level design, battle system, turn order, spawn (Team 3)</summary>
 
   * [Battle System & Game Loop](Team-3-‐-Battle-System-&-Game-Loop)
+  * [UI UX] (UI-UX)
 <details>
 
 <details>
