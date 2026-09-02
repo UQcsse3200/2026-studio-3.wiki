@@ -75,6 +75,12 @@
 </details>
 
 <details>
+  <summary> Level design, battle system, turn order, spawn (Team 3)</summary>
+
+  * [Battle System & Game Loop](Battle-System-&-Game-Loop)
+<details>
+
+<details>
   <summary>In-Combat Card Mechanics & Decks (Team 5)</summary> 
 
   * [Player & Battle Deck](Player-and-Battle-Deck)
