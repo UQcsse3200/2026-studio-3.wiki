@@ -10,3 +10,5 @@
 
 # enemy image reference 
 * enemy image: https://uxwing.com/monster-cartoon-icon/
+# player stats display
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/b37b8fb8-f494-41de-9141-91f1e65ce48c" />
