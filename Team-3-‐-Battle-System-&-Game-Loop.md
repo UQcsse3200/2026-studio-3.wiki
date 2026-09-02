@@ -118,6 +118,79 @@ public BattleController(Entity player, List<Entity> enemies) throws IllegalArgum
    */
   public BattlePhase getCurrentPhase()
 ```
+```
+  /**
+   * Adds a listener to the event handler, which ultimately informs external teams about a phase
+   * change.
+   *
+   * @param listener The instantiated external listener.
+   */
+  public void addPhaseChangeListener(EventListener2<BattlePhase, BattlePhase> listener)
+```
+```
+  /**
+   * Adds a listener for short, human-readable descriptions of what just happened in the battle.
+   * Used by the UI to pop up "you did X" / "the enemy did Y" messages between turns.
+   *
+   * @param listener receives the message text
+   */
+  public void addBattleLogListener(EventListener1<String> listener)
+```
+```
+  /**
+   * Adds a listener for the end of the battle. The argument is {@code true} on a win (all enemies
+   * defeated) and {@code false} on a loss (player defeated). This is the hook the UI uses to switch
+   * to the victory or defeat screen.
+   *
+   * @param listener receives the win/loss flag
+   */
+  public void addBattleEndListener(EventListener1<Boolean> listener)
+```
+```
+  /**
+   * Adds a listener that receives the resolved enemy-facing effects of a played card, for Team 1 to
+   * apply. The controller also applies these itself so the encounter still resolves.
+   *
+   * @param listener receives the resolved effects
+   */
+  public void addEnemyEffectsListener(EventListener1<List<ResolvedCardEffect>> listener)
+```
+```
+  /**
+   * Adds a listener that receives the resolved player-facing effects of a played card, for Team 7
+   * to apply. The controller also applies these itself so the encounter still resolves.
+   *
+   * @param listener receives the resolved effects
+   */
+  public void addPlayerEffectsListener(EventListener1<List<ResolvedCardEffect>> listener)
+```
+```
+  /**
+   * Adds a listener that receives the player's hand (card IDs) after it changes, e.g. once a played
+   * card has moved from hand to discard. The UI uses this to refresh the on-screen hand.
+   *
+   * @param listener receives the updated hand
+   */
+  public void addHandChangedListener(EventListener1<List<String>> listener)
+```
+```
+  /**
+   * Returns the current targeted enemy.
+   *
+   * @return An int representing the targeted entity within the array.
+   */
+  public int getCurrentEnemyIndex()
+```
+```
+  /**
+   * Convenience function for returning if a given event can be handled within a state.
+   *
+   * @param event The event to check.
+   * @return True if the event is valid to be applied. False if not.
+   */
+  public boolean canHandle(BattleEvent event)
+```
+
 `selectDefend()`, `selectAttack()`, and `selectOther` dictates the Player's intention on their turn. `start()` begins the finite state machine, and `resetBattle()` brings it back to the start, erasing all previous actions. `getCurrentPhase()` provides the current stage at which the battle is at.
 
 An example usage would be:
