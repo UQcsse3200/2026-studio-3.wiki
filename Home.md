@@ -40,7 +40,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 
 * [Interface-Contract](https://github.com/UQcsse3200/2026-studio-3/wiki/Team1%E2%80%90Enemy-System-%E2%80%94-Interface-Contract)
 * [Enemy System Test Plan](%5BTeam1%5DEnemy-System-Test-Plan(s1))
-* [Enemy Design Document]https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy-System-Design-Document
+- [Enemy System Design Document](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy-System-Design-Document)
 
 ## Game Engine Links:
 * Entities and Components
