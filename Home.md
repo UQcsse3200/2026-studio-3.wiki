@@ -20,7 +20,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 ## Team 4 — Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
 * [Node Pool and Room Distribution System](https://github.com/UQcsse3200/2026-studio-3/wiki/Node-Pool-and-Room-Distribution-System)
-* [Map Display System] (https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Display-System)
+* [Map Display System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Display-System)
 
 ## Team 5 — In-Combat Card Mechanics & Decks
 * [Player & Battle Deck](Player-and-Battle-Deck)
