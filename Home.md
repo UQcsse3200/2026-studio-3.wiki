@@ -30,6 +30,9 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Energy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Energy-System)
 * [Economy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Economy-System)
 
+## Team 3 - Level design / battle system / turn order, spawn
+* [Battle System & Game Loop](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-Battle-System-&-Game-Loop)
+
 ## Game Engine Links:
 * Entities and Components
   * [Entity Component System (ECS)](Entity-Component-System-(ECS))
