@@ -36,6 +36,10 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [UX/UI](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-UX-UI)
 * [BattleActions & BattleArea & BattleDisplay](https://github.com/UQcsse3200/2026-studio-3/wiki/BattleActions-&-BattleArea-&-BattleDisplay)
 
+## Team 1 — Enemy System
+
+- [Enemy System Test Plan](%5BTeam1%5DEnemy-System-Test-Plan(s1))
+
 ## Game Engine Links:
 * Entities and Components
   * [Entity Component System (ECS)](Entity-Component-System-(ECS))
