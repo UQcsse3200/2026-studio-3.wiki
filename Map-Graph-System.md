@@ -73,7 +73,7 @@ If the encounter is unsuccessful, no progression state changes are made.
 
 Connections between nodes are maintained by `MapGraph`.
 
-`connectNodes(Integer firstId, Integer secondId)`
+`connectNodes(MapNode firstId, MapNode secondId)`
 
 creates a bidirectional connection between two existing nodes.
 
