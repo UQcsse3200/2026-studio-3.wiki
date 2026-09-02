@@ -191,7 +191,7 @@ public BattleController(Entity player, List<Entity> enemies) throws IllegalArgum
   public boolean canHandle(BattleEvent event)
 ```
 
-`selectDefend()`, `selectAttack()`, and `selectOther` dictates the Player's intention on their turn. `start()` begins the finite state machine, and `resetBattle()` brings it back to the start, erasing all previous actions. `getCurrentPhase()` provides the current stage at which the battle is at.
+`selectDefend()`, `selectAttack()`, and `selectOther` dictates the Player's intention on their turn. `start()` begins the finite state machine, and `resetBattle()` brings it back to the start, erasing all previous actions. `getCurrentPhase()` provides the current stage at which the battle is at. The various `Listener` methods are for specific teams to use to receive notifications when something changes, ie. the battle phase, resolved effects of a played card, and the hand. `getCurrentEnemyIndex` returns the current recorded index of `List<Entity> enemies`, meaning the enemy at that index is the enemy of concern for the player currently. `canHandle` returns a boolean indicating whether an invent is able to be handled by the BattleController at that point. 
 
 An example usage would be:
 ```
@@ -201,6 +201,18 @@ controller.start();
 
 if (/* player chooses attack */) {
     controller.selectAttack();
+}
+
+controller.addBattleLogListener(message -> {
+    System.out.println(message);
+});
+
+int enemyIndex = battleController.getCurrentEnemyIndex();
+
+System.out.println("Currently targeting enemy: " + enemyIndex);
+
+if (battleController.canHandle(event)) {
+    battleController.handle(event);
 }
 ```
 
