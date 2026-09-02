@@ -255,6 +255,12 @@ Not yet on `main`. Please don't merge other team branches into this one directly
 
 ---
 
+## AI Use Disclosure
+
+Parts of this page's drafting and verification were done with the assistance of Claude (Anthropic), per Team 5's Sprint Achievement Form AI Declaration. Every technical claim on this page (class names, method signatures, the damage formula, integration status) was independently checked against the actual merged source code before publishing — AI assistance was used for drafting and structuring the documentation, not as an unverified source of the technical content itself.
+
+---
+
 ## Related Pages
 
 - [Card Library API](Card-Library-API) — Team 6, where `CardConfig` / `EffectConfig` / `CardService` come from
