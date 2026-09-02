@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><h1 dir="ltr">Enemy System Test Plan (Team 1)</h1>
+
 
 <p dir="ltr">This page covers the testing approach for the enemy system: the packages
 <code>components/enemy</code>, <code>components/enemy/EnemyAI</code>, the <code>Enemy*</code> config classes, and
