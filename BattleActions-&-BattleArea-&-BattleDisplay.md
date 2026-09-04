@@ -168,6 +168,90 @@ sequenceDiagram
 
 </details>
 
+ ### Static UI
+
+  Static controls and displays are defined in:
+
+  core/assets/sprites/BattleUi.json
+
+  The current static UI includes:
+
+  - Exit button
+  - Up and down controls
+  - End-turn button
+  - Card instruction label
+  - Battle log display
+
+  ClickableFactory loads the clickable records, while DisplayingFactory loads the displaying records.
+
+  ### Dynamic card hand
+
+  The player's card hand is not stored in BattleUi.json. It is generated at runtime by BattleScreen.buildHandRecords() using the cards currently contained in BattleDeck.
+
+  Each card becomes a ClickableRecord with one of two variants:
+
+   Card target     Variant    Interaction                                                                                                                                                                                                                                                                          
+  ━━━━━━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SELF            inout      The player clicks the card and the target is automatically set to "player"
+  ──────────────  ─────────  ────────────────────────────────────────────────────────────────────────────
+   Enemy target    drag       The player drags the card onto an enemy drop target
+
+  When a card is successfully played, the controller moves it from the hand to the discard pile and draws a replacement. It then fires handChanged.
+
+  BattleScreen listens for this event and calls:
+
+  uiFactory.rebuildHand(buildHandRecords());
+
+  This removes the old card widgets and creates a new set from the updated battle deck.
+
+  ———
+
+  ## Card classification
+
+  Before submitting a card to the controller, BattleActions classifies it as a player intent.
+
+  The classification rules are:
+
+  1. A card with type ATTACK becomes PlayerIntent.ATTACK.
+  2. A non-attack card containing a BLOCK effect becomes PlayerIntent.DEFEND.
+  3. Every other card becomes PlayerIntent.OTHER.
+
+  The selected intent determines which player-action phase the battle state machine enters:
+
+  ATTACK → PLAYER_ATTACK
+  DEFEND → PLAYER_DEFEND
+  OTHER  → PLAYER_OTHER
+
+  This means card plays do not always enter PLAYER_ATTACK; the phase depends on the card configuration.
+
+  ———
+
+  ##  Card-play validation and failure behaviour
+
+  A submitted card is accepted only when:
+
+  - The battle is currently in PLAYER_TURN.
+  - The card exists in the card library.
+  - The card is present in the player's hand.
+  - The player has enough energy to pay its cost.
+
+  When the request succeeds, the controller:
+
+  1. Resolves the card effects.
+  2. Spends the required energy.
+  3. Moves the card to the discard pile.
+  4. Draws a replacement card.
+  5. Broadcasts the resolved player and enemy effects.
+  6. Applies the effects to the relevant entities.
+  7. Fires handChanged.
+  8. Writes a message to the battle log.
+  9. Checks whether the battle has ended.
+  10. Returns the state machine to PLAYER_TURN if the battle continues.
+
+  When the request fails, no energy is spent and the card remains in the player's hand. A failure message is sent to the battle log.
+
+  If BattleActions receives an unknown card ID, it ignores the request because the card cannot be found in CardLibrary.
+
 ---
 
 ## 4. Effect resolution detail (`CardEffectResolver.resolve`)
