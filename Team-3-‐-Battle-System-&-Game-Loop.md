@@ -3,7 +3,6 @@
 
 The battle system is the foundation for the turn-based combat within the game. Fundamentally, it uses a finite-state machine (FSM) to keep track of the current phase and ensure only permitted actions are taken.
 
-(The battle system is still being developed.)
 
 ```mermaid
 stateDiagram-v2
