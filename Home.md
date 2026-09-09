@@ -39,6 +39,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Interface Contract](https://github.com/UQcsse3200/2026-studio-3/wiki/Team1%E2%80%90Enemy-System-%E2%80%94-Interface-Contract)
 * [Enemy System Design Document](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy-System-Design-Document)
 * [Enemy System Test Plan](%5BTeam1%5DEnemy-System-Test-Plan(s1))
+* [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
 
 ---
 
