@@ -45,6 +45,57 @@ If you only need the lower-level resolver directly (e.g. for tests, or code that
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph "Team 3 — Battle Flow"
+        Event[playCard event]
+        Apply[Battle flow applies result]
+    end
+
+    subgraph "Team 5 — Card Resolution"
+        Adapter[Team3CardPlayAdapter]
+        Service[CardPlayService]
+        Resolver[CardEffectResolver]
+        Store["CardEffectResolutionService (TurnEffectStore)"]
+    end
+
+    subgraph "Team 6 — Card Data"
+        Library[CardService / CardLibrary]
+    end
+
+    subgraph "Team 1 — Enemy State"
+        T1Adapter[Team1EnemyStateAdapter]
+        T1Real["takeDamage, applyStatusEffect..."]
+    end
+
+    subgraph "Team 7 — Player State"
+        T7Adapter[Team7PlayerStateAdapter]
+        Energy[EnergyComponent]
+        T7Real["takeDamage, addBlock, heal, applyStatusEffect..."]
+    end
+
+    Event --> Adapter
+    Adapter -->|CardPlayRequest| Service
+    Service -->|read card config| Library
+    Service -->|check / spend| Energy
+    Service -->|read Strength/Feeble| T7Adapter
+    Service -->|read Vulnerable/Feeble| T1Adapter
+    Service --> Resolver
+    Resolver --> Store
+    Service -->|CardPlayResult| Adapter
+    Adapter -->|cardPlayResult event| Apply
+    Apply -->|applyEnemyEffects| T1Adapter
+    Apply -->|applyPlayerEffects| T7Adapter
+    T1Adapter --> T1Real
+    T7Adapter --> T7Real
+```
+
+`CardPlayService` never calls Team 1/Team 7's real mutation methods directly — it only returns a `CardPlayResult`. Applying that result via `Team1EnemyStateAdapter`/`Team7PlayerStateAdapter` is Team 3's battle flow's job, not Team 5's — see [Responsibility Boundaries](#responsibility-boundaries).
+
+---
+
 ## The Full Flow
 
 With `Team3CardPlayAdapter` (available on `Team5-Team6-integration-for-team5-test`):
@@ -63,7 +114,7 @@ A failed request (e.g. not enough energy, unknown card, invalid target) never sp
 
 ## The CardPlay API
 
-### `CardPlayRequest`
+### CardPlayRequest
 
 | Member | Description |
 |---|---|
@@ -73,21 +124,21 @@ A failed request (e.g. not enough energy, unknown card, invalid target) never sp
 | `static CardPlayRequest singleEnemy(String cardId, String targetId)` | Convenience factory for a single-enemy card |
 | `static CardPlayRequest allEnemies(String cardId)` | Convenience factory for an all-enemies card |
 
-### `CardPlayTarget`
+### CardPlayTarget
 
 | Member | Description |
 |---|---|
 | `TargetType type()` | `SELF` / `SINGLE_ENEMY` / `ALL_ENEMIES` |
 | `String targetId()` | Opaque target ID — required for `SINGLE_ENEMY`, must be absent otherwise |
 
-### `CardPlayResult`
+### CardPlayResult
 
 | Member | Description |
 |---|---|
 | `String cardId()` | Card that was attempted |
 | `CardPlayTarget target()` | The target that was attempted |
 | `boolean success()` | Whether the card was actually played |
-| `int energyCost()` | Energy actually spent on success. **On failure this is not always `0`** — `UNKNOWN_CARD` reports `0`, but `INVALID_CARD_CONFIG` and `INVALID_TARGET` report the card's cost for UI/debugging purposes; the player's real energy is unchanged either way |
+| `int energyCost()` | Energy actually spent on success. On failure this is not always 0 — `UNKNOWN_CARD` reports 0, but `INVALID_CARD_CONFIG` and `INVALID_TARGET` report the card's cost for UI/debugging purposes; the player's real energy is unchanged either way |
 | `CardPlayFailureReason failureReason()` | `NONE` on success, otherwise the reason it failed |
 | `List<ResolvedCardEffect> enemyEffects()` | Enemy-targeting effects — for Team 1. Empty list on failure |
 | `List<ResolvedCardEffect> playerEffects()` | Player-targeting effects — for Team 7. Empty list on failure |
@@ -95,7 +146,7 @@ A failed request (e.g. not enough energy, unknown card, invalid target) never sp
 | `CardEffectResolution effectResolution()` | The full underlying resolution (`null` on failure) — for lower-level access, e.g. `effectsOfType()` |
 | `DeckSnapshot deckSnapshot()` | The full underlying deck snapshot |
 
-### `DeckSnapshot`
+### DeckSnapshot
 
 | Member | Description |
 |---|---|
@@ -103,11 +154,11 @@ A failed request (e.g. not enough energy, unknown card, invalid target) never sp
 | `List<String> updatedDrawPile()` | Draw pile after the play attempt |
 | `List<String> updatedDiscardPile()` | Discard pile after the play attempt |
 
-### `CardPlayFailureReason`
+### CardPlayFailureReason
 
 `NONE`, `UNKNOWN_CARD`, `INVALID_CARD_CONFIG`, `INVALID_TARGET`, `CARD_NOT_IN_HAND`, `NOT_ENOUGH_ENERGY`.
 
-`RESOLUTION_FAILED` exists in the enum but is **not currently returned by `CardPlayService`** — a late internal failure (after energy is already spent) instead restores the energy and rethrows the exception, so callers don't mistake an incomplete play for a normal validation failure. Treat `RESOLUTION_FAILED` as reserved for now.
+`RESOLUTION_FAILED` exists in the enum but is not currently returned by `CardPlayService` — a late internal failure (after energy is already spent) instead restores the energy and rethrows the exception, so callers don't mistake an incomplete play for a normal validation failure. Treat `RESOLUTION_FAILED` as reserved for now.
 
 `INVALID_CARD` and `INSUFFICIENT_ENERGY` also exist but are `@Deprecated` — use `INVALID_CARD_CONFIG` / `NOT_ENOUGH_ENERGY` instead.
 
@@ -135,42 +186,42 @@ Once adapters exist, construct `CardPlayService` with the 5-argument constructor
 
 ## Resolving a Card Directly
 
-For cases that don't need energy/deck handling (tests, or lower-level code), [CardEffectResolver](../blob/Team5-Team6-integration-for-team5-test/source/core/src/main/com/csse3200/game/cards/effects/CardEffectResolver.java) is still available directly, now with two calculation modes:
+For cases that don't need energy/deck handling (tests, or lower-level code), `CardEffectResolver` is still available directly, now with two calculation modes:
 
 | Method | Description |
 |---|---|
 | `resolve(CardConfig, PlayerEffectState)` / `resolve(String, PlayerEffectState)` | Original, Strength-only calculation — still fully supported |
-| `resolve(CardConfig, CardEffectResolutionContext)` / `resolve(String, CardEffectResolutionContext)` | Full calculation — Strength, Feeble, Vulnerable, via [CardEffectResolutionContext](../blob/Team5-Team6-integration-for-team5-test/source/core/src/main/com/csse3200/game/cards/effects/CardEffectResolutionContext.java) |
+| `resolve(CardConfig, CardEffectResolutionContext)` / `resolve(String, CardEffectResolutionContext)` | Full calculation — Strength, Feeble, Vulnerable, via `CardEffectResolutionContext` |
 
 `CardEffectResolutionContext.from(playerState)` builds a Strength-only context from a `PlayerEffectState`, for backward compatibility.
 
 ### Validation
 
-`resolve()` throws `IllegalArgumentException` if the player state/context is `null`, the card fails Team 6's `CardValidator.validate()`, or the card's `effects` array contains a `null` entry.
+`resolve()` throws `IllegalArgumentException` if the player state/context is `null`, the card fails Team 6's `CardValidator.validate()`, or the card's effects array contains a `null` entry.
 
 ---
 
 ## Result Store — Querying This Turn's Effects
 
-**Available on `Team5-Team6-integration-for-team5-test`.**
+Available on `Team5-Team6-integration-for-team5-test`.
 
-[CardEffectResolutionService](../blob/Team5-Team6-integration-for-team5-test/source/core/src/main/com/csse3200/game/cards/effects/CardEffectResolutionService.java) records every successful `resolve()` call into a `CardEffectResultStore` (implemented by `TurnEffectStore`, in-memory), so anything holding a reference to the service can ask what's happened so far this turn without re-deriving it. `CardPlayService` is built on top of this — every successful `playCard()` is recorded here too.
+`CardEffectResolutionService` records every successful `resolve()` call into a `CardEffectResultStore` (implemented by `TurnEffectStore`, in-memory), so anything holding a reference to the service can ask what's happened so far this turn without re-deriving it. `CardPlayService` is built on top of this — every successful `playCard()` is recorded here too.
 
 | Method | Description |
 |---|---|
 | `List<CardEffectResolution> getResolutions()` | Every card resolution so far this turn, in play order |
-| `List<ResolvedCardEffect> getEnemyEffects()` | All enemy-targeting effects so far this turn — **for Team 1** |
-| `List<ResolvedCardEffect> getPlayerEffects()` | All self-targeting effects so far this turn — **for Team 7** |
+| `List<ResolvedCardEffect> getEnemyEffects()` | All enemy-targeting effects so far this turn — for Team 1 |
+| `List<ResolvedCardEffect> getPlayerEffects()` | All self-targeting effects so far this turn — for Team 7 |
 | `List<ResolvedCardEffect> getEffectsOfType(EffectType type)` | Filter across the turn's effects by type |
 | `void clearTurnResults()` | Clears the recorded history — Strength and other combat-long state are untouched |
 
-**One `CardEffectResolutionService` (or `CardPlayService` wrapping it) should be created once per combat and shared by whatever code plays cards.** If two separate instances get created, each has its own turn history and Strength tracking — anything reading from the "wrong" one will silently see nothing, with no error.
+**One `CardEffectResolutionService` (or `CardPlayService` wrapping it) should be created once per combat and shared** by whatever code plays cards. If two separate instances get created, each has its own turn history and Strength tracking — anything reading from the "wrong" one will silently see nothing, with no error.
 
 ---
 
 ## Debugging
 
-A backtick-toggle debug dialog (`cards/debug/`) shows a live, colour-coded table of every card resolved so far this turn — card, effect type, target, value, duration — read directly from `CardEffectResolutionService`, so it always reflects real resolver output. Read-only; it never mutates gameplay state. Useful for visually verifying the resolver (e.g. confirming Strength is applying correctly) without a full battle scene wired up. See [Issue #108](https://github.com/UQcsse3200/2026-studio-3/issues/108) for details.
+A backtick-toggle debug dialog (`cards/debug/`) shows a live, colour-coded table of every card resolved so far this turn — card, effect type, target, value, duration — read directly from `CardEffectResolutionService`, so it always reflects real resolver output. Read-only; it never mutates gameplay state. Useful for visually verifying the resolver (e.g. confirming Strength is applying correctly) without a full battle scene wired up. See Issue #108 for details.
 
 ---
 
@@ -179,42 +230,42 @@ A backtick-toggle debug dialog (`cards/debug/`) shows a live, colour-coded table
 | Modifier | Effect |
 |---|---|
 | Strength | Flat bonus added to outgoing `DAMAGE` |
-| Feeble | Fixed **0.75×** multiplier on outgoing damage, when active on the attacker |
-| Vulnerable | Fixed **1.5×** multiplier on damage taken, when active on the target |
+| Feeble | Fixed 0.75× multiplier on outgoing damage, when active on the attacker |
+| Vulnerable | Fixed 1.5× multiplier on damage taken, when active on the target |
 
-When both apply: `final = floor((baseDamage + Strength) × 0.75 × 1.5)`. **The returned `DAMAGE` value is already final, pre-mitigation damage — Team 1 should not apply Vulnerable (or Feeble) again on top of it.**
+When both apply: `final = floor((baseDamage + Strength) × 0.75 × 1.5)`. The returned `DAMAGE` value is already final, pre-mitigation damage — Team 1 should not apply Vulnerable (or Feeble) again on top of it.
 
 Full effect/target/duration table:
 
-| Type | Valid target | `value` means | Uses `duration`? |
+| Type | Valid target | `value` means | Uses duration? |
 |---|---|---|---|
-| `DAMAGE` | enemy only | final resolved damage, **modifiers already applied** | No — always `0` |
-| `BLOCK` | self only | block granted | No — always `0` |
-| `HEAL` | self only | health restored | No — always `0` |
+| `DAMAGE` | enemy only | final resolved damage, modifiers already applied | No — always 0 |
+| `BLOCK` | self only | block granted | No — always 0 |
+| `HEAL` | self only | health restored | No — always 0 |
 | `POISON` | enemy only | stacks | Yes — turns remaining |
 | `VULNERABLE` | enemy only | stacks | Yes — turns remaining |
 | `FEEBLE` | enemy only | stacks | Yes — turns remaining |
 | `STRENGTH` | self only | stacks | No — lasts the whole combat |
 
-**Playing a card with the wrong type/target combination throws `IllegalArgumentException`** — enforced in [EffectExecutor](../blob/Team5-Team6-integration-for-team5-test/source/core/src/main/com/csse3200/game/cards/effects/EffectExecutor.java).
+Playing a card with the wrong type/target combination throws `IllegalArgumentException` — enforced in `EffectExecutor`.
 
-**STRENGTH tracking differs by which resolve path you use.** With the legacy `resolve(..., PlayerEffectState)` overload, `STRENGTH` also updates `PlayerEffectState` internally (so later cards in the same combat pick it up automatically). With the full `CardPlayService`/external-state flow, `STRENGTH` is **not** tracked internally by Team 5 at all — it's only returned as a player effect for Team 7 to apply and own via `applyStatusEffect()`. If you're on the full flow, Team 5's own Strength bonus on a later `DAMAGE` card comes from whatever `PlayerStateView.statusValue(STRENGTH)` reports back from Team 7 — not from `PlayerEffectState`.
+`STRENGTH` tracking differs by which resolve path you use. With the legacy `resolve(..., PlayerEffectState)` overload, `STRENGTH` also updates `PlayerEffectState` internally (so later cards in the same combat pick it up automatically). With the full `CardPlayService`/external-state flow, `STRENGTH` is not tracked internally by Team 5 at all — it's only returned as a player effect for Team 7 to apply and own via `applyStatusEffect()`. If you're on the full flow, Team 5's own Strength bonus on a later `DAMAGE` card comes from whatever `PlayerStateView.statusValue(STRENGTH)` reports back from Team 7 — not from `PlayerEffectState`.
 
 ---
 
 ## Responsibility Boundaries
 
-- **Team 5** calculates resolved card effects and final, pre-mitigation outgoing damage. The resolver and `CardPlayService` themselves do not directly mutate HP/status state.
-- **Team 1** owns real enemy state: block/armour mitigation, HP reduction, enemy statuses, death checks.
-- **Team 7** owns real player state: HP, block/armour, energy, statuses, duration handling.
-- **The integration adapters intentionally call real Team 1/Team 7 mutation methods** — `applyEnemyEffects()`/`applyPlayerEffects()` on `Team1EnemyStateAdapter`/`Team7PlayerStateAdapter`, which in turn call `takeDamage()`, `addBlock()`, `heal()`, `applyStatusEffect()`. **Team 3's battle flow is responsible for calling these** after a successful `CardPlayResult` — there's no automatic dispatcher. Team 1 and Team 7 still own the actual state and its rules; the adapters are just the wiring between Team 5's calculated numbers and Team 1/Team 7's real APIs.
+- Team 5 calculates resolved card effects and final, pre-mitigation outgoing damage. The resolver and `CardPlayService` themselves do not directly mutate HP/status state.
+- Team 1 owns real enemy state: block/armour mitigation, HP reduction, enemy statuses, death checks.
+- Team 7 owns real player state: HP, block/armour, energy, statuses, duration handling.
+- The integration adapters intentionally call real Team 1/Team 7 mutation methods — `applyEnemyEffects()`/`applyPlayerEffects()` on `Team1EnemyStateAdapter`/`Team7PlayerStateAdapter`, which in turn call `takeDamage()`, `addBlock()`, `heal()`, `applyStatusEffect()`. Team 3's battle flow is responsible for calling these after a successful `CardPlayResult` — there's no automatic dispatcher. Team 1 and Team 7 still own the actual state and its rules; the adapters are just the wiring between Team 5's calculated numbers and Team 1/Team 7's real APIs.
 - Outside of the adapters, Team 5 does not directly mutate Team 1 or Team 7 entities, with one other agreed exception: spending/checking energy during card play validation (via `EnergyComponent`).
 
 ---
 
 ## PlayerEffectState
 
-[PlayerEffectState](../blob/Team5-Team6-integration-for-team5-test/source/core/src/main/com/csse3200/game/cards/effects/PlayerEffectState.java) is **no longer the main source of Strength for the full `CardPlayService` flow** — that now goes through `PlayerStateView` once a Team 7 adapter exists. It remains the backward-compatible, lower-level state used by the original `CardEffectResolver.resolve(..., PlayerEffectState)` overloads and by `CardEffectResolutionContext.from(playerState)`.
+`PlayerEffectState` is no longer the main source of Strength for the full `CardPlayService` flow — that now goes through `PlayerStateView` once a Team 7 adapter exists. It remains the backward-compatible, lower-level state used by the original `CardEffectResolver.resolve(..., PlayerEffectState)` overloads and by `CardEffectResolutionContext.from(playerState)`.
 
 | Method | Description |
 |---|---|
@@ -222,7 +273,7 @@ Full effect/target/duration table:
 | `int getStrength()` | Current Strength modifier |
 | `void addStrength(int amount)` | Adds Strength — called internally when a `STRENGTH` effect resolves |
 
-**This is calculation-only state, not the player's real stats.** Team 7 remains the source of truth for the player's actual HP, block, and energy.
+This is calculation-only state, not the player's real stats. Team 7 remains the source of truth for the player's actual HP, block, and energy.
 
 ---
 
@@ -230,9 +281,9 @@ Full effect/target/duration table:
 
 The `POISON` / `VULNERABLE` value-format mismatch from earlier Sprint 1 discussion is resolved — Team 7 now uses `int` stacks, matching Team 5's output, via `applyStatusEffect(String, int, int)`.
 
-**Team 1/Team 3/Team 7 adapters are implemented and merged** — `Team1EnemyStateAdapter`, `Team7PlayerStateAdapter`, and `Team3CardPlayAdapter` are on `Team5-Team6-integration-for-team5-test` (PR #110, refined by PR #112), connecting Team 3's existing `playCard(cardId, targetId)` event straight into `CardPlayService`. Applying a successful result is Team 3's battle flow's own responsibility (calling the adapters' `applyEnemyEffects()`/`applyPlayerEffects()` methods) — an earlier design used a `CardPlayResultDispatcher` to do this automatically, but that's been removed in favour of Team 3 owning it directly.
+Team 1/Team 3/Team 7 adapters are implemented and merged — `Team1EnemyStateAdapter`, `Team7PlayerStateAdapter`, and `Team3CardPlayAdapter` are on `Team5-Team6-integration-for-team5-test` (PR #110, refined by PR #112), connecting Team 3's existing `playCard(cardId, targetId)` event straight into `CardPlayService`. Applying a successful result is Team 3's battle flow's own responsibility (calling the adapters' `applyEnemyEffects()`/`applyPlayerEffects()` methods) — an earlier design used a `CardPlayResultDispatcher` to do this automatically, but that's been removed in favour of Team 3 owning it directly.
 
-Remaining integration work:
+**Remaining integration work:**
 
 - **Runtime assembly** — the adapters exist and are tested, but wiring them into an actual running battle scene (constructing `CardPlayService` with the adapters, registering enemy target IDs, etc.) is a separate step from the classes existing.
 - **Future `ALL_ENEMIES` + `DAMAGE` cards** — the current structure resolves one damage value per card, not per enemy. If enemies end up with different Vulnerable stacks, an `ALL_ENEMIES` damage card would need per-enemy resolution. No such card exists in Team 6's current real data, so this isn't a blocker yet.
@@ -241,17 +292,18 @@ Remaining integration work:
 
 ## Where to Get It
 
-**Currently on**: `Team5-Team6-integration-for-team5-test` — a temporary branch combining Team 5's effect resolution with Team 6's card data, per tutor guidance.
+Currently on: `Team5-Team6-integration-for-team5-test` — a temporary branch combining Team 5's effect resolution with Team 6's card data, per tutor guidance.
 
-**Relevant merged PRs**:
+Relevant merged PRs:
+
 - PR #95 — unified CardPlay API/service base
 - PR #101 — resolver modifier calculation (Feeble, Vulnerable, `CardEffectResolutionContext`)
 - PR #110 — Team 1/Team 3/Team 7 integration adapters (`Team1EnemyStateAdapter`, `Team7PlayerStateAdapter`, `Team3CardPlayAdapter`, plus a `CardPlayResultDispatcher` later removed)
 - PR #112 — moved effect-application ownership to Team 3's battle flow; removed `CardPlayResultDispatcher`
 
-Not yet on `main`. Please don't merge other team branches into this one directly — pull `Team5-Team6-integration-for-team5-test` if you need to build against it now.
+**Not yet on `main`.** Please don't merge other team branches into this one directly — pull `Team5-Team6-integration-for-team5-test` if you need to build against it now.
 
-**Contact**: Team 5 (Anran Zhang, Luqishu Wu, Manpreet Singh — card data & effects)
+**Contact:** Team 5 (Anran Zhang, Luqishu Wu, Manpreet Singh — card data & effects)
 
 ---
 
@@ -266,4 +318,4 @@ Parts of this page's drafting and verification were done with the assistance of 
 - [Card Library API](Card-Library-API) — Team 6, where `CardConfig` / `EffectConfig` / `CardService` come from
 - [Initial Cards](Initial-Cards) — Team 6's six Sprint 1 example cards
 - [Player & Battle Deck](Player-and-Battle-Deck) — Team 5 player-owned deck and combat draw/hand/discard state
-- [Enemy System — Interface Contract](Enemy-System-—-Interface-Contract) — Team 1
+- [Enemy System — Interface Contract](Team1%E2%80%90Enemy-System-%E2%80%94-Interface-Contract) — Team 1
