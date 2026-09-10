@@ -79,7 +79,7 @@
 
   * [Battle System & Game Loop](Team-3-‐-Battle-System-&-Game-Loop)
   * [UI/UX](Team-3-‐-UX-UI)
-<details>
+</details>
 
 <details>
   <summary>In-Combat Card Mechanics & Decks (Team 5)</summary> 
