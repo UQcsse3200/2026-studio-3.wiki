@@ -85,7 +85,8 @@
   <summary>In-Combat Card Mechanics & Decks (Team 5)</summary> 
 
   * [Player & Battle Deck](Player-and-Battle-Deck)
-  * [Card Effect Resolution](Card-Effect-Resolution) 
+  * [Card Effect Resolution](Card-Effect-Resolution)
+  * [Save/Load System](Save-Load-System)
 </details>
 
 ## Troubleshooting
