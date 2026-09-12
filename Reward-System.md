@@ -134,7 +134,6 @@ Current Limitations
 | Cross-battle persistence | Permanent-sounding effects (Energy Crystal, Merchant's Favor) only actually carry into the *next* battle, not the whole run — because the player entity, and therefore `maxEnergy`/`shopDiscount`, is rebuilt from `PlayerConfig` defaults every time a new `BattleScreen` is constructed. This is an accepted design, not a bug — see Open Questions |
 | Merchant's Favor end-to-end verification | `addShopDiscount()` is unit-tested and confirmed reachable from `claimReward()`, but the shop UI isn't wired into the map yet, so the discount has never been observed applied to an actual purchase in-game |
 | Lucky Coin gold bonus | `addGoldBonusMultiplier()` correctly stores the bonus, but nothing currently reads `getGoldBonusMultiplier()` to apply it — the multiplier has no observable effect yet. Needs a decision from Keira on where it should hook in (e.g. scaling gold reward generation) |
-| Reward pool size | Only `GOLD` and `ITEM` (3 item types) currently reachable — `CARD_UPGRADE` exists in the type enum but nothing generates it yet |
  
 Open Questions
  
