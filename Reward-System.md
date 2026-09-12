@@ -1,4 +1,4 @@
-Team 7 | Core API: stable, Settlement flow: stable, Card upgrade: not implemented | Issues: #143, #133
+Team 7  Issues: #143, #133, #144
  
 Overview
  
