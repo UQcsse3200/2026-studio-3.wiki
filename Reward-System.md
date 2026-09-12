@@ -1,4 +1,4 @@
-Team 7  Issues: #143, #133, #144
+Team 7     Issues: #143, #133, #144
  
 Overview
  
@@ -6,7 +6,7 @@ This page describes the post-battle reward system: how rewards are generated, di
  
 - **Rewards Logic & Data** (Keira) — `RewardService`, `RewardGenerator`, `RewardOption`, `RewardType`. Decides *what* gets rewarded.
 - **Settlement UI & Process Link** (Team 7 / Celeste) — `RewardDisplay`, plus the `RunState`/`BattleScreen`/`EndBattleScreen` wiring. Decides *how* the reward is shown, claimed, and carried across screens.
-There is no live player entity at the point a reward is claimed — switching screens destroys the player entity (confirmed with Team 3). The reward is therefore stashed in `RunState` and only actually applied once the *next* battle's player entity exists. This is the single most important thing to know before touching this system.
+There is no live player entity at the point a reward is claimed — switching screens destroys the player entity. The reward is therefore stashed in `RunState` and only actually applied once the *next* battle's player entity exists. This is the single most important thing to know before touching this system.
  
 Quick Start
  
