@@ -82,18 +82,7 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 | `ENERGY_CRYSTAL` | Combat Resource | Yes | None | Yes |
 | `MERCHANTS_FAVOR` | Economy | Yes | 50% discount | Effect logic yes; discount unverified in real purchase (shop not on map yet) |
  
-All three are drawn with **equal probability** (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called. There is currently no weighting or rarity system — adding one would require changing `generateItemRewardOption()` from a flat `random.nextInt(items.length)` pick to a weighted selection.
- 
-### Adding a new item
- 
-To add a new item type without touching the UI or settlement flow:
- 
-1. Add the new constant to `ItemType`.
-2. Write a class implementing `ItemEffect` (`void apply(Entity player)`).
-3. Add a `case` for it in `ItemEffectApplier.applyItemEffect()`.
-4. It is automatically included in the random pool — no changes needed in `RewardGenerator` since it draws from `ItemType.values()`.
-5. If it needs a nicer display name than the raw enum constant, `RewardDisplay.formatItemName()` already converts `SOME_ITEM` → `Some Item` automatically; no per-item changes needed there either.
----
+All three are drawn with **equal probability** (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called. 
  
 Settlement Flow (RunState bridge)
  
