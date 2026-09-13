@@ -60,6 +60,29 @@ At the start of each round, the enemies reveal what they plan to do. The player 
 - **`BattleActions`** – Connects player input from the battle UI to the controller.
 - **`BattleDisplay` and `BattleArea`** – Provide the current battle interface and controls.
 
+## Difficulty Scaling
+
+Enemy statistics increase as the player progresses through the map. The active map node's height is used as the current progression value.
+
+The progression value moves through the following components:
+
+`RunState.getMapProgression()` → `BattleScreen` → `ForestGameArea` → `EnemyFactory.create(id, progression)`
+
+`EnemyFactory` uses `EnemyScaling` to create a scaled copy of the enemy configuration. The original configuration is not changed.
+
+| Enemy Tier | Health Increase | Attack Increase |
+| --- | ---: | ---: |
+| Normal | 8% per progression step | 5% per progression step |
+| Elite | 10% per progression step | 7% per progression step |
+
+The scaled statistic is calculated using:
+
+`round(base statistic × (1 + scaling rate × progression))`
+
+Negative progression values are treated as zero. If there is no valid active map node, progression defaults to zero and enemies use their base statistics.
+
+This integration only changes enemy health and attack. Enemy selection, enemy count, bounty rewards, and player energy are handled separately.
+
 ## Victory & Defeat Conditions
 
 The battle ends when either:
