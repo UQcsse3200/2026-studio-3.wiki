@@ -18,13 +18,17 @@ To create a `MapDisplay` you need to pass a `MapGraph` as a argument.
 ## MapNodeActor
 This class is responsible for configuring how each Node will look on the UI.
 * The size of the Icons is calculated by dividing the width of the Map (also width of the game Window) by the number of Nodes we want in each layer and the spacing between them. For example, the MapDisplay can render 7 Nodes in one layer with 6 gaps between them, then 6 + 7 = 13f. size = mapWdith / 13f. 
-* This class provides the correct icon image url's depending on the RoomType and State in `getNodeIcon()` by using a switch state with embedded if statements.
+* This class provides the correct icon image url's depending on the RoomType in `getNodeIcon()` by using a switch state with embedded if statements where needed.
+* Nodes that have been completed call `addCompletedCross()`  which overlays a cross image on top of the respective node.
 * `checkNodeState()` is responsible to change the opacity and sizing of Nodes based on their `NodeState` either, LOCKED, AVAILABLE, COMPLETED, OR CURRENT
 * `setHovered()` defines how the Icon responds to being hovered by the mouse, in `MapInputHandler` it checks if the node is AVAILABLE, if so call this function.
+* `addCompletedCross()` creates a new actor on top of the `nodeIcon` to visually indicate it has been completed.
+
 
 ## MapConnectionGroup
 This class is responsible for drawing a line to represent a connection (a valid path) between MapNodes.
 * In the constructer the class calculates the length and angle using the parameters Vector2 start and Vector2 end provided from `MapDisplay`. A dotted line image is used as the line art, it's size and angle is set by the calculated values. The position of the start and end is the centre of the `MapNodeActor`'s.
+* The width of the nodeLine is calculated from a ratio of 16:128 (16 wide, 128 high)
 
 ## Testing
 * Testing for `MapNodeActor` and `MapConnectionGroup` can be found in the maps folder [here](https://github.com/UQcsse3200/2026-studio3/tree/main/source/core/src/test/com/csse3200/game/maps)
