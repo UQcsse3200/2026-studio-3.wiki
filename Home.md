@@ -44,6 +44,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Enemy System Test Plan](%5BTeam1%5DEnemy-System-Test-Plan(s1))
 * [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
 * [Enemy Art Asset Conventions](Enemy-Art-Asset-Conventions)
+* [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
 ---
 
 ## Developer Reference: Game Engine
