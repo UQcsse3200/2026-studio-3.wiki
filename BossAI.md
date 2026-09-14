@@ -1,45 +1,124 @@
-<html>
-<body>
-<h1>Boss AI System</h1>
-<h2>Overview</h2>
-<p>The Boss AI provides a stateful and adaptive decision-making system for the Boss Knight encounter.</p>
-<p>Unlike regular enemies that mainly follow fixed or repeating action patterns, the Boss changes its behaviour according to:</p>
-<ul>
-<li>Its current health percentage</li>
-<li>The player's current health</li>
-<li>The number of turns elapsed</li><li>Its current armour</li>
-<li>Its previous action</li><li>The number of consecutive attacks it has performed</li></ul><p>The Boss currently supports two actions:</p><ul><li><code dir="ltr">ATTACK</code></li><li><code dir="ltr">DEFEND</code></li></ul><p>The selected action is converted into an <code dir="ltr">EnemyIntent</code>, allowing it to use the existing enemy intent and battle execution systems.</p><p>Main implementation:</p><ul><li><code dir="ltr">BossAI.java</code></li><li><code dir="ltr">BossAITest.java</code></li><li><code dir="ltr">EnemyAIFactory.java</code></li><li><code dir="ltr">EnemyBehaviourComponent.java</code></li><li><code dir="ltr">EnemyAIContext.java</code></li><li><code dir="ltr">enemies.json</code></li></ul><hr><h2>Design Goals</h2><p>The Boss AI was designed with the following goals:</p><ol start="1"><li>Make the Boss more complex than normal enemies.</li><li>Allow the Boss to become more aggressive as the battle progresses.</li><li>Prevent completely predictable action patterns.</li><li>Prevent undesirable random behaviour, such as repeatedly defending while already having high armour.</li><li>Keep the implementation compatible with the existing enemy intent system.</li><li>Make random behaviour deterministic and testable during unit testing.</li></ol><hr><h2>System Architecture</h2><p>The Boss uses the same general enemy architecture as other enemies.</p><div><div><div><pre dir="ltr"><code>```mermaid
+
+
+## Overview
+
+The Boss AI provides a stateful and adaptive decision-making system for the Boss Knight encounter.
+
+Unlike regular enemies that mainly follow fixed or repeating action patterns, the Boss changes its behaviour according to:
+
+- Its current health percentage
+- The player's current health
+- The number of turns elapsed
+- Its current armour
+- Its previous action
+- The number of consecutive attacks it has performed
+
+The Boss currently supports four actions:
+
+- `ATTACK`
+- `DEFEND`
+- `SILENCE`
+- `DAMAGE_ON_CARD_PLAY`
+
+The selected action is converted into an `EnemyIntent`, allowing it to use the existing enemy intent and battle execution systems.
+
+Main implementation:
+
+- `BossAI.java`
+- `BossAITest.java`
+- `EnemyAIFactory.java`
+- `EnemyBehaviourComponent.java`
+- `EnemyAIContext.java`
+- `enemies.json`
+
+---
+
+## Design Goals
+
+The Boss AI was designed with the following goals:
+
+1. Make the Boss more complex than normal enemies.
+2. Allow the Boss to become more aggressive as the battle progresses.
+3. Prevent completely predictable action patterns.
+4. Prevent undesirable random behaviour, such as repeatedly defending while already having high armour.
+5. Keep the implementation compatible with the existing enemy intent system.
+6. Make random behaviour deterministic and testable during unit testing.
+
+---
+
+## System Architecture
+
+The Boss uses the same general enemy architecture as other enemies.
+
+```mermaid
 flowchart TD
-    A[enemies.json] --&gt; B[EnemyFactory]
-    B --&gt; C[EnemyBehaviourComponent]
-    C --&gt; D[EnemyAIFactory]
-    D --&gt; E[BossAI]
-    F[BattleController] --&gt; C
-    C --&gt; G[EnemyAIContext]
-    G --&gt; E
-    E --&gt; H[EnemyIntent]
-    H --&gt; C
-    C --&gt; I[Execute Attack or Defend]
-```</code></pre></div></div></div><p>The configuration selects the Boss behaviour:</p><pre dir="ltr"><code>{
+    A[enemies.json] --> B[EnemyFactory]
+    B --> C[EnemyBehaviourComponent]
+    C --> D[EnemyAIFactory]
+    D --> E[BossAI]
+    F[BattleController] --> C
+    C --> G[EnemyAIContext]
+    G --> E
+    E --> H[EnemyIntent]
+    H --> C
+    C --> I[Execute Attack or Defend]
+```
+
+The configuration selects the Boss behaviour:
+
+```json
+{
   "id": "boss_knight",
   "name": "Boss Knight",
-  "health": 100,
-  "baseAttack": 10,
-  "armour": 0,
+  "health": 150,
+  "baseAttack": 14,
+  "armour": 8,
   "tier": "BOSS",
-  "behaviour": "BOSS",
+  "behaviour": "boss",
   "sprite": "images/enemies/boss_knight.atlas"
-}</code></pre><p><code dir="ltr">EnemyAIFactory</code> maps the behaviour identifier to a new <code dir="ltr">BossAI</code> instance:</p><pre dir="ltr"><code>case BOSS -&gt; new BossAI();</code></pre><p>Each Boss receives its own AI instance so that phase, previous-action and consecutive-attack state are not shared between enemies.</p><hr><h2>Decision-Making Process</h2><p>The main decision entry point is:</p><pre dir="ltr"><code>EnemyIntent decide(EnemyAIContext context)</code></pre><p>Each decision follows these steps:</p><pre dir="ltr"><code>1. Update the Boss phase
-2. Calculate the current pressure level
-3. Load the phase's base action weights
-4. Adjust weights according to pressure
-5. Apply behavioural constraints
-6. Randomly select an action using the final weights
-7. Record the selected action
-8. Convert the action into an EnemyIntent</code></pre><p>The implementation is:</p><pre dir="ltr"><code>updatePhase(context);
+}
+```
+
+`EnemyAIFactory` maps the behaviour identifier to a new `BossAI` instance:
+
+```java
+case BOSS -> new BossAI();
+```
+
+Each Boss receives its own AI instance so that phase, previous-action and consecutive-attack state are not shared between enemies.
+
+---
+
+## Decision-Making Process
+
+The main decision entry point is:
+
+```java
+EnemyIntent decide(EnemyAIContext context)
+```
+
+Each decision follows these steps:
+
+```
+1. Update the Boss phase
+2. Count down the debuff cooldown
+3. Calculate the current pressure level
+4. Load the phase's base action weights
+5. Adjust weights according to pressure
+6. Apply behavioural constraints
+7. Randomly select an action using the final weights
+8. Record the selected action
+9. Convert the action into an EnemyIntent
+```
+
+The implementation is:
+
+```java
+updatePhase(context);
+tickDebuffCooldown();
 
 PressureLevel pressure = calculatePressure(context);
-EnumMap&lt;BossMove, Integer&gt; weights = getBaseWeights(currentPhase);
+EnumMap<BossMove, Integer> weights = getBaseWeights(currentPhase);
 
 applyPressure(weights, pressure);
 applyConstraints(weights, context);
@@ -47,43 +126,233 @@ applyConstraints(weights, context);
 BossMove selectedMove = selectWeightedMove(weights);
 recordMove(selectedMove);
 
-return createIntent(selectedMove, context);</code></pre><p>This separates the AI into small decision stages and makes each part easier to understand and test.</p><hr><h2>Battle Context</h2><p>The Boss receives battle information through <code dir="ltr">EnemyAIContext</code>.</p><p>The context currently provides:</p><div><div><div>
-Value | Description
--- | --
-playerHealth | Player's current health
-enemyHealth | Boss's current health
-enemyMaxHealth | Boss's maximum health
-enemyAttack | Boss's current base attack
-enemyArmor | Boss's current armour
-previousIntent | Intent selected during the previous round
-turnNumber | Number of decisions made by this enemy
+return createIntent(selectedMove, context);
+```
 
-</div></div></div><p>This means <code dir="ltr">BossAI</code> is stateful. A new <code dir="ltr">BossAI</code> object must therefore be created for every Boss enemy.</p><hr><h2>Intent Integration</h2><p>After selecting an internal <code dir="ltr">BossMove</code>, the Boss converts it into the existing <code dir="ltr">EnemyIntent</code> format:</p><pre dir="ltr"><code>private EnemyIntent createIntent(
+This separates the AI into small decision stages and makes each part easier to understand and test.
+
+---
+
+## Battle Context
+
+The Boss receives battle information through `EnemyAIContext`.
+
+The context currently provides:
+
+| Value | Description |
+| -- | -- |
+| playerHealth | Player's current health |
+| enemyHealth | Boss's current health |
+| enemyMaxHealth | Boss's maximum health |
+| enemyAttack | Boss's current base attack |
+| enemyArmor | Boss's current armour |
+| previousIntent | Intent selected during the previous round |
+| turnNumber | Number of decisions made by this enemy |
+
+This means `BossAI` is stateful. A new `BossAI` object must therefore be created for every Boss enemy.
+
+---
+
+## Intent Integration
+
+After selecting an internal `BossMove`, the Boss converts it into the existing `EnemyIntent` format:
+
+```java
+private EnemyIntent createIntent(
     BossMove move,
     EnemyAIContext context
 ) {
   return switch (move) {
-    case ATTACK -&gt;
+    case ATTACK ->
         EnemyIntent.attack(
             context.getEnemyAttack()
         );
 
-    case DEFEND -&gt;
+    case DEFEND ->
         EnemyIntent.defend(
             getDefendAmount(currentPhase)
         );
+
+    case SILENCE ->
+        EnemyIntent.debuff(
+            IntentEffectType.SILENCE,
+            SILENCE_VALUE,
+            SILENCE_DURATION
+        );
+
+    case DAMAGE_ON_CARD_PLAY ->
+        EnemyIntent.debuff(
+            IntentEffectType.DAMAGE_ON_CARD_PLAY,
+            CARD_PLAY_DAMAGE,
+            CARD_PLAY_DAMAGE_DURATION
+        );
   };
-}</code></pre><p>This allows the Boss to reuse the existing execution system in <code dir="ltr">EnemyBehaviourComponent</code>.</p><p>Attack intents apply the telegraphed damage:</p><pre dir="ltr"><code>targetStats.takeDamage(
+}
+```
+
+This allows the Boss to reuse the existing execution system in `EnemyBehaviourComponent`.
+
+Attack intents apply the telegraphed damage:
+
+```java
+targetStats.takeDamage(
     currentIntent.getValue()
-);</code></pre><p>Defend intents add armour:</p><pre dir="ltr"><code>stats.addArmor(
+);
+```
+
+Defend intents add armour:
+
+```java
+stats.addArmor(
     currentIntent.getValue()
-);</code></pre><p>As a result, the value shown in the Boss intent matches the value used during action resolution.</p><hr><h2>Animation Integration</h2><p>The Boss supports additional action animations:</p><ul><li><code dir="ltr">idle</code></li><li><code dir="ltr">hurt</code></li><li><code dir="ltr">cast</code></li><li><code dir="ltr">defend</code></li><li><code dir="ltr">death</code></li></ul><p>The enemy behaviour triggers action events such as:</p><pre dir="ltr"><code>entity.getEvents().trigger("enemyDefend");
-entity.getEvents().trigger("enemyCast");</code></pre><p><code dir="ltr">EnemyAnimationController</code> listens for these events and starts the corresponding animation.</p><p>If a Boss-specific animation is unavailable, the controller uses an appropriate fallback animation instead.</p><p>The death animation remains on its final frame, while other non-looping action animations return to idle after completion.</p><hr><h2>Testing</h2><p>Boss AI behaviour is covered by <code dir="ltr">BossAITest</code>.</p><p>The test suite currently contains 13 tests covering:</p><ul><li>Initial Phase One state</li><li>Transition into Phase Two at 65% health</li><li>Transition into Enraged at 30% health</li><li>Forward-only phase transitions</li><li>Attack intent generation</li><li>Phase One defence strength</li><li>Phase Two defence strength</li><li>High-armour attack restriction</li><li>Increased aggression under high pressure</li><li>Previous move tracking</li><li>Consecutive attack tracking</li><li>Resetting the attack counter after defending</li><li>Null context rejection</li></ul><p>Randomness is injected through the constructor:</p><pre dir="ltr"><code>BossAI(Random random)</code></pre><p>Tests use deterministic random implementations such as <code dir="ltr">FixedRollRandom</code> and <code dir="ltr">SequenceRandom</code>. This allows weighted decisions to be tested without flaky results.</p><p>For example:</p><pre dir="ltr"><code>BossAI ai =
-    new BossAI(new FixedRollRandom(0));</code></pre><p>A fixed low roll selects an action near the beginning of the weighted table, while a sufficiently high roll selects an action near the end.</p><p>Factory integration is also tested to confirm that:</p><pre dir="ltr"><code>EnemyAIFactory.create("BOSS")</code></pre><p>returns a <code dir="ltr">BossAI</code>, and that separate calls return separate stateful instances.</p><hr><h2>Example Decision</h2><p>Consider the following battle state:</p><pre dir="ltr"><code>Boss health:       60 / 100
+);
+```
+
+Debuff intents apply a status effect to the player:
+
+```java
+targetStats.applyStatusEffect(
+    currentIntent.getEffectType().name(),
+    currentIntent.getValue(),
+    currentIntent.getDuration()
+);
+```
+
+As a result, the value shown in the Boss intent matches the value used during action resolution.
+
+---
+
+## Animation Integration
+
+The Boss supports additional action animations:
+
+- `idle`
+- `hurt`
+- `cast`
+- `defend`
+- `death`
+
+The enemy behaviour triggers action events such as:
+
+```java
+entity.getEvents().trigger("enemyDefend");
+entity.getEvents().trigger("enemyCast");
+```
+
+`EnemyAnimationController` listens for these events and starts the corresponding animation.
+
+If a Boss-specific animation is unavailable, the controller uses an appropriate fallback animation instead.
+
+The death animation remains on its final frame, while other non-looping action animations return to idle after completion.
+
+---
+
+## Testing
+
+Boss AI behaviour is covered by `BossAITest`.
+
+The test suite currently contains 19 tests covering:
+
+- Initial Phase One state
+- Transition into Phase Two at 65% health
+- Transition into Enraged at 30% health
+- Forward-only phase transitions
+- Attack intent generation
+- Phase One defence strength
+- Phase Two defence strength
+- High-armour attack restriction
+- Increased aggression under high pressure
+- Previous move tracking
+- Consecutive attack tracking
+- Resetting the attack counter after defending
+- Null context rejection
+- No debuffs during Phase One
+- Silence intent generation in Phase Two
+- Damage-on-card-play intent generation while Enraged
+- No two debuffs on consecutive turns
+- Debuffs becoming available again once the cooldown expires
+- Resetting the attack counter after debuffing
+
+Randomness is injected through the constructor:
+
+```java
+BossAI(Random random)
+```
+
+Tests use deterministic random implementations such as `FixedRollRandom` and `SequenceRandom`. This allows weighted decisions to be tested without flaky results.
+
+For example:
+
+```java
+BossAI ai =
+    new BossAI(new FixedRollRandom(0));
+```
+
+A fixed low roll selects an action near the beginning of the weighted table, while a sufficiently high roll selects an action near the end.
+
+Factory integration is also tested to confirm that:
+
+```java
+EnemyAIFactory.create("boss")
+```
+
+returns a `BossAI`, and that separate calls return separate stateful instances.
+
+---
+
+## Example Decision
+
+Consider the following battle state:
+
+```
+Boss health:       60 / 100
 Boss attack:       10
 Boss armour:       0
 Player health:     15
 Turn number:       6
-Previous action:   ATTACK</code></pre><p>The decision process is:</p><ol start="1"><li>At 60% health, the Boss enters Phase Two.</li><li>Phase Two starts with attack weight 65 and defend weight 35.</li><li>Battle duration adds 15 pressure.</li><li>Health loss adds approximately 16 pressure.</li><li>Player health is within twice the Boss attack, adding 15 pressure.</li><li>Total pressure is approximately 46, producing <code dir="ltr">HIGH</code> pressure.</li><li>High pressure changes the weights to approximately 80 attack and 20 defend.</li><li>Constraints are applied according to the previous move history.</li><li>One action is selected using the final weights.</li><li>The action becomes an <code dir="ltr">EnemyIntent</code> and is shown before execution.</li></ol><p>The result is usually an attack, but the system retains some unpredictability.</p><hr><h2>Current Limitations and Future Work</h2><p>The current Boss AI only directly selects <code dir="ltr">ATTACK</code> and <code dir="ltr">DEFEND</code>.</p><p>Potential future extensions include:</p><ul><li>Boss-specific debuff actions</li><li>Multi-turn charged attacks</li><li>Player deck or hand awareness</li><li>Separate attack types</li><li>Phase-transition animations</li><li>Difficulty-based weight configuration</li><li>Moving thresholds and weights into JSON configuration</li><li>Exposing the current Boss phase to the UI</li><li>Adding integration tests covering a complete Boss encounter</li></ul><p>The current architecture supports these extensions because internal Boss actions are separated from the shared <code dir="ltr">EnemyIntent</code> representation.</p><hr><h2>Relevant Files</h2><ul><li><span data-prompt-link-label="BossAI.java" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/BossAI.java">[BossAI.java](D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/BossAI.java)</span></li><li><span data-prompt-link-label="BossAITest.java" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/src/test/com/csse3200/game/components/enemy/EnemyAI/BossAITest.java">[BossAITest.java](D:/git_demo/2026-studio-3/source/core/src/test/com/csse3200/game/components/enemy/EnemyAI/BossAITest.java)</span></li><li><span data-prompt-link-label="EnemyAIFactory.java" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIFactory.java">[EnemyAIFactory.java](D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIFactory.java)</span></li><li><span data-prompt-link-label="EnemyAIContext.java" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIContext.java">[EnemyAIContext.java](D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIContext.java)</span></li><li><span data-prompt-link-label="EnemyBehaviourComponent.java" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyBehaviourComponent.java">[EnemyBehaviourComponent.java](D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyBehaviourComponent.java)</span></li><li><span data-prompt-link-label="EnemyAnimationController.java" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAnimationController.java">[EnemyAnimationController.java](D:/git_demo/2026-studio-3/source/core/src/main/com/csse3200/game/components/enemy/EnemyAnimationController.java)</span></li><li><span data-prompt-link-label="enemies.json" data-prompt-link-href="D:/git_demo/2026-studio-3/source/core/assets/configs/enemies.json">[enemies.json](D:/git_demo/2026-studio-3/source/core/assets/configs/enemies.json)</span></li></p></body></html><!--EndFragment-->
-</body>
-</html>
+Previous action:   ATTACK
+```
+
+The decision process is:
+
+1. At 60% health, the Boss enters Phase Two.
+2. Phase Two starts with attack weight 65 and defend weight 35.
+3. Battle duration adds 15 pressure.
+4. Health loss adds approximately 16 pressure.
+5. Player health is within twice the Boss attack, adding 15 pressure.
+6. Total pressure is approximately 46, producing `HIGH` pressure.
+7. High pressure changes the weights to approximately 80 attack and 20 defend.
+8. Constraints are applied according to the previous move history.
+9. One action is selected using the final weights.
+10. The action becomes an `EnemyIntent` and is shown before execution.
+
+The result is usually an attack, but the system retains some unpredictability.
+
+---
+
+## Current Limitations and Future Work
+
+Potential future extensions include:
+
+- Multi-turn charged attacks
+- Player deck or hand awareness
+- Separate attack types
+- Phase-transition animations
+- Difficulty-based weight configuration
+- Moving thresholds and weights into JSON configuration
+- Exposing the current Boss phase to the UI
+- Adding integration tests covering a complete Boss encounter
+
+The current architecture supports these extensions because internal Boss actions are separated from the shared `EnemyIntent` representation.
+
+---
+
+## Relevant Files
+
+- [[BossAI.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/BossAI.java)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/BossAI.java)
+- [[BossAITest.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/test/com/csse3200/game/components/enemy/EnemyAI/BossAITest.java)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/test/com/csse3200/game/components/enemy/EnemyAI/BossAITest.java)
+- [[EnemyAIFactory.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIFactory.java)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIFactory.java)
+- [[EnemyAIContext.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIContext.java)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIContext.java)
+- [[EnemyBehaviourComponent.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyBehaviourComponent.java)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyBehaviourComponent.java)
+- [[EnemyAnimationController.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAnimationController.java)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/enemy/EnemyAnimationController.java)
+- [[enemies.json](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/assets/configs/enemies.json)](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/assets/configs/enemies.json)
