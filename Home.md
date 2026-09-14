@@ -25,6 +25,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Combat‐Stats‐System](https://github.com/UQcsse3200/2026-studio-3/wiki/Combat%E2%80%90Stats%E2%80%90System)
 * [Energy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Energy-System)
 * [Economy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Economy-System)
+* [Reward System](https://github.com/UQcsse3200/2026-studio-3/wiki/Reward-System)
 
 ## Non-Battle Encounters
 * [Non-Battle Encounter Framework](https://github.com/UQcsse3200/2026-studio-3/wiki/Non-Battle-Encounter-Framework)
