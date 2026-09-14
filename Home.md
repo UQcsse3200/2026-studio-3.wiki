@@ -47,6 +47,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
 * [Enemy Art Asset Conventions](Enemy-Art-Asset-Conventions)
 * [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
+* [Bestiary(updating)](https://github.com/UQcsse3200/2026-studio-3/wiki/Bestiary%EF%BC%88updating%EF%BC%89)
 ---
 
 ## Developer Reference: Game Engine
