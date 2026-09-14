@@ -102,7 +102,7 @@ Confirmed via code inspection:
 GdxGame.java:97          → new BattleScreen(this)
 BattleScreen.java:107    → new ForestGameArea(terrainFactory)
 ForestGameArea.java:130  → PlayerFactory.createPlayer()
-
+```
 
 ### Impact & Proposed Fix
 
