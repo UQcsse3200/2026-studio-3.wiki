@@ -104,24 +104,36 @@ BattleScreen.java:107    → new ForestGameArea(terrainFactory)
 ForestGameArea.java:130  → PlayerFactory.createPlayer()
 
 
-`PlayerFactory.createPlayer()` runs fresh every battle, rebuilding `InventoryComponent` (gold, `goldBonusMultiplier`, `shopDiscount`) and `EnergyComponent` (maxEnergy) from `PlayerConfig` defaults each time. This affects the core reward economy, not just item bonuses — reproduced and documented in `RewardIntegrationTest.demonstratesTheKnownPersistenceIssue()`.
+### Impact & Proposed Fix
 
-This has been raised to the team as an architecture issue beyond this task's scope. The fix likely requires either reusing the Player entity across battles, or a save/restore step (possibly via Team 5's save/load system) when a new battle starts.
+`PlayerFactory.createPlayer()` runs fresh every battle, rebuilding `InventoryComponent` (`gold`, `goldBonusMultiplier`, `shopDiscount`) and `EnergyComponent` (`maxEnergy`) from `PlayerConfig` defaults each time. 
+
+This affects the core reward economy, not just item bonuses — reproduced and documented in `RewardIntegrationTest.demonstratesTheKnownPersistenceIssue()`.
+
+This has been raised to the team as an architecture issue beyond this task's scope. The fix likely requires either:
+* Reusing the `Player` entity across battles.
+* Implementing a save/restore step (possibly via Team 5's save/load system) when a new battle starts.
+
+---
 
 ## Open Questions
 
-**Where should the gold bonus multiplier persist, once cross-battle persistence is solved?**
-Currently lives on `InventoryComponent`, same as gold itself — if the fix ends up being "reapply a list of granted bonuses to each new player entity" (per the Settlement UI page's Open Questions), `goldBonusMultiplier` would need to be part of that reapplied state alongside `maxEnergy` and `shopDiscount`.
+* **Where should the gold bonus multiplier persist, once cross-battle persistence is solved?**  
+  Currently lives on `InventoryComponent`, same as gold itself. If the fix ends up being *"reapply a list of granted bonuses to each new player entity"* (per the Settlement UI page's Open Questions), `goldBonusMultiplier` would need to be part of that reapplied state alongside `maxEnergy` and `shopDiscount`.
 
-## Where to Get It
+---
 
-Currently on: `Feature-7`
-Contact: `Keira0206` (Team 7)
+## Contact & Location
+
+* **Branch**: `Feature-7`
+* **Contact**: `Keira0206` (Team 7)
+
+---
 
 ## Related Pages
 
-- Reward System (Settlement UI & Process Link)
-- Economy System
-- Energy System
-- Game Screens
-- Event System
+* [Reward System (Settlement UI & Process Link)](./settlement-ui)
+* [Economy System](./economy-system)
+* [Energy System](./energy-system)
+* [Game Screens](./game-screens)
+* [Event System](./event-system)
