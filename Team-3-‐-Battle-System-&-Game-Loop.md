@@ -18,10 +18,7 @@ stateDiagram-v2
     PLAYER_START --> DEFEAT: PLAYER_DEFEATED
  
     PLAYER_TURN --> CARD_RESOLVING: CARD_PLAY_REQUESTED
-    PLAYER_TURN --> PLAYER_OTHER: PLAYER_OTHER_SELECTED
     PLAYER_TURN --> PLAYER_END: PLAYER_END_REQUESTED
-
-    PLAYER_OTHER --> PLAYER_RESOLVED: PLAYER_ACTION_RESOLVED
 
     CARD_RESOLVING --> PLAYER_TURN: CARD_RESOLVED
     CARD_RESOLVING --> VICTORY: ENEMIES_DEFEATED
@@ -104,21 +101,15 @@ public BattleController(Entity player, List<Entity> enemies) throws IllegalArgum
 ```
 ```
    /**
-   * Player intends to attack the enemy on their turn
+   * Reports whether the player currently has the given status effect.
+   *
+   * <p>Read-only: exposes a query about the player rather than the player entity itself, so callers
+   * cannot mutate player state through this controller.
+   *
+   * @param effectType identifier of the status effect, as stored by CombatStatsComponent
+   * @return true if the player carries an active effect with this identifier
    */
-  public void selectAttack()
-```
-```
-  /**
-   * Player intends to defend themselves on their turn
-   */
-  public void selectDefend() 
-```
-```
-  /**
-   * Player intends to do other actions on their turn
-   */
-  public void selectOther()
+  public boolean playerHasStatusEffect(String effectType)
 ```
 ```
   /**
@@ -139,6 +130,23 @@ public BattleController(Entity player, List<Entity> enemies) throws IllegalArgum
    * @return the current phase of the BattleController instance
    */
   public BattlePhase getCurrentPhase()
+```
+```
+  /**
+   * Returns whether the battle is in the player input phase.
+   *
+   * @return true only during {@link BattlePhase#PLAYER_TURN}; false during card resolution, setup,
+   *     enemy turns, and all other phases
+   */
+  public boolean isPlayerTurn()
+```
+```
+  /**
+   * Returns the current targeted enemy.
+   *
+   * @return An int representing the targeted entity within the array.
+   */
+  public int getCurrentEnemyIndex()
 ```
 ```
   /**
@@ -196,12 +204,8 @@ public BattleController(Entity player, List<Entity> enemies) throws IllegalArgum
   public void addHandChangedListener(EventListener1<List<String>> listener)
 ```
 ```
-  /**
-   * Returns the current targeted enemy.
-   *
-   * @return An int representing the targeted entity within the array.
-   */
-  public int getCurrentEnemyIndex()
+  /** Sends a one-line description of the latest battle action to any log listeners. */
+  private void narrate(String message)
 ```
 ```
   /**
@@ -213,17 +217,13 @@ public BattleController(Entity player, List<Entity> enemies) throws IllegalArgum
   public boolean canHandle(BattleEvent event)
 ```
 
-`selectDefend()`, `selectAttack()`, and `selectOther` dictates the Player's intention on their turn. `start()` begins the finite state machine, and `resetBattle()` brings it back to the start, erasing all previous actions. `getCurrentPhase()` provides the current stage at which the battle is at. The various `Listener` methods are for specific teams to use to receive notifications when something changes, ie. the battle phase, resolved effects of a played card, and the hand. `getCurrentEnemyIndex` returns the current recorded index of `List<Entity> enemies`, meaning the enemy at that index is the enemy of concern for the player currently. `canHandle` returns a boolean indicating whether an invent is able to be handled by the BattleController at that point. 
+`start()` begins the finite state machine, and `resetBattle()` brings it back to the start, erasing all previous actions. `getCurrentPhase()` provides the current stage at which the battle is at. The various `Listener` methods are for specific teams to use to receive notifications when something changes, ie. the battle phase, resolved effects of a played card, and the hand. `getCurrentEnemyIndex` returns the current recorded index of `List<Entity> enemies`, meaning the enemy at that index is the enemy of concern for the player currently. `canHandle` returns a boolean indicating whether an invent is able to be handled by the BattleController at that point. 
 
 An example usage would be:
 ```
 BattleController controller = new BattleController()
 
 controller.start();
-
-if (/* player chooses attack */) {
-    controller.selectAttack();
-}
 
 controller.addBattleLogListener(message -> {
     System.out.println(message);
