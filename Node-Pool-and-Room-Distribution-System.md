@@ -21,6 +21,19 @@ Each generated `MapNode` has a `RoomType` describing the encounter represented b
 
 Only `COMBAT`, `EVENT`, and `SHOP` are assigned using configurable weights. The `FINAL` node is created separately so every generated pool contains exactly one final node.
 
+## Room Type Constraints
+
+### `assignRoomType(MapNode node, RoomType room)`
+
+Room type constraints can be defined with this function. Every node is passed through this when being added so that certain generation behaviors can be defined. For example, `SHOP` types not generating at layers below 3 is simply defined with:
+```
+      case SHOP:
+        if (node.getHeight() > 2) {
+          node.setRoomType(room);
+        }
+        break;
+```
+
 ## Room Distribution Configuration
 
 Room generation is configured using `MapGenerationConfig`.
@@ -71,18 +84,18 @@ The node pool is generated using:
 
 The method returns an immutable `Map<Integer, MapNode>` where each key matches the ID of its associated node.
 
-Normal nodes use zero-based IDs from `0` to `normalNodeCount - 1`. The final node uses `normalNodeCount` as its ID.
+Normal nodes use one-based IDs from `1` to `normalNodeCount - 1`. The final node uses `normalNodeCount` as its ID and the start node uses `0` as its ID.
 
 For example:
 
 ```java
-RoomDistributionConfig config =
-    new RoomDistributionConfig(10, 60, 20, 20, 10, 12345L);
+MapGenerationConfig config =
+    new MapGenerationConfig(10, 60, 20, 20, 10, 12345L);
 
 Map<Integer, MapNode> nodes = NodePoolGenerator.generate(config);
 ```
 
-This configuration generates ten weighted normal nodes and one additional `FINAL` and `START` node.
+This configuration generates ten weighted normal nodes and one additional `FINAL` and `START` node. In standard game behavior, this takes place in `MapGenerationController`.
 
 ## Map Graph Integration
 
