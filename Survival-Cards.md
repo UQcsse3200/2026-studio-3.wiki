@@ -184,17 +184,21 @@ The tests verify that:
 
 ## Artwork
 
-The four Survival cards currently use:
+The four Survival cards use the shared Team 6 Sprint 2 artwork standard:
 
-- **691 × 1056 px**
+- **1024 × 768 px**
+- **4:3 landscape**
 - PNG format
-- pixel-art illustrations
+- pixel-art illustration
+- illustration only
 - no card name baked into the image
 - no energy cost baked into the image
 - no description baked into the image
-- no type, rarity, effect, or rules text baked into the image
+- no type, rarity, border, icon, or rules text baked into the image
 
-Card information is intended to be displayed by the game UI rather than being permanently included in the artwork.
+Card information is displayed by the game UI rather than being permanently included in the artwork.
+
+The four Survival assets are being regenerated to match the final shared art standard.
 
 See: [Card Art Specification](Card-Art-Specification)
 
