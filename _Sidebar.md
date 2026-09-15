@@ -74,6 +74,7 @@
   * [Card Library API](Card-Library-API)
   * [Initial Cards](Initial-Cards)
   * [Survival Cards](Survival-Cards)
+  * [Card System Diagrams](Card-System-Diagrams)
   * [Guardian Cards](Guardian-Cards)
   * [Round 2 Master Card List](Round-2-Master-Card-List)
   * [Card Design and Naming Standards](Card-Design-and-Naming-Standards)
