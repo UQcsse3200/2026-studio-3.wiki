@@ -25,6 +25,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Card Effect Handling](Card-Effect-Handling)
 * [Card Effect Resolution](Card-Effect-Resolution)
 * [UX/UI](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-UX-UI)
+* [Card Cool Down](https://github.com/UQcsse3200/2026-studio-3/wiki/Cool-Down-System)
 
 ## Save / Load System
 * [Save/Load System](Save-Load-System)
