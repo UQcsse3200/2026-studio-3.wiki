@@ -1,4 +1,4 @@
-## Card Upgrade — Data & Structure (Qing Ding)
+## Card Upgrade — Data & Structure
 
 ### CombatStatsComponent.applyDirectHealthChange(int)
 
