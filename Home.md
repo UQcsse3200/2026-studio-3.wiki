@@ -18,6 +18,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Battle System & Game Loop](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-Battle-System-&-Game-Loop)
 * [BattleActions & BattleArea & BattleDisplay](https://github.com/UQcsse3200/2026-studio-3/wiki/BattleActions-&-BattleArea-&-BattleDisplay)
 * [Player & Battle Deck](Player-and-Battle-Deck)
+* [Card Effect Handling] (Card-Effect-Handling)
 * [Card Effect Resolution](Card-Effect-Resolution)
 * [UX/UI](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-UX-UI)
 
