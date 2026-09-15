@@ -87,7 +87,7 @@ Existing assets currently use mixed dimensions and presentation styles. The fina
 
 | Set | Current size | Notes |
 | --- | --- | --- |
-| Survival (4) | Being updated | These are the Member 4 reference set and should be converted to the final 1024 × 768 standard. |
+| Survival (4) | 1024 × 768 | Regenerated to this specification on `task/survival-cards-art-assets`. |
 | Sprint 1 (6) | 691 × 1056 | Correctly linked assets exist, but the current images use older card-face / placeholder presentation and need a final art pass. |
 | Ray's four (`starfall`, `rift_lance`, `astral_ward`, `resurrection`) | 1024 × 1536 | Full card-face assets with baked UI information. These need to be replaced or regenerated as 1024 × 768 illustration-only artwork by the card owner. |
 | Remaining Sprint 2 cards | Mixed | Check dimensions, presentation style, filename, path, and file size before final integration. |
@@ -146,7 +146,7 @@ The locked Sprint 2 art standard is:
 
 **1024 × 768, 4:3 landscape, illustration-only pixel-art PNG.**
 
-The Survival reference assets are currently being regenerated and updated to this standard.
+The four Survival assets on `task/survival-cards-art-assets` have been regenerated to this standard.
 
 Remaining work includes:
 
