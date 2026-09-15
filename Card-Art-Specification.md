@@ -136,16 +136,16 @@ See also: [Survival Cards](Survival-Cards)
 
 ## Existing Card Assets
 
-The six Sprint 1 card assets also use the required **691 × 1056** resolution:
+Size and style are currently mixed. Only the Survival set already matches this specification.
 
-- Strike
-- Defend
-- Poison Dagger
-- Expose
-- Inner Focus
-- Bandage
+| Set | Size | Notes |
+| --- | --- | --- |
+| Survival (4) | 691 × 1056 | Illustration-only pixel art. Use as the reference set. |
+| Sprint 1 (6) | 691 × 1056 | Correct size, but currently use placeholder playing-card-style faces with baked card names. These should be replaced or updated later. |
+| Ray's four (`starfall`, `rift_lance`, `astral_ward`, `resurrection`) | 1024 × 1536 | Full card faces with baked cost, name, type, rarity and rules text. These need to be converted to the shared 691 × 1056 illustration-only standard. Do not overwrite the existing artwork without coordinating with the card owner. |
+| Remaining Sprint 2 cards | Varies / missing | Check each asset, then resize or regenerate where necessary to match this specification. |
 
-The remaining Sprint 2 card artwork should be checked and, where necessary, resized or regenerated to match the same resolution and final visual standard.
+The remaining Sprint 2 artwork should be checked and, where necessary, resized or regenerated to **691 × 1056** illustration-only PNGs.
 
 ## Shared Artwork Workflow
 
@@ -174,11 +174,11 @@ The final Team 6 library should contain 26 official cards:
 The following checks should be completed before final submission:
 
 - [ ] Every official card has a `texturePath`
-- [ ] Every `texturePath` uses `images/cards/<id>.png`
+- [ ] Every `texturePath` uses `images/cards/` plus the card ID and `.png`
 - [ ] Every referenced PNG exists
 - [ ] Every final image is **691 × 1056**
-- [ ] Every final image is PNG format
-- [ ] Final card artwork follows the agreed pixel-art direction
+- [ ] Every final image uses PNG format
+- [ ] Final card artwork follows the agreed pixel-art illustration direction
 - [ ] No card name is baked into the artwork
 - [ ] No energy cost is baked into the artwork
 - [ ] No description or rules text is baked into the artwork
