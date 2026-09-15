@@ -46,6 +46,9 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Node Pool and Room Distribution System](https://github.com/UQcsse3200/2026-studio-3/wiki/Node-Pool-and-Room-Distribution-System)
 * [Map Display System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Display-System)
 
+## Menus
+* [Pause Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Pause-Menu)
+
 ## Enemies
 * [Interface Contract](https://github.com/UQcsse3200/2026-studio-3/wiki/Team1%E2%80%90Enemy-System-%E2%80%94-Interface-Contract)
 * [Enemy System Design Document](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy-System-Design-Document)
