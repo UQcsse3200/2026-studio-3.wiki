@@ -76,6 +76,7 @@
   * [Survival Cards](Survival-Cards)
   * [Guardian Cards](Guardian-Cards)
   * [Round 2 Master Card List](Round-2-Master-Card-List)
+  * [Card Design and Naming Standards](Card-Design-and-Naming-Standards)
   * [Card Art Specification](Card-Art-Specification)
 
 </details>
