@@ -2,7 +2,7 @@
 
 ## Overview
 
-<img width="160" height="100" alt="Screenshot 2026-09-13 at 12 54 21 pm" src="https://github.com/user-attachments/assets/019b0a85-c88c-4cd5-bf1e-e199966c280f" />
+<img width="660" height="500" alt="Screenshot 2026-09-13 at 12 54 21 pm" src="https://github.com/user-attachments/assets/019b0a85-c88c-4cd5-bf1e-e199966c280f" />
 
 The main menu is the primary entry point for **The Fall of the Pantheon**. It replaces the previous temporary/debug menu with a player-facing interface that follows the game's dark-fantasy pixel-art style.
 
