@@ -220,4 +220,6 @@ The following recording provides manual evidence for the Bestiary System. The ma
 
 ### V01: Bestiary System Manual Demonstration
 
-[Open the Bestiary System manual-test video](videos/bestiary-system-manual-test.mp4)
+
+https://github.com/user-attachments/assets/16706f4e-177c-4646-b885-571ec3683bb7
+
