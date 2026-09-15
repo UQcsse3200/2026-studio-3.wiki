@@ -132,7 +132,7 @@ sequenceDiagram
 
   Caller->>Resolver: resolve(card, context)
   Note over Resolver,Resolved: card.effects[0] = SUNDER(value)<br/>card.effects[1] = DAMAGE(value)
-  loop i = 0 through card.effects.length - 1
+  loop each effect index i in array order
     Resolver->>Executor: resolve(card.id, card.effects[i], card.target, i, context)
     alt i = 0: SUNDER
       Executor-->>Resolver: ResolvedCardEffect(..., SUNDER, ..., value, 0, 0)
@@ -141,7 +141,7 @@ sequenceDiagram
     end
   end
 
-  Note over Application,Stats: The identical SUNDER line<br/>case SUNDER -> stats.setArmor(stats.getArmor() - effect.value());<br/>exists in BattleController at line 795 and<br/>Team1EnemyStateAdapter at line 85.<br/>See note 2 for their differing effect-set support.
+  Note over Application,Stats: SUNDER handling is duplicated in<br/>BattleController at line 795 and<br/>Team1EnemyStateAdapter at line 85:<br/>setArmor(getArmor() - effect.value())<br/>See note 2 for their differing effect-set support.
   Application->>Stats: getArmor()
   Stats-->>Application: armor
   Application->>Stats: setArmor(armor - value)
