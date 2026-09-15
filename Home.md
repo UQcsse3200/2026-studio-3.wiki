@@ -1,4 +1,4 @@
-# Welcome to the Studio 3 wiki!
+``# Welcome to the Studio 3 wiki!
 You can use the navigation bar on the right to find the page you're looking for.
 
 **A recommended starting place is [Getting Started](Getting-Started).**
@@ -18,7 +18,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Battle System & Game Loop](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-Battle-System-&-Game-Loop)
 * [BattleActions & BattleArea & BattleDisplay](https://github.com/UQcsse3200/2026-studio-3/wiki/BattleActions-&-BattleArea-&-BattleDisplay)
 * [Player & Battle Deck](Player-and-Battle-Deck)
-* [Card Effect Handling] (Card-Effect-Handling)
+* [Card Effect Handling](Card-Effect-Handling)
 * [Card Effect Resolution](Card-Effect-Resolution)
 * [UX/UI](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-UX-UI)
 
