@@ -23,6 +23,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 
 ## Save / Load System
 * [Save/Load System](Save-Load-System)
+* [Save/Load System Test Plan](Save-Load-System-Test-Plan)
 
 ## Player Stats & Systems
 * [Combat‐Stats‐System](https://github.com/UQcsse3200/2026-studio-3/wiki/Combat%E2%80%90Stats%E2%80%90System)
