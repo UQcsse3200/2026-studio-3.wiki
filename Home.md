@@ -5,6 +5,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 
 ## Cards
 * [Card Data Model](Card-Data-Model)
+* [Card System Diagrams](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-System-Diagrams)
 * [Card Library API](Card-Library-API)
 * [Initial Cards](Initial-Cards)
 * [Card Loading and Validation](Card-Loading-and-Validation)
