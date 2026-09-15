@@ -62,7 +62,7 @@ Card artwork should show the **spell, action, object, or event represented by th
 
 ## Reference Artwork
 
-The four Survival cards are being updated to follow this specification:
+The four Survival cards follow this specification:
 
 | Card ID | Asset |
 | --- | --- |
