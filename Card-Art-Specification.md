@@ -62,7 +62,7 @@ Card artwork should show the **spell, action, object, or event represented by th
 
 ## Reference Artwork
 
-The four Survival cards follow this specification:
+The four Survival cards follow the shared visual and dimension standard:
 
 | Card ID | Asset |
 | --- | --- |
@@ -71,13 +71,15 @@ The four Survival cards follow this specification:
 | `emergency_salve` | `source/core/assets/images/cards/emergency_salve.png` |
 | `purify` | `source/core/assets/images/cards/purify.png` |
 
-The final versions should all use:
+The current Survival assets use:
 
 - 1024 × 768 resolution
 - 4:3 landscape composition
 - PNG format
 - illustration-only pixel art
 - no baked UI or card information
+
+File-size optimisation to the shared target of under 500 KB is still part of the final asset pass.
 
 See also: [Survival Cards](Survival-Cards)
 
