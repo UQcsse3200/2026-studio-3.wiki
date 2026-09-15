@@ -50,6 +50,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
 * [Node Pool and Room Distribution System](https://github.com/UQcsse3200/2026-studio-3/wiki/Node-Pool-and-Room-Distribution-System)
 * [Map Display System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Display-System)
+* [Map Generation](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Generation)
 
 ## Menus
 * [Pause Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Pause-Menu)
