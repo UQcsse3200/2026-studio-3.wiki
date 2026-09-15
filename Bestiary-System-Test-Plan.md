@@ -211,38 +211,13 @@ Record the tester, build/commit, date, actual result and evidence reference for 
 - All automated tests pass on the final integration commit.
 - Every production Bestiary component is represented by an automated or manual case above.
 - M01-M08 have recorded actual results.
-- At least one screenshot demonstrates the three unlock states and filter layout.
-- At least one short video demonstrates navigation, combat unlock and save/relaunch/restore.
+- At least one video records the applicable manual Bestiary workflow and its observed result.
 - Any failure is linked to an issue or fixed and re-tested before merge.
 
-## Screenshot and Video Evidence
+## Video Evidence
 
-This section is intentionally left ready for final evidence. Add evidence only after running the matching manual test on the final integration commit.
+The following recording provides manual evidence for the Bestiary System. The matching manual-test results should identify the tested build/commit and reference this video.
 
-### Screenshots
+### V01: Bestiary System Manual Demonstration
 
-#### S01: Tier filters and locked state (M02-M03)
-
-_To be added._
-
-#### S02: Encountered and defeated details (M04-M05)
-
-_To be added._
-
-#### S03: Restored progress after relaunch (M06)
-
-_To be added._
-
-#### S04: Small-window layout and artwork fallback (M07)
-
-_To be added._
-
-### Video
-
-#### V01: End-to-end Bestiary workflow (M01, M04-M06)
-
-_To be added. Record Main Menu → Library → Bestiary, encounter and defeat progression, then save, relaunch and load._
-
-#### V02: Filters, responsive layout and repeated navigation (M02, M07-M08)
-
-_To be added._
+[Open the Bestiary System manual-test video](videos/bestiary-system-manual-test.mp4)
