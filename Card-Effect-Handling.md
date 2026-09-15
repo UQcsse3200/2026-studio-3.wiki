@@ -1,53 +1,388 @@
-<html><head></head><body><h1>CardEffectHandler</h1><h2>Overview</h2><p><code inline="">CardEffectHandler</code> is responsible for applying resolved card effects to the <strong>player</strong> and <strong>enemy entities</strong> during battle.</p><p>The class separates the logic for applying effects from the rest of the battle and card-play systems. It receives already-resolved <code inline="">ResolvedCardEffect</code> objects and applies them to the appropriate <code inline="">CombatStatsComponent</code>.</p><p><code inline="">CardEffectHandler</code> also determines which enemy entities should be affected by a card based on the card's <code inline="">CardPlayRequest</code>.</p><h3>Main Responsibilities</h3><ul><li><p>Apply enemy-facing card effects such as <strong>damage</strong>, <strong>poison</strong>, and <strong>vulnerable</strong>.</p></li><li><p>Apply player-facing effects such as <strong>block</strong>, <strong>healing</strong>, and <strong>strength</strong>.</p></li><li><p>Ignore effects that are not appropriate for the current target.</p></li><li><p>Determine which enemies are currently alive and can be targeted.</p></li><li><p>Prevent effects from being applied to entities that do not have combat statistics.</p></li></ul><hr><h2>Class Responsibilities</h2><p>The class is divided into three main operations:</p>
-Method | Responsibility
--- | --
-applyEnemyEffects() | Applies appropriate card effects to enemy entities.
-applyPlayerEffects() | Applies appropriate card effects to the player.
-getLivingEnemyTargets() | Determines which enemies can currently be targeted by a card.
+# Card Effect Handler
 
-<h3>Return Value</h3><p>Returns a <code inline="">List&lt;Entity&gt;</code> containing the enemies that should receive the card's enemy-facing effects.</p><hr><h2>Targeting Behaviour</h2><p>The method currently handles targeting using the following rules:</p><h3>SELF targeting</h3><p>If the card targets itself:</p><pre><code class="language-java">if (request.target().type() == TargetType.SELF) {
+## Overview
+
+The `CardEffectHandler` is responsible for applying resolved card effects to the player and enemy entities during battle.
+
+Rather than having the `BattleController` directly handle every possible card effect, `CardEffectHandler` centralises this logic into a dedicated class. It receives a list of `ResolvedCardEffect` objects and applies the appropriate effects to the relevant `CombatStatsComponent`.
+
+The handler separates effects based on their target:
+
+- **Enemy-facing effects** – Damage, Poison, and Vulnerable.
+- **Player-facing effects** – Block, Heal, and Strength.
+
+It also determines which living enemies should be affected by a card based on the `CardPlayRequest`.
+
+```mermaid
+flowchart LR
+    A[CardPlayRequest] --> B[Card Effect Resolution]
+    B --> C[ResolvedCardEffect List]
+
+    C --> D[CardEffectHandler]
+
+    D --> E[Player Effects]
+    D --> F[Enemy Effects]
+    D --> G[Enemy Target Selection]
+
+    E --> H[Player CombatStatsComponent]
+    F --> I[Enemy CombatStatsComponent]
+    G --> I
+
+```
+
+The `CardEffectHandler` does not determine what a card's effects should be. That responsibility belongs to the card effect resolution system. Instead, it handles the final step of taking those resolved effects and applying them to the correct entities.
+
+## Main Components
+
+- **`CardEffectHandler`** – Applies resolved effects to the player or enemies and determines valid enemy targets.
+- **`CardPlayRequest`** – Contains information about the card being played and its selected target.
+- **`ResolvedCardEffect`** – Represents an effect after the card's effects have been resolved.
+- **`CombatStatsComponent`** – Stores and modifies combat statistics such as health and armour.
+- **`StatusEffect`** – Represents temporary effects such as Poison, Vulnerable, and Strength.
+- **`TargetType`** – Determines how a card is targeted, including self-targeting cards.
+
+## Enemy Effects
+
+`applyEnemyEffects()` is responsible for applying enemy-facing effects to the supplied enemy entities.
+
+```java
+public void applyEnemyEffects(
+    List<Entity> targets,
+    List<ResolvedCardEffect> effects)
+
+```
+
+The following effects are currently supported:
+
+| EffectBehaviour |                                                                            |
+| --------------- | -------------------------------------------------------------------------- |
+| `DAMAGE`        | Deals direct damage to the enemy using `CombatStatsComponent.takeDamage()` |
+| `POISON`        | Applies a Poison status effect using the effect's value and duration       |
+| `VULNERABLE`    | Applies a Vulnerable status effect using the effect's value and duration   |
+
+Effects intended for the player, such as `BLOCK`, `HEAL`, and `STRENGTH`, are ignored by this method because they are handled separately by `applyPlayerEffects()`.
+
+For each enemy, the handler first retrieves its `CombatStatsComponent`. If the component does not exist, that enemy is skipped.
+
+```mermaid
+flowchart TD
+    A[Enemy Targets] --> B{Has CombatStatsComponent?}
+    B -->|No| C[Skip Enemy]
+    B -->|Yes| D[Loop Through Effects]
+
+    D --> E{Effect Type}
+    E -->|DAMAGE| F[takeDamage]
+    E -->|POISON| G[Apply Poison]
+    E -->|VULNERABLE| H[Apply Vulnerable]
+    E -->|Other| I[Ignore]
+
+```
+
+## Player Effects
+
+`applyPlayerEffects()` is responsible for applying player-facing effects to the player.
+
+```java
+public void applyPlayerEffects(
+    List<ResolvedCardEffect> effects,
+    Entity player)
+
+```
+
+The following effects are currently supported:
+
+| EffectBehaviour |                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `BLOCK`         | Adds armour using `CombatStatsComponent.addArmor()`                                          |
+| `HEAL`          | Immediately heals the player or applies healing as a status effect if a duration is provided |
+| `STRENGTH`      | Applies a Strength status effect                                                             |
+
+### Healing
+
+Healing has two different behaviours depending on the duration of the effect.
+
+When the duration is `0`, healing is applied immediately:
+
+```java
+stats.heal(effect.value());
+
+```
+
+When the duration is greater than `0`, healing is instead applied as a status effect:
+
+```java
+stats.applyStatusEffect(
+    effect.type().name(),
+    effect.value(),
+    effect.duration());
+
+```
+
+This allows the same `HEAL` effect type to support both immediate and duration-based healing.
+
+Enemy-facing effects such as `DAMAGE`, `POISON`, and `VULNERABLE` are ignored by this method.
+
+```mermaid
+flowchart TD
+    A[Player Effects] --> B{Effect Type}
+
+    B -->|BLOCK| C[Add Armour]
+    B -->|HEAL| D{Duration > 0?}
+    B -->|STRENGTH| E[Apply Strength]
+    B -->|Other| F[Ignore]
+
+    D -->|Yes| G[Apply Healing Status Effect]
+    D -->|No| H[Heal Immediately]
+
+```
+
+## Enemy Target Selection
+
+`getLivingEnemyTargets()` determines which enemies should be affected by a card.
+
+```java
+public List<Entity> getLivingEnemyTargets(
+    CardPlayRequest request,
+    List<Entity> enemies)
+
+```
+
+The current targeting behaviour is intentionally simplified.
+
+### Self-Targeting Cards
+
+Cards targeting `SELF` do not affect any enemies.
+
+```java
+if (request.target().type() == TargetType.SELF) {
     return List.of();
 }
-</code></pre><p>no enemies are returned.</p><p>This is appropriate for cards that only affect the player.</p><h3>Other Target Types</h3><p>For non-<code inline="">SELF</code> targets, the method checks every enemy and only includes enemies that are alive:</p><pre><code class="language-java">if (!enemy.getComponent(CombatStatsComponent.class).isDead()) {
-    targets.add(enemy);
-}
-</code></pre><p>Therefore, dead enemies are automatically excluded from receiving effects.</p><h3>Current Multi-Enemy Behaviour</h3><p>At present, every living enemy is returned for non-<code inline="">SELF</code> targets.</p><p>This means the method currently supports:</p><ul><li><p>encounters with a single enemy;</p></li><li><p>cards intended to affect all enemies;</p></li><li><p>a simplified targeting model for multi-enemy encounters.</p></li></ul><p>Precise single-enemy targeting can be added later if the game requires the player to select a specific enemy.</p><hr><h1>Effect Flow</h1><p><code inline="">CardEffectHandler</code> operates on <strong>resolved</strong> effects rather than deciding what a card should do.</p><p>A simplified card-play flow is:</p><pre><code class="language-text">Player plays card
-       |
-       v
+
+```
+
+An empty list is returned because the card's effects are intended for the player instead.
+
+### Enemy-Targeting Cards
+
+For all other target types, the handler currently returns every living enemy.
+
+This means the current implementation supports:
+
+- encounters with a single enemy;
+- cards that affect all enemies;
+- a simplified multi-enemy targeting system.
+
+Dead enemies are excluded from the returned list.
+
+```mermaid
+flowchart TD
+    A[CardPlayRequest + Enemy List] --> B{Target Type = SELF?}
+    B -->|Yes| C[Return Empty List]
+    B -->|No| D[Check Each Enemy]
+
+    D --> E{Enemy Alive?}
+    E -->|Yes| F[Add to Targets]
+    E -->|No| G[Skip Enemy]
+
+    F --> H[Return Living Enemy Targets]
+    G --> H
+
+```
+
+Precise single-enemy targeting can be added later when the battle system supports selecting an individual enemy from multiple enemies.
+
+## Effect Application Flow
+
+The overall flow for a card effect is:
+
+```text
+Card Played
+    ↓
 CardPlayRequest
-       |
-       v
+    ↓
 Card Effect Resolution
-       |
-       v
+    ↓
 ResolvedCardEffect
-       |
-       v
+    ↓
 CardEffectHandler
-       |
-       +--------------------+
-       |                    |
-       v                    v
-Player Effects        Enemy Effects
-       |                    |
-       v                    v
-Player CombatStats    Enemy CombatStats
-</code></pre><p>This means <code inline="">CardEffectHandler</code> does not need to understand the original card definition or calculate the effects itself. Its responsibility is to take the resolved effects and apply them to the appropriate entities.</p><hr><h1>Relationship with Other Classes</h1><h3><code inline="">CardPlayRequest</code></h3><p><code inline="">CardPlayRequest</code> provides the targeting information required by <code inline="">getLivingEnemyTargets()</code>.</p><p>It allows the handler to determine whether a card is targeting the player themselves or an enemy.</p><h3><code inline="">ResolvedCardEffect</code></h3><p><code inline="">ResolvedCardEffect</code> represents an effect after the card's effect has been resolved.</p><p>The handler uses:</p><ul><li><p><code inline="">effect.type()</code></p></li><li><p><code inline="">effect.value()</code></p></li><li><p><code inline="">effect.duration()</code></p></li></ul><p>to determine how the effect should be applied.</p><h3><code inline="">CombatStatsComponent</code></h3><p><code inline="">CombatStatsComponent</code> performs the actual modification of combat statistics.</p><p>For example:</p><pre><code class="language-text">DAMAGE    → takeDamage()
-BLOCK     → addArmor()
-HEAL      → heal()
-</code></pre><p>This keeps the handler from directly manipulating health, armour, or other combat-stat fields.</p><h3><code inline="">StatusEffect</code></h3><p><code inline="">StatusEffect</code> is used when an effect needs to persist for a duration, such as:</p><ul><li><p>Poison</p></li><li><p>Vulnerable</p></li><li><p>Strength</p></li><li><p>Duration-based healing</p></li></ul><hr><h1>Design Rationale</h1><h2>Separation of Responsibilities</h2><p><code inline="">CardEffectHandler</code> isolates the <strong>application of effects</strong> from the process of playing a card.</p><p>Rather than having the battle controller contain large sections of logic such as:</p><pre><code class="language-text">if damage...
-if poison...
-if vulnerable...
-if block...
-if heal...
-if strength...
-</code></pre><p>the controller can delegate this responsibility to <code inline="">CardEffectHandler</code>.</p><p>This makes the battle flow easier to read and allows effect-related behaviour to be maintained in one location.</p><h2>Reuse of Combat Systems</h2><p>The handler uses existing methods from <code inline="">CombatStatsComponent</code> instead of directly changing health or armour.</p><p>For example:</p><pre><code class="language-java">stats.takeDamage(effect.value());
-</code></pre><p>rather than directly modifying a health field.</p><p>This ensures that existing combat behaviour, such as damage mitigation and death handling, remains within the combat-stat system.</p><h2>Defensive Handling</h2><p>The handler checks for missing <code inline="">CombatStatsComponent</code> instances before applying effects.</p><p>This prevents invalid entities from causing the entire card-effect operation to fail.</p><hr><h1>Example</h1><p>Suppose a card resolves to:</p><pre><code class="language-text">DAMAGE: 6
+    ├── Player Effects
+    │      ↓
+    │   Player CombatStatsComponent
+    │
+    └── Enemy Effects
+           ↓
+        Living Enemy Targets
+           ↓
+        Enemy CombatStatsComponent
+
+```
+
+For example, a card may resolve into:
+
+```text
+DAMAGE: 6
 POISON: 2 for 3 turns
-</code></pre><p>and the encounter contains two living enemies.</p><p>The battle system can obtain the targets:</p><pre><code class="language-java">List&lt;Entity&gt; targets =
-    cardEffectHandler.getLivingEnemyTargets(request, enemies);
-</code></pre><p>and then apply the effects:</p><pre><code class="language-java">cardEffectHandler.applyEnemyEffects(targets, effects);
-</code></pre><p>The handler will:</p><ol><li><p>Deal <code inline="">6</code> damage to each target.</p></li><li><p>Apply <code inline="">2</code> poison for <code inline="">3</code> turns to each target.</p></li><li><p>Ignore any player-only effects contained in the effect list.</p></li></ol><p>Similarly, if the player receives:</p><pre><code class="language-text">BLOCK: 5
+
+```
+
+The battle system can use `getLivingEnemyTargets()` to determine which enemies are valid targets and then pass those targets and effects to `applyEnemyEffects()`.
+
+The handler will then:
+
+1. Deal 6 damage to each living target.
+2. Apply 2 Poison for 3 turns to each target.
+3. Ignore any effects that are not enemy-facing.
+
+Similarly, a defensive card may resolve into:
+
+```text
+BLOCK: 5
 HEAL: 10
 STRENGTH: 2 for 3 turns
-</code></pre><p><code inline="">applyPlayerEffects()</code> will:</p><ol><li><p>Add <code inline="">5</code> armour.</p></li><li><p>Immediately heal <code inline="">10</code> health.</p></li><li><p>Apply <code inline="">2</code> strength for <code inline="">3</code> turns.</p></li></ol><hr><h1>Future Extensions</h1><p>The current implementation intentionally uses a simplified targeting system. Potential future improvements include:</p><ul><li><p>Allowing the player to select a specific enemy.</p></li><li><p>Supporting <code inline="">ALL_ENEMIES</code> and <code inline="">SINGLE_ENEMY</code> target types explicitly.</p></li><li><p>Supporting additional enemy status effects.</p></li><li><p>Supporting additional player effects.</p></li><li><p>Separating effect application into individual effect handlers if the number of effect types grows significantly.</p></li><li><p>Adding validation for enemies without <code inline="">CombatStatsComponent</code> inside <code inline="">getLivingEnemyTargets()</code>.</p></li></ul><p>Overall, <code inline="">CardEffectHandler</code> provides a single location for translating resolved card effects into actual changes to entities during combat.</p></body></html>
+
+```
+
+`applyPlayerEffects()` will:
+
+1. Add 5 armour.
+2. Heal the player by 10 immediately.
+3. Apply 2 Strength for 3 turns.
+
+## Interaction with CombatStatsComponent
+
+The `CardEffectHandler` does not directly manipulate health or armour values.
+
+Instead, it delegates changes to `CombatStatsComponent`.
+
+For example:
+
+```text
+DAMAGE  → CombatStatsComponent.takeDamage()
+BLOCK   → CombatStatsComponent.addArmor()
+HEAL    → CombatStatsComponent.heal()
+POISON  → CombatStatsComponent.applyStatusEffect()
+
+```
+
+This keeps combat-stat behaviour inside `CombatStatsComponent` while the handler focuses on determining **which effect should be applied to which entity**.
+
+This also means existing combat behaviour, such as damage mitigation and death detection, continues to be handled by the combat-stat system.
+
+## Defensive Behaviour
+
+The handler checks whether an entity contains a `CombatStatsComponent` before applying effects.
+
+For enemy effects:
+
+```java
+if (stats == null) {
+    continue;
+}
+
+```
+
+The individual enemy is skipped if it does not have combat statistics.
+
+For player effects:
+
+```java
+if (stats == null) {
+    return;
+}
+
+```
+
+The method exits because there is no valid combat-stat component to modify.
+
+`getLivingEnemyTargets()` also checks for a valid `CombatStatsComponent` before checking whether an enemy is dead.
+
+This prevents invalid entities from causing a `NullPointerException`.
+
+## Public Methods & Usages
+
+### `applyEnemyEffects()`
+
+Applies resolved enemy-facing effects to a list of enemy entities.
+
+```java
+public void applyEnemyEffects(
+    List<Entity> targets,
+    List<ResolvedCardEffect> effects)
+
+```
+
+### `applyPlayerEffects()`
+
+Applies resolved player-facing effects to the player entity.
+
+```java
+public void applyPlayerEffects(
+    List<ResolvedCardEffect> effects,
+    Entity player)
+
+```
+
+### `getLivingEnemyTargets()`
+
+Returns the living enemies that should receive enemy-facing effects for a card.
+
+```java
+public List<Entity> getLivingEnemyTargets(
+    CardPlayRequest request,
+    List<Entity> enemies)
+
+```
+
+## Example Usage
+
+A typical usage of the handler is:
+
+```java
+CardEffectHandler effectHandler = new CardEffectHandler();
+
+List<Entity> targets =
+    effectHandler.getLivingEnemyTargets(request, enemies);
+
+effectHandler.applyEnemyEffects(targets, resolvedEffects);
+
+effectHandler.applyPlayerEffects(resolvedEffects, player);
+
+```
+
+The battle system can therefore delegate effect application to the handler rather than implementing the individual effect types itself.
+
+## CardEffectHandler Tests
+
+The `CardEffectHandler` tests verify that card effects are correctly applied to players and enemies, while ensuring invalid or irrelevant effects are safely ignored.
+
+### Enemy Effects
+
+Tests verify that:
+
+* **DAMAGE** correctly reduces an enemy's health.
+* **POISON** is applied to an enemy as a status effect with the correct value and duration.
+* **VULNERABLE** is applied to an enemy as a status effect with the correct value and duration.
+* Enemies without a `CombatStatsComponent` are safely ignored without causing errors.
+* Enemy-facing effects are applied only to enemies and do not incorrectly modify player-only stats.
+
+### Player Effects
+
+Tests verify that:
+
+* **BLOCK** correctly increases the player's armour.
+* **HEAL** immediately restores the player's health when no duration is specified.
+* **HEAL with a duration** is applied as a status effect rather than immediately restoring health.
+* **STRENGTH** is applied to the player as a status effect with the correct value and duration.
+* A player without a `CombatStatsComponent` is safely ignored.
+
+### Enemy Target Selection
+
+Tests verify that:
+
+* Living enemies are selected as valid targets.
+* Dead enemies are excluded from the target list.
+* No enemies are returned when all enemies are dead.
+* The target selection handles the current behaviour of applying enemy effects to all living enemies.
+
+Overall, these tests ensure that `CardEffectHandler` correctly separates **player-facing and enemy-facing effects**, handles status effects appropriately, and safely handles entities that do not contain combat statistics.
+
