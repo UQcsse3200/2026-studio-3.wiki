@@ -72,6 +72,8 @@
   * [Card Data Model](Card-Data-Model)
   * [Card Library API](Card-Library-API)
   * [Initial Cards](Initial-Cards)
+  * [Survival Cards](Survival-Cards)
+
 </details>
 
 <details>
