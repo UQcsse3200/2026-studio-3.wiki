@@ -75,14 +75,15 @@ Its main advantage is strong defence and card economy.
 **Target:** SELF  
 **Effect:** Heal 10 HP.
 
-`Emergency Salve` provides stronger burst healing than `Bandage`.
+`Emergency Salve` is a higher-cost recovery card that provides a large amount of healing in a single play.
 
-Compared with two `Bandage` cards:
+Compared with `Bandage`:
 
+- one `Bandage` costs 1 energy and heals 6 HP
 - two `Bandage` cards cost 2 energy and heal 12 HP
-- `Emergency Salve` costs 2 energy and heals 10 HP using one card
+- `Emergency Salve` costs 2 energy and heals 10 HP using only one card
 
-The card sacrifices a small amount of total healing in exchange for using only one card.
+The card therefore gives more healing than a single `Bandage`, but 2 less healing than two `Bandage` cards for the same total energy cost. Its main advantage is card economy: the player can make one strong recovery play using a single card.
 
 ### Purify
 
@@ -98,7 +99,7 @@ The current implementation removes:
 - `VULNERABLE`
 - `FEEBLE`
 
-It does not remove positive effects such as `STRENGTH`.
+It does not remove positive effects such as `STRENGTH`, and it preserves heal-over-time (`HEAL`) effects.
 
 This gives the Survival set a defensive option that is different from simply increasing HP or Block.
 
@@ -132,10 +133,12 @@ Current behaviour:
 | --- | --- |
 | Duration | Instant effect |
 | `usesDuration()` | `false` |
+| `duration` | Must be `0` |
 | Valid target | `SELF` |
 | Effect value | Positive activation value; not a stack count |
+| Purify value | `1`; used only as an activation marker, not as the number of stacks removed |
 | Removes | `POISON`, `VULNERABLE`, `FEEBLE` |
-| Keeps | Positive effects such as `STRENGTH` |
+| Keeps | `STRENGTH` and HoT `HEAL` |
 
 `CLEANSE` is integrated with card validation, effect resolution, player-state integration and combat handling.
 
