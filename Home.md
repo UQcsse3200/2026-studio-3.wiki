@@ -1,4 +1,4 @@
-``# Welcome to the Studio 3 wiki!
+# Welcome to the Studio 3 wiki!
 You can use the navigation bar on the right to find the page you're looking for.
 
 **A recommended starting place is [Getting Started](Getting-Started).**
@@ -52,6 +52,7 @@ The player manual and high level explanation : [Combat Game Play](https://github
 
 ## Menus
 * [Pause Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Pause-Menu)
+* [Main Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Main-Menu)
 
 ## Enemies
 * [Interface Contract](https://github.com/UQcsse3200/2026-studio-3/wiki/Team1%E2%80%90Enemy-System-%E2%80%94-Interface-Contract)
