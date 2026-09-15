@@ -150,7 +150,6 @@ The four Survival assets on `task/survival-cards-art-assets` have been regenerat
 
 Remaining work includes:
 
-- completing the four final Survival assets
 - other Team 6 members updating their own card artwork
 - completing the final 26-card asset audit
 - verifying card display in-game
