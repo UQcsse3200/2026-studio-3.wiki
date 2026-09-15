@@ -4,7 +4,7 @@
 
 The Node Pool and Room Distribution System creates the nodes used by a generated map and assigns an encounter type to each normal node.
 
-The system is centred around the `NodePoolGenerator` class, which uses a `RoomDistributionConfig` to create a configurable number of `MapNode` objects. The generated nodes are returned as a map keyed by node ID so they can be passed directly into `MapGraph`.
+The system is centred around the `NodePoolGenerator` class, which uses a `MapGenerationConfig` to create a configurable number of `MapNode` objects. The generated nodes are returned as a map keyed by node ID so they can be passed directly into `MapGraph`.
 
 This system generates nodes and room types only. Graph connections, map rendering, player movement, and encounter implementation are handled by other systems.
 
@@ -15,13 +15,28 @@ Each generated `MapNode` has a `RoomType` describing the encounter represented b
 * `COMBAT` - a combat encounter.
 * `EVENT` - a non-combat or chance encounter.
 * `SHOP` - a shop encounter.
+* `ELITE` - a more challenging combat encounter.
+* `START` - the first node in the generated pool.
 * `FINAL` - the final node in the generated pool.
 
 Only `COMBAT`, `EVENT`, and `SHOP` are assigned using configurable weights. The `FINAL` node is created separately so every generated pool contains exactly one final node.
 
+## Room Type Constraints
+
+### `assignRoomType(MapNode node, RoomType room)`
+
+Room type constraints can be defined with this function. Every node is passed through this when being added so that certain generation behaviors can be defined. For example, `SHOP` types not generating at layers below 3 is simply defined with:
+```
+      case SHOP:
+        if (node.getHeight() > 2) {
+          node.setRoomType(room);
+        }
+        break;
+```
+
 ## Room Distribution Configuration
 
-Room generation is configured using `RoomDistributionConfig`.
+Room generation is configured using `MapGenerationConfig`.
 
 The configuration contains:
 
@@ -29,9 +44,10 @@ The configuration contains:
 * `combatWeight` - the relative weight for combat rooms.
 * `eventWeight` - the relative weight for event rooms.
 * `shopWeight` - the relative weight for shop rooms.
+* `eliteWeight` - the relative weight for elite rooms.
 * `seed` - an optional seed used for repeatable random generation.
 
-Weights are relative and do not need to add up to 100. For example, weights of `6`, `3`, and `1` produce the same proportions as `60`, `30`, and `10`.
+Weights are relative and do not need to add up to 100. For example, weights of `6`, `2`, `1`, and `1` produce the same proportions as `60`, `20`, `10` and `10`.
 
 ## Weighted Room Distribution
 
@@ -64,22 +80,22 @@ When no seed is supplied, a new random sequence is used for each generation.
 
 The node pool is generated using:
 
-`NodePoolGenerator.generate(RoomDistributionConfig config)`
+`NodePoolGenerator.generate(MapGenerationConfig config)`
 
 The method returns an immutable `Map<Integer, MapNode>` where each key matches the ID of its associated node.
 
-Normal nodes use zero-based IDs from `0` to `normalNodeCount - 1`. The final node uses `normalNodeCount` as its ID.
+Normal nodes use one-based IDs from `1` to `normalNodeCount - 1`. The final node uses `normalNodeCount` as its ID and the start node uses `0` as its ID.
 
 For example:
 
 ```java
-RoomDistributionConfig config =
-    new RoomDistributionConfig(10, 60, 30, 10, 12345L);
+MapGenerationConfig config =
+    new MapGenerationConfig(10, 60, 20, 20, 10, 12345L);
 
 Map<Integer, MapNode> nodes = NodePoolGenerator.generate(config);
 ```
 
-This configuration generates ten weighted normal nodes and one additional `FINAL` node.
+This configuration generates ten weighted normal nodes and one additional `FINAL` and `START` node. In standard game behavior, this takes place in `MapGenerationController`.
 
 ## Map Graph Integration
 
@@ -96,7 +112,7 @@ The generator does not create graph connections. Newly generated nodes have empt
 
 ## Configuration Validation
 
-`RoomDistributionConfig` rejects invalid configurations before generation begins.
+`MapGenerationConfig` rejects invalid configurations before generation begins.
 
 The following configurations are invalid:
 
@@ -109,7 +125,8 @@ Weight totals and weighted node calculations use `long` arithmetic to prevent in
 ## Relevant Classes
 
 * `NodePoolGenerator` - creates the ID-keyed node pool and assigns room types.
-* `RoomDistributionConfig` - stores and validates node count, room weights, and the optional seed.
+* `MapGenerationConfig` - stores and validates node count, room weights, and the optional seed.
+* `MapGenerationController` - mediates interactions between map related classes for a closed system.
 * `MapNode` - represents an individual generated node.
 * `RoomType` - defines the supported encounter types.
 * `MapGraph` - receives the generated node map and manages graph connections and progression.
@@ -119,6 +136,6 @@ Weight totals and weighted node calculations use `long` arithmetic to prevent in
 Unit tests for the Node Pool and Room Distribution System are located in:
 
 * [`NodePoolGeneratorTest`](../source/core/src/test/com/csse3200/game/maps/NodePoolGeneratorTest.java)
-* [`RoomDistributionConfigTest`](../source/core/src/test/com/csse3200/game/maps/RoomDistributionConfigTest.java)
+* [`MapGenerationConfigTest`](../source/core/src/test/com/csse3200/game/maps/MapGenerationConfigTest.java)
 
 Current tests cover node counts, unique ID mapping, final-node creation, weighted distribution, largest-remainder allocation, seeded reproducibility, zero-weight room types, large-weight arithmetic, immutable output, empty graph connections, missing seeds, null configuration, and invalid configuration values.

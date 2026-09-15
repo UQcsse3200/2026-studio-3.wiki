@@ -74,6 +74,9 @@
   * [Card Library API](Card-Library-API)
   * [Initial Cards](Initial-Cards)
   * [Survival Cards](Survival-Cards)
+  * [Guardian Cards](Guardian-Cards)
+  * [Round 2 Master Card List](Round-2-Master-Card-List)
+  * [Card Design and Naming Standards](Card-Design-and-Naming-Standards)
   * [Card Art Specification](Card-Art-Specification)
 
 </details>
@@ -86,11 +89,14 @@
 </details>
 
 <details>
-  <summary>In-Combat Card Mechanics & Decks (Team 5)</summary> 
+  <summary>Cards, Save/Load & Bestiary (Team 5)</summary>
 
   * [Player & Battle Deck](Player-and-Battle-Deck)
   * [Card Effect Resolution](Card-Effect-Resolution)
   * [Save/Load System](Save-Load-System)
+  * [Enemy Bestiary](Enemy-Bestiary)
+  * [Bestiary System](Bestiary-System)
+    * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
 </details>
 
 ## Troubleshooting
