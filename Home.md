@@ -11,6 +11,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Service & Testing](Card-Service-Testing)
 * [Survival Cards](Survival-Cards)
 * [Guardian Cards](Guardian-Cards)
+* [Round 2 Master Card List](Round-2-Master-Card-List)
 * [Card Art Specification](Card-Art-Specification)
 * [Corruption Cards and PIERCE Effect](Corruption-Cards-and-PIERCE-Effect)
 
