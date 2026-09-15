@@ -73,6 +73,7 @@
   * [Card Library API](Card-Library-API)
   * [Initial Cards](Initial-Cards)
   * [Survival Cards](Survival-Cards)
+  * [Card Art Specification](Card-Art-Specification)
 
 </details>
 
