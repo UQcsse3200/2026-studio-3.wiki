@@ -4,7 +4,7 @@
 
 The Node Pool and Room Distribution System creates the nodes used by a generated map and assigns an encounter type to each normal node.
 
-The system is centred around the `NodePoolGenerator` class, which uses a `RoomDistributionConfig` to create a configurable number of `MapNode` objects. The generated nodes are returned as a map keyed by node ID so they can be passed directly into `MapGraph`.
+The system is centred around the `NodePoolGenerator` class, which uses a `MapGenerationConfig` to create a configurable number of `MapNode` objects. The generated nodes are returned as a map keyed by node ID so they can be passed directly into `MapGraph`.
 
 This system generates nodes and room types only. Graph connections, map rendering, player movement, and encounter implementation are handled by other systems.
 
