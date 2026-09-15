@@ -136,7 +136,7 @@ Automated coverage includes:
 
 * Branch: `Feature6-zeyu-round2`
 * Original delivery: https://github.com/UQcsse3200/2026-studio-3/pull/244
-* Follow-up (remove Eclipse Decree; keep four cards): open from `Feature6-zeyu-round2` into `feature/cards-expansion-round2`
+* Follow-up (remove Eclipse Decree; keep four cards): https://github.com/UQcsse3200/2026-studio-3/pull/251
 
 ## AI Disclosure
 
