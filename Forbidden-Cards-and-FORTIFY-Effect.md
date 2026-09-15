@@ -1,18 +1,15 @@
 ## Overview
 
-The Forbidden card set was created for the Team 6 Sprint 2 card expansion (Member 5). It adds four cards based on forbidden archive rituals:
+The Member 5 Round 2 set for Team 6 contains **four cards**:
 
 * Sealed Pact
 * Blood Price
 * Doom Sigil
-* Eclipse Decree
+* Iron Oath (`FORTIFY`)
 
-These cards support a Strength/burst line and a poison/control line. Each card has a complete data-driven configuration, optional upgrade values, automated configuration tests and an individual pixel-art illustration without embedded text, cost badges or card frames. Card names, costs and descriptions are rendered separately by the card UI.
+The first three support a Strength/burst line and a poison/control line. Iron Oath is the Round 2 new-effect demonstration card for **FORTIFY**. Each card has a complete data-driven configuration, optional upgrade values, automated configuration tests and an individual pixel-art illustration without embedded text, cost badges or card frames. Card names, costs and descriptions are rendered separately by the card UI.
 
-This set also introduces a new effect for the Round 2 new-effect requirement:
-
-* **FORTIFY** — instantly increases the player's armour pool
-* Companion card: **Iron Oath**
+Eclipse Decree was removed so the Member 5 set stays at four cards total (matching other Team 6 members).
 
 The implementation is delivered through:
 
@@ -29,7 +26,6 @@ Related work:
 | Sealed Pact | 3 | Self | Strength 3 + Block 6 | Expensive setup for the Strength/burst line |
 | Blood Price | 3 | Single enemy | Damage 20 | High-impact attack after Strength setup |
 | Doom Sigil | 2 | Single enemy | Vulnerable 1 (2 turns) + Poison 4 (3 turns) | Opens the poison/control line |
-| Eclipse Decree | 3 | All enemies | Feeble 1 (2 turns) | Multi-enemy incoming-damage reduction |
 | Iron Oath | 1 | Self | FORTIFY 4 | Grants lasting armour (distinct from Block) |
 
 ## Card Artwork
@@ -60,12 +56,6 @@ Upgrade draft: Damage 28.
 Doom Sigil applies Vulnerable and Poison without dealing immediate damage. It prepares a priority target for follow-up attacks while Poison applies delayed pressure.
 
 Upgrade draft: Vulnerable 2 + Poison 6 (same durations).
-
-### Eclipse Decree
-
-Eclipse Decree applies Feeble to all enemies. It is intended for multi-enemy encounters and spends a full turn of energy for group defence.
-
-Upgrade draft: Feeble duration extended to 3 turns.
 
 ### Iron Oath
 
@@ -115,7 +105,11 @@ Not enemy-facing: `Team1EnemyStateAdapter` is unchanged for this effect.
 
 1. Play Doom Sigil on a priority enemy.
 2. Use the Vulnerable window for follow-up attacks.
-3. Use Eclipse Decree in multi-enemy fights to reduce incoming damage.
+
+### Armour
+
+1. Play Iron Oath to gain lasting armour via `FORTIFY`.
+2. Confirm armour is distinct from per-turn Block.
 
 ## Test Entry Point
 
@@ -125,13 +119,13 @@ Production reward/shop acquisition remains an external dependency. Until that ro
 PlayerDeck testDeck = PlayerDeckFactory.createForbiddenTestDeck();
 ```
 
-The starter deck is intentionally unchanged.
+The test deck includes `sealed_pact`, `blood_price`, `doom_sigil` and `iron_oath`. The starter deck is intentionally unchanged.
 
 ## Verification
 
 Automated coverage includes:
 
-* `ForbiddenCardsTest` — config loading, fields and upgrades
+* `ForbiddenCardsTest` — config loading, fields and upgrades for all four Member 5 cards
 * `FortifyIronOathTest` — Iron Oath / FORTIFY config and validation
 * `EffectExecutorTest` — FORTIFY on SELF; enemy targets rejected
 * `Team7PlayerStateAdapterTest` — armour increases; block unchanged
@@ -141,7 +135,8 @@ Automated coverage includes:
 ## Branch / PR
 
 * Branch: `Feature6-zeyu-round2`
-* PR: https://github.com/UQcsse3200/2026-studio-3/pull/244
+* Original delivery: https://github.com/UQcsse3200/2026-studio-3/pull/244
+* Follow-up (remove Eclipse Decree; keep four cards): open from `Feature6-zeyu-round2` into `feature/cards-expansion-round2`
 
 ## AI Disclosure
 
