@@ -191,63 +191,6 @@ flowchart TD
 
 Precise single-enemy targeting can be added later when the battle system supports selecting an individual enemy from multiple enemies.
 
-## Effect Application Flow
-
-The overall flow for a card effect is:
-
-```text
-Card Played
-    ↓
-CardPlayRequest
-    ↓
-Card Effect Resolution
-    ↓
-ResolvedCardEffect
-    ↓
-CardEffectHandler
-    ├── Player Effects
-    │      ↓
-    │   Player CombatStatsComponent
-    │
-    └── Enemy Effects
-           ↓
-        Living Enemy Targets
-           ↓
-        Enemy CombatStatsComponent
-
-```
-
-For example, a card may resolve into:
-
-```text
-DAMAGE: 6
-POISON: 2 for 3 turns
-
-```
-
-The battle system can use `getLivingEnemyTargets()` to determine which enemies are valid targets and then pass those targets and effects to `applyEnemyEffects()`.
-
-The handler will then:
-
-1. Deal 6 damage to each living target.
-2. Apply 2 Poison for 3 turns to each target.
-3. Ignore any effects that are not enemy-facing.
-
-Similarly, a defensive card may resolve into:
-
-```text
-BLOCK: 5
-HEAL: 10
-STRENGTH: 2 for 3 turns
-
-```
-
-`applyPlayerEffects()` will:
-
-1. Add 5 armour.
-2. Heal the player by 10 immediately.
-3. Apply 2 Strength for 3 turns.
-
 ## Interaction with CombatStatsComponent
 
 The `CardEffectHandler` does not directly manipulate health or armour values.
