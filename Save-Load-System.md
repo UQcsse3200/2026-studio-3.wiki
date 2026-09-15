@@ -183,11 +183,22 @@ The main menu has a `load` button, wired to `GdxGame.ScreenType.SAVE_LOAD` — `
 
 ---
 
+## Menu Integration & Styling
+
+When Save/Load was tested against Team 4's new main menu, two real issues surfaced and were fixed:
+
+- **Crash on Load Game** — `SaveLoadScreen` never loaded `main_menu_background.png` into its `ResourceService` before `SaveLoadPanel` tried to use it, throwing `GdxRuntimeException: Asset not loaded`. Fixed with the same `loadAssets()`/unload pattern `MainMenuScreen` already used.
+- **Visual mismatch** — `SaveLoadPanel` was still using the default flat-earth skin (yellow background, stock green buttons) next to Team 4's themed menu. Rebuilt on `MenuTheme`: background/overlay match the main menu, and buttons are generated rounded-pill drawables (`Pixmap` + `NinePatch`) in exact `MenuTheme` colors — tinting the skin's pre-colored green pill texture produced inaccurate results, so pills are drawn from scratch instead.
+- **Resource lifetime** — the three distinct pill drawables (`up`/`disabled` share one color, `down`, `over`) are built once and reused across every button and every `refresh()` call. The original approach regenerated ~40 new 160×64 textures per save/load/delete action — an unbounded GPU memory leak caught in review.
+- **Disabled buttons** are intentionally styled identical to enabled ones (no dimmed state) — a deliberate visual-consistency choice, not an oversight.
+
+---
+
 ## Cross-Team Notes
 
 **Team 4 (map):** `MapGraph.restoreCurrentNode(nodeId)` and `RunState.restoreRun(mapGraph, activeNodeId)` exist specifically to set position directly for a restore, bypassing the connectivity validation that `startRun()`/`moveToNode()` correctly enforce for normal gameplay.
 
-**Team 4 (menu):** Save/Load's UI is its own screen rather than folded into the pause menu this sprint, per discussion with Team 4 — pause menu integration is a possible Sprint 3 follow-up once the studio's menu skin is centralised.
+**Team 4 (menu):** Save/Load's UI remains its own screen rather than folded into the pause menu, per the original Sprint 2 discussion. Separately, a real pause-menu integration issue *was* found and fixed this sprint: exiting a battle via the pause menu's "Return to Main Menu" left the map node permanently stuck, since `PauseMenuActions.onExitToMenu()` never told `RunState` the encounter was abandoned. Fixed with `RunState.abandonEncounter()` / `MapGraph.abandonCurrentNode()`. Known limitation (flagged in review by Zaidan): abandon is a silent no-op after a save/load reload, since the node history this relies on (`previousNode`) is transient and not currently part of `SaveGameData`.
 
 **Team 2 (encounters):** `ProgressSaveData.pendingRewardId` is confirmed to always stay empty — Team 2's Chance and Shop outcomes apply immediately, so there's no "pending reward" state to persist. The resume rule (always return to `MAP`, never resume mid-encounter) was agreed for the same reason: nothing is ever left "in progress" that could be replayed or double-applied.
 
@@ -205,6 +216,7 @@ Originally `ProgressSaveData.completedEncounterIds` was a `List<String>` that di
 - Unit tests for `SaveGameRestoreService`, covering successful restore and each `RestoreError` case.
 - Unit tests for `SaveErrorMessages`, including a test that every `SaveError` value maps to a non-blank message.
 - `PlayerRunStateTest` — validation and correct apply/capture behaviour for the durable player state holder.
+- `saveRestorePreservesGeneratedMapTopologyAndNodeStates()` *(William, PR #223)* — tests against an actual `MapGenerationController`-produced map, not just the small hand-built fixture used elsewhere, verifying node states, connections, and current position all survive a full save/restore round trip.
 
 ---
 
