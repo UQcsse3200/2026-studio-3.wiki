@@ -1,4 +1,4 @@
-**Team 5** | Save/Load System — Core, Game State Snapshot, Restore Logic, and UI implemented and connected to real run state | Branch: `Feature-5`
+**Team 5** | Save/Load System — Core, Game State Snapshot, Restore Logic, and UI implemented and connected to real run state | Branch: `Feature-5`, merged to `main` via #226; card-instance persistence (below) added directly on `main` via #236/#243/#248
 
 ---
 
@@ -14,7 +14,7 @@ This page describes how a player's run is saved to disk and restored later. The 
 
 **Important:** player state is deliberately *not* read from a live `Entity`. Gameplay screens create and dispose their own player entities on every transition (e.g. Map → Battle → Map), so a screen-owned `Entity` cannot be a reliable source or destination for save/load. `RunState.getOrCreatePlayerState()` and `RunState.getOrCreatePlayerDeck()` hold the durable values instead — see [Why RunState, Not a Screen's Entity](#why-runstate-not-a-screens-entity).
 
-For the Bestiary (monster/god manual), see the separate Bestiary wiki page *(to be added)* — it shares the same save file format but is documented on its own.
+For discovery states and the monster manual UI, see [Bestiary System](Bestiary-System). Bestiary progress shares this save format but is documented separately.
 
 ---
 
@@ -27,12 +27,13 @@ RunState runState = game.getRunState();
 CardLibrary cardLibrary = new CardLibrary(CardConfigLoader.loadCards());
 PlayerRunState playerState = runState.getOrCreatePlayerState();
 PlayerDeck playerDeck = runState.getOrCreatePlayerDeck(cardLibrary);
+BestiaryService bestiaryService = game.getBestiaryService();
 
 SaveGameService saveGameService = new SaveGameService(
     new JsonSaveGameRepository(),
-    new GameStateSnapshotProvider(playerState, playerDeck, runState));
+    new GameStateSnapshotProvider(playerState, playerDeck, runState, bestiaryService));
 SaveGameRestoreService restoreService =
-    new SaveGameRestoreService(playerState, playerDeck, runState);
+    new SaveGameRestoreService(playerState, playerDeck, runState, bestiaryService);
 
 // SaveLoadPanel calls saveGameService.saveGame(slotId) and restoreService.restore(...)
 // internally, and shows readable errors via SaveErrorMessages on failure.
@@ -50,6 +51,7 @@ flowchart LR
         PlayerState[PlayerRunState]
         Deck[PlayerDeck]
         Map[RunState / MapGraph]
+        Bestiary[BestiaryService]
     end
 
     subgraph "Save Side"
@@ -67,6 +69,7 @@ flowchart LR
     PlayerState --> Snapshot
     Deck --> Snapshot
     Map --> Snapshot
+    Bestiary --> Snapshot
     Snapshot -->|SaveGameData| Service
     Service --> Repo
     Repo -->|write| File
@@ -76,9 +79,10 @@ flowchart LR
     Restore -->|validated, applied| PlayerState
     Restore -->|validated, applied| Deck
     Restore -->|validated, applied| Map
+    Restore -->|validated, applied| Bestiary
 ```
 
-`GameStateSnapshotProvider` and `SaveGameRestoreService` both take `PlayerRunState` (not a screen's `Entity`), `PlayerDeck`, and `RunState` — all three are owned by `RunState` itself and constructed once per run via `getOrCreatePlayerState()`/`getOrCreatePlayerDeck()`, so they exist independently of whichever screen happens to be showing.
+`GameStateSnapshotProvider` and `SaveGameRestoreService` both take `PlayerRunState` (not a screen's `Entity`), `PlayerDeck`, `RunState`, and the game's shared `BestiaryService`. These objects exist independently of whichever screen happens to be showing.
 
 ---
 
@@ -95,8 +99,9 @@ This also fixes save/load itself: an earlier version of `SaveGameRestoreService`
 1. `SaveGameService.saveGame(slotId)` calls `snapshotProvider.capture()`.
 2. `GameStateSnapshotProvider` reads:
    - **Player** — `PlayerRunState.getCurrentHealth()`/`getMaxHealth()`/`getGold()`.
-   - **Deck** — `PlayerDeck.getCardIds()`.
+   - **Deck** — every `CardInstance` in `PlayerDeck.getCards()`, capturing `instanceId`, `cardId`, and `upgradeLevel` for each owned card (see [Card Instance Persistence](#card-instance-persistence)).
    - **Map** — every `MapNode` in `RunState.getMapGraph().getNodes()`, converted to `MapNodeSaveData` (see [Why DTOs, Not Live Objects](#why-dtos-not-live-objects)). Current position comes from `MapGraph.getCurrentNode()`, *not* `RunState.getActiveNodeId()` — see the note below.
+   - **Bestiary** — every non-`LOCKED` entry, converted to `BestiaryProgressSaveData` using its stable enemy ID and unlock-state name.
    - **Progress** — `pendingRewardId` (always empty, see [Cross-Team Notes](#cross-team-notes)) and `resumeScreen` (always `"MAP"`).
 3. The resulting `SaveGameData` is handed to `JsonSaveGameRepository`, which writes it to a temporary file, validates it round-trips correctly, then atomically replaces the destination file.
 4. `SaveResult` is returned — `success(SaveSlotMetadata)` or `failure(SaveError, message)`.
@@ -109,8 +114,8 @@ This also fixes save/load itself: an earlier version of `SaveGameRestoreService`
 
 1. `SaveGameService.loadGame(slotId)` reads the file via `JsonSaveGameRepository`, deserialises it, and returns a `LoadResult`. A malformed or missing file simply returns `LoadResult.failure(...)`.
 2. `SaveLoadPanel.onLoad()` only proceeds to restore if `loadResult.success()`.
-3. `SaveGameRestoreService.restore(data)` validates every part of the data (player values in range, deck IDs known to `CardService`, map structure consistent) *before* mutating anything. If any part fails, nothing is applied.
-4. On success: `PlayerRunState.restore(...)` is called directly (not a live `Entity`), `PlayerDeck` is rebuilt from `DeckSaveData`, and the map graph is reconstructed from `MapSaveData` via `MapGraph.restoreCurrentNode(nodeId)` and `RunState.restoreRun(mapGraph, activeNodeId)`, which set position directly rather than going through the normal `moveToNode()` path (that path re-validates connectivity between the *previous* and *new* node, which doesn't apply to a restore).
+3. `SaveGameRestoreService.restore(data)` validates every part of the data (player values in range, deck cards well-formed and compatible with `PlayerDeck`, map structure consistent, and Bestiary IDs/states well formed) *before* mutating anything. If any part fails, nothing is applied.
+4. On success: `PlayerRunState.restore(...)` is called directly (not a live `Entity`), `PlayerDeck` is rebuilt from `DeckSaveData` (each card reconstructed as a real `CardInstance`), the map graph is reconstructed from `MapSaveData`, and discovery progress is replaced through `BestiaryService.replaceProgress()`.
 5. `RestoreResult.resumeScreen()` tells the caller which screen to show — currently always `MAP`. `SaveLoadPanel`'s post-load callback checks `runState.isRunActive()` to decide between returning to `MAP` or falling back to `MAIN_MENU` if no run is active.
 
 ---
@@ -121,10 +126,12 @@ This also fixes save/load itself: an earlier version of `SaveGameRestoreService`
 |---|---|---|
 | `SaveGameData` | `player`, `deck`, `map`, `progress` | Root object written to each save file. |
 | `PlayerSaveData` | `currentHealth`, `maxHealth`, `gold`, `piety` | `piety` is confirmed unimplemented this sprint (Team 7) — always `0`, kept in the schema for forward compatibility. |
-| `DeckSaveData` | `cardIds: List<String>` | Matches `PlayerDeck.getCardIds()` exactly. |
+| `DeckSaveData` | `cards: List<CardInstanceSaveData>` | Each entry captures one owned card's identity and upgrade state. `DeckSaveData.ofCardIds(...)` is a convenience factory for callers that only need plain card IDs (tests, legacy-style data) — not used by the real capture path. |
+| `CardInstanceSaveData` | `instanceId`, `cardId`, `upgradeLevel` | Mirrors `CardInstance`'s three fields. Duplicate copies of the same card (e.g. two base Strikes, or a base and an upgraded Strike) keep independent identity and upgrade state through a full save/restore — see [Card Instance Persistence](#card-instance-persistence). |
 | `MapSaveData` | `nodes: List<MapNodeSaveData>`, `currentNodeId`, `activeEncounterNodeId` | See the note on the two node-ID fields above. |
 | `MapNodeSaveData` | `nodeId`, `roomType`, `state`, `connectionIds: List<Integer>` | Connections are stored as IDs, not `MapNode` references. |
-| `ProgressSaveData` | `pendingRewardId`, `resumeScreen` | `completedEncounterIds` was removed — see [Cross-Team Notes](#cross-team-notes). |
+| `ProgressSaveData` | `pendingRewardId`, `resumeScreen`, `bestiary: List<BestiaryProgressSaveData>` | Missing Bestiary data in an old save is treated as an empty list. `completedEncounterIds` was removed — see [Cross-Team Notes](#cross-team-notes). |
+| `BestiaryProgressSaveData` | `enemyId`, `unlockState` | Stores only non-locked entries using stable Enemy System IDs. |
 
 ### Why DTOs, Not Live Objects
 
@@ -158,7 +165,12 @@ Saves are written via libGDX external storage to `DECO2800Game/saves/slot-{id}.j
 ```json
 {
   "player": { "currentHealth": 65, "maxHealth": 100, "gold": 120, "piety": 0 },
-  "deck": { "cardIds": ["strike", "strike", "defend", "bandage"] },
+  "deck": { "cards": [
+    { "instanceId": "a1b2c3d4", "cardId": "strike", "upgradeLevel": 0 },
+    { "instanceId": "e5f6g7h8", "cardId": "strike", "upgradeLevel": 1 },
+    { "instanceId": "i9j0k1l2", "cardId": "defend", "upgradeLevel": 0 },
+    { "instanceId": "m3n4o5p6", "cardId": "bandage", "upgradeLevel": 0 }
+  ] },
   "map": {
     "nodes": [
       { "nodeId": 0, "roomType": "COMBAT", "state": "COMPLETED", "connectionIds": [1] },
@@ -167,11 +179,18 @@ Saves are written via libGDX external storage to `DECO2800Game/saves/slot-{id}.j
     "currentNodeId": 1,
     "activeEncounterNodeId": null
   },
-  "progress": { "pendingRewardId": "", "resumeScreen": "MAP" }
+  "progress": {
+    "pendingRewardId": "",
+    "resumeScreen": "MAP",
+    "bestiary": [
+      { "enemyId": "lesser_shade", "unlockState": "DEFEATED" },
+      { "enemyId": "boss_knight", "unlockState": "ENCOUNTERED" }
+    ]
+  }
 }
 ```
 
-**Backward compatibility:** older save files written before the schema cleanup still contain a `completedEncounterIds` field. These load successfully — the JSON parser simply ignores fields that no longer exist on `ProgressSaveData`, and completion status is instead read from each node's `state` in `MapSaveData`. Verified by `shouldIgnoreLegacyCompletedEncounterIds()`.
+**Backward compatibility:** saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled.
 
 Writes go to a temporary file first, are validated, then atomically replace the real slot file.
 
@@ -194,6 +213,22 @@ When Save/Load was tested against Team 4's new main menu, two real issues surfac
 
 ---
 
+## Card Instance Persistence
+
+Team 6's `CardInstance` refactor (PR #236) gave every owned card its own identity — `instanceId`, `cardId`, and `upgradeLevel` — instead of representing a card purely by its shared `cardId`. This means two copies of the same card (e.g. two Strikes) are genuinely distinct objects, and a card can be upgraded independently of other copies. Save/Load needed a matching update — otherwise every restored card would silently come back as a fresh, non-upgraded instance with a brand-new identity, since the old schema only captured `cardId`.
+
+**What changed (PR #243):**
+- `DeckSaveData` moved from a flat `List<String> cardIds` to `List<CardInstanceSaveData>`, each entry carrying `instanceId`, `cardId`, and `upgradeLevel`.
+- `GameStateSnapshotProvider.captureDeck()` now reads all three fields from every `CardInstance` in `PlayerDeck.getCards()`.
+- `SaveGameRestoreService.restoreDeck()` rebuilds real `CardInstance` objects and adds them via `PlayerDeck.addCard(CardInstance)`, rather than the old batch cardId-only path.
+- `DeckSaveData.ofCardIds(...)` was added as a convenience factory so existing tests that only cared about plain card IDs needed a mechanical rename rather than a full rewrite.
+
+**Validation bug, caught in review (PR #248):** the first version of `validateDeck()` only checked that `upgradeLevel` was in range (0 or 1) and that `cardId` was a registered card — not whether *that specific card* actually has an upgrade definition. An in-range-but-incompatible upgrade would pass validation, then throw partway through `restoreDeck()` — *after* `restorePlayer()` and `playerDeck.clear()` had already mutated live state, breaking the "no partial mutation on failure" guarantee this whole service is built around. Also fixed in the same PR: a malformed `cards: [null]` entry caused a `NullPointerException` before `validateDeck()` could return a proper `RestoreResult`.
+
+Fixed by validating against a throwaway copy of the live deck (`PlayerDeck.copy()`, same `CardService`) using the real `addCard()` path, rather than re-implementing its acceptance rules by hand — this avoids drifting out of sync if those rules change again later.
+
+---
+
 ## Cross-Team Notes
 
 **Team 4 (map):** `MapGraph.restoreCurrentNode(nodeId)` and `RunState.restoreRun(mapGraph, activeNodeId)` exist specifically to set position directly for a restore, bypassing the connectivity validation that `startRun()`/`moveToNode()` correctly enforce for normal gameplay.
@@ -201,6 +236,8 @@ When Save/Load was tested against Team 4's new main menu, two real issues surfac
 **Team 4 (menu):** Save/Load's UI remains its own screen rather than folded into the pause menu, per the original Sprint 2 discussion. Separately, a real pause-menu integration issue *was* found and fixed this sprint: exiting a battle via the pause menu's "Return to Main Menu" left the map node permanently stuck, since `PauseMenuActions.onExitToMenu()` never told `RunState` the encounter was abandoned. Fixed with `RunState.abandonEncounter()` / `MapGraph.abandonCurrentNode()`. Known limitation (flagged in review by Zaidan): abandon is a silent no-op after a save/load reload, since the node history this relies on (`previousNode`) is transient and not currently part of `SaveGameData`.
 
 **Team 2 (encounters):** `ProgressSaveData.pendingRewardId` is confirmed to always stay empty — Team 2's Chance and Shop outcomes apply immediately, so there's no "pending reward" state to persist. The resume rule (always return to `MAP`, never resume mid-encounter) was agreed for the same reason: nothing is ever left "in progress" that could be replayed or double-applied.
+
+**Team 6 (cards):** the `CardInstance` refactor (PR #236) and its downstream Save/Load work (PR #243, #248) — see [Card Instance Persistence](#card-instance-persistence) above.
 
 ### completedEncounterIds — resolved
 
@@ -214,6 +251,8 @@ Originally `ProgressSaveData.completedEncounterIds` was a `List<String>` that di
 - `saveCloseRelaunchAndRestoreRecoversTheWholeRun()` — a full round-trip end-to-end test: saves via the real `SaveGameService`, simulates a relaunch with entirely fresh objects, loads and restores via the real `SaveGameRestoreService`, and asserts player, deck, and map state all come back correctly.
 - `shouldIgnoreLegacyCompletedEncounterIds()` — loads a hand-written legacy-format JSON file directly through `JsonSaveGameRepository` and confirms it succeeds, verifying backward compatibility at the actual file-parsing layer.
 - Unit tests for `SaveGameRestoreService`, covering successful restore and each `RestoreError` case.
+- `restoresDuplicateCardsPreservingInstanceIdentityAndUpgradeLevel()` *(Manpreet, PR #243)* — a base and an upgraded copy of the same card, verifying both instance identity and upgrade level survive a full restore, not just card ID.
+- Bestiary snapshot/restore tests cover unlock-state round trips, legacy saves without the field, unknown enemy IDs and invalid progress that must not partially mutate live state.
 - Unit tests for `SaveErrorMessages`, including a test that every `SaveError` value maps to a non-blank message.
 - `PlayerRunStateTest` — validation and correct apply/capture behaviour for the durable player state holder.
 - `saveRestorePreservesGeneratedMapTopologyAndNodeStates()` *(William, PR #223)* — tests against an actual `MapGenerationController`-produced map, not just the small hand-built fixture used elsewhere, verifying node states, connections, and current position all survive a full save/restore round trip.
@@ -224,6 +263,7 @@ Originally `ProgressSaveData.completedEncounterIds` was a `List<String>` that di
 
 - [Card Effect Resolution](Card-Effect-Resolution) *(Team 5, Sprint 1 — documentation style reference)*
 - [Player & Battle Deck](Player-and-Battle-Deck) *(Team 5)*
+- [Bestiary System](Bestiary-System) *(Team 5, Sprint 2)*
 
 ## Members
 
