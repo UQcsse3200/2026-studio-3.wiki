@@ -4,6 +4,12 @@ This page documents the Sprint 2 Survival card set implemented by Team 6 Member 
 
 Task: [#156 — Survival Cards and Art/Asset Integration](https://github.com/UQcsse3200/2026-studio-3/issues/156)
 
+Related pages:
+
+- [Initial Cards](Initial-Cards)
+- [Card Data Model](Card-Data-Model)
+- [Card Art Specification](Card-Art-Specification)
+
 The Survival set focuses on defence, healing, recovery and status removal. The four cards are designed to provide different survival options rather than acting as simple numerical replacements for the Sprint 1 `Defend` and `Bandage` cards.
 
 ## The Four Cards
