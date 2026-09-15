@@ -11,7 +11,7 @@ Map generation will be affected primarily by three constants defined in `MapGene
 
 In addition the various generation weights of nodes are defined as private fields which can be get/set with the corresponding functions. 
 
-## MapGenerationController
+## `MapGenerationController`
 
 Important Fields:
 - `map`: Stored `MapGraph` object with valid generation applied.
@@ -19,7 +19,7 @@ Important Fields:
 
 Both of these are private and only `map` can be read through `getMap()`. The seed is registered with `MapGenerationConfig` and exists for an optional constructor where the seed is defined by the `MapGenerationController`.
 
-The flow of instantiating a `MapGraph`, applying a config, generating nodes and paths, and applying redistribution and constraint logic happens in the MapGenerationController class. As many various components are involved in getting a new valid map available for the player, this class exists to make this more straightforward and logically sectioned off from map interaction.
+The flow of instantiating a `MapGraph`, applying a config, generating nodes and paths, and applying redistribution and constraint logic happens in the `MapGenerationController` class. As many various components are involved in getting a new valid map available for the player, this class exists to make this more straightforward and logically sectioned off from map interaction.
 Almost every method in `MapGenerationController` is private except for `getMap()` which returns the generated `MapGraph`. As such, this documentation is primarily for anyone interested in extending or experimenting with generation.
 
 ### `generatePathing()`
