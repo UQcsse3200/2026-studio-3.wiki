@@ -1,5 +1,6 @@
 <html>
 <body>
+<p><em>For architecture, unlock rules, persistence and integration details, see the <a href="Bestiary-System">Bestiary System</a> page.</em></p>
 <p>The game currently has six enemies across three tiers: three normal enemies, two elites and one boss.</p>
 <p>Every enemy follows its own fixed routine. During battle an <strong>intent icon</strong> appears above each enemy, telling you in advance what it will do on its next turn — attack, defend, or inflict a status effect on you. Read the icon, learn the routine, and you can decide whether to spend cards on burst damage this turn or hold back and block.</p>
 <p><strong>Stats:</strong> ❤️ Health ｜ ⚔️ Attack ｜ 🛡️ Armor</p>
@@ -54,6 +55,5 @@ Phase One | ❤️ above 65% | Defensive; only attacks and defends
 Phase Two | ❤️ below 65% | Turns aggressive; starts inflicting status effects on you
 Enraged | ❤️ below 30% | Attacks frequently, and its status effects get nastier
 
-</body></html><!--EndFragment-->
 </body>
 </html>
