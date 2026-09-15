@@ -10,7 +10,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Loading and Validation](Card-Loading-and-Validation)
 * [Card Service & Testing](Card-Service-Testing)
 * [Survival Cards](Survival-Cards)
-* [Card Art Specification](Card Art Specification)
+* [Card Art Specification](Card-Art-Specification)
 
 
 ## Combat 
