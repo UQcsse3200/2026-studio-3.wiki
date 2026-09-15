@@ -198,7 +198,7 @@ The four Survival cards use the shared Team 6 Sprint 2 artwork standard:
 
 Card information is displayed by the game UI rather than being permanently included in the artwork.
 
-The four Survival assets are being regenerated to match the final shared art standard.
+The four Survival assets on `task/survival-cards-art-assets` have been regenerated to this standard.
 
 See: [Card Art Specification](Card-Art-Specification)
 
