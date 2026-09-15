@@ -20,6 +20,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 
 ## Combat 
 The player manual and high level explanation : [Combat Game Play](https://github.com/UQcsse3200/2026-studio-3/wiki/Combat-Game-Play)
+<br>
 UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Battle-UML) 
 * [Battle System & Game Loop](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-Battle-System-&-Game-Loop)
 * [BattleActions & BattleArea & BattleDisplay](https://github.com/UQcsse3200/2026-studio-3/wiki/BattleActions-&-BattleArea-&-BattleDisplay)
