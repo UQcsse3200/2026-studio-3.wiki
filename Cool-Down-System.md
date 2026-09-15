@@ -1,71 +1,19 @@
-# Card identity (`CardInstance`) and the cooldown system
+## Card Cool Down
 
-This documents two related changes on `task/maria/cardMechanics`:
-
-1. Giving every physical card a unique identity (`CardInstance`), instead of tracking cards by
-   their bare card ID string.
-2. The per-card cooldown system built on top of that identity, and how it interacts with the
-   deck-rearrange popup.
-
-## The problem
-
-Before this change, `PlayerDeck` and `BattleDeck` stored cards as plain `List<String>` of card
-IDs (e.g. `"strike"`). That's enough to answer "how many strikes do I have", but not "which
-specific strike is this". Two copies of the same card look completely interchangeable.
-
-That became a real bug once cards could be individually disabled (played, on cooldown, etc.):
-whichever code needed to know *which* copy of a duplicated card was disabled had to guess, by
-replaying `List.remove(Object)`'s first-match semantics in parallel data structures. That guess
-broke in exactly the case you'd expect: duplicate cards (the starter deck has three "strike"s and
-three "defend"s), where disabling one copy would sometimes visually disable a different copy of
-the same card instead.
-
-## The fix: `CardInstance`
-
-```java
-public record CardInstance(String cardId, UUID instanceId) {
-  public static CardInstance of(String cardId) {
-    return new CardInstance(cardId, UUID.randomUUID());
+Each card in the the player deck is now has a unique card ID attached to it via the `cardInstanceFactory`
+```
+  public void addCard(String cardId) {
+    if (!canAddCard(cardId)) {
+      throw new IllegalArgumentException("cardId must be registered");
+    }
+    cards.add(cardInstanceFactory.create(cardId));
   }
-}
+
 ```
+This allow the cards to have a "cool down" that disable the card when played for *x* amount of runs.
 
-A `CardInstance` is generated **once**, the moment a card is added to a `PlayerDeck`. From then
-on, that same instance (same `cardId` + `instanceId` pair) is carried through every pile it moves
-through (draw pile, hand, discard pile) for the rest of that card's life in a battle. Two
-"strike" cards share a `cardId` but never share an `instanceId`, so any code that holds a
-`CardInstance` can always tell them apart, with no guessing.
+This disablement of card is done through the UI level; the status and tracking is stored in CardPlayService (specifically its internal CardCooldownTracker, backed by BattleDeck's discard pile). The UI never queries the tracker directly, it just checks whether a card's exact instance is currently in the discard pile, and renders that slot as dimmed and non-interactive if so.
 
-```mermaid
-graph TD
-    subgraph PlayerDeck [PlayerDeck: owned outside battle]
-        PD["List&lt;CardInstance&gt;<br/>e.g. 3x strike, 3x defend, ..."]
-    end
-
-    PD -->|"new BattleDeck(playerDeck)<br/>copies every CardInstance"| BD
-
-    subgraph BattleDeck [BattleDeck: one battle's runtime state]
-        DrawPile["Draw pile<br/>List&lt;CardInstance&gt;"]
-        Hand["Hand<br/>List&lt;CardInstance&gt;"]
-        Discard["Discard pile<br/>List&lt;CardInstance&gt;"]
-
-        DrawPile -->|drawOne / drawCards| Hand
-        Hand -->|discardCardInstance / playCard| Discard
-        Discard -->|retrieveInstanceFromDiscard| Hand
-        Discard -->|reshuffleDiscardIntoDrawPile| DrawPile
-    end
-
-    BD["BattleDeck"] -.-> DrawPile
-    BD -.-> Hand
-    BD -.-> Discard
-```
-
-### Keeping old code working
-
-Every existing `String`-based method on `PlayerDeck` / `BattleDeck` (`addCard`, `removeCard`,
-`getHand()`, `playCard(String)`, ...) still exists and behaves exactly as before: internally it
-just operates on the first `CardInstance` matching that card ID, same as `List.remove(Object)`
-always did. All pre-existing tests pass unmodified.
 
 New, instance-aware methods sit alongside them for code that actually needs to tell copies apart:
 
@@ -78,12 +26,9 @@ New, instance-aware methods sit alongside them for code that actually needs to t
 | `BattleDeck.retrieveInstanceFromDiscard(instance)` | moves one *exact* instance back to hand, not "first match by ID" |
 | `BattleDeck.setHandInstances(instances)` | replaces the hand with an exact set of instances (used by deck rearrange) |
 
-## How the cooldown works
+All of these return/accept `com.csse3200.game.cards.runtime.CardInstance`.
 
-When a card is played, it doesn't just sit disabled in the discard pile forever. After a number
-of player rounds (1 to 3, derived from the card's total effect value via `CardCooldown.roundsFor`),
-it automatically returns to hand. That countdown is tracked per `CardInstance`, via
-`CardCooldownTracker` (owned by `CardPlayService`).
+## How the cooldown works
 
 ```mermaid
 sequenceDiagram
@@ -109,18 +54,6 @@ sequenceDiagram
     end
 ```
 
-Because tracking is keyed by the exact `CardInstance`, not the card ID, playing one "strike" only
-starts a cooldown for *that* strike. A second "strike" still in hand, or a different "strike"
-already on cooldown from an earlier play, is completely unaffected. `CardPlayService.isOnCooldown(instance)`
-lets the UI ask "is this exact card currently cooling down" without touching the tracker's
-internals.
-
-### On-screen dimming
-
-`BattleScreen` keeps a fixed row of slots (`handRowOrder`, one `CardInstance` per slot, captured
-when the hand is dealt). Each frame it just checks: *is this slot's instance currently in the
-discard pile?* If so, render it shaded and non-interactive; if not, render it normal. No slot
-ever needs to guess which duplicate to dim, because it's holding the literal instance, not a name.
 
 ```mermaid
 graph LR
