@@ -5,118 +5,64 @@ This page defines the shared visual and asset standard for Team 6 card artwork i
 Owner: Team 6 Member 4  
 Task: [#156 — Survival Cards and Art/Asset Integration](https://github.com/UQcsse3200/2026-studio-3/issues/156)
 
-The purpose of this specification is to keep card artwork consistent across the expanded card library and to provide a common format for asset creation, integration and final verification.
+Team 6 supplies **illustration-only** artwork. The UI team composites the final card face at runtime, including card name, cost, description, type, rarity, borders, icons, and other card information.
 
-## Image Standard
+Related pages:
 
-All official card artwork should follow the following format:
+- [Survival Cards](Survival-Cards)
+- [Initial Cards](Initial-Cards)
+- [Card Data Model](Card-Data-Model)
+
+## Locked Art Standard
 
 | Item | Standard |
 | --- | --- |
-| Resolution | **691 × 1056 px** (width × height) |
+| Aspect ratio | **4:3 landscape** |
+| Working resolution | **512 × 384** |
+| Final resolution | **1024 × 768** |
+| Upscaling | Nearest-neighbour only; do not use smooth or bicubic interpolation |
 | File format | PNG |
-| Orientation | Portrait |
-| Art style | Pixel-art illustration |
-| Card name in image | No |
-| Energy cost in image | No |
-| Description in image | No |
-| Type / rarity in image | No |
-| Effect / rules text in image | No |
+| File size | Under **500 KB** |
+| Artwork | Illustration only |
+| Baked UI | None — no name, cost, description, rarity, type, borders, icons, or rules text |
+| Filename | Exact lowercase `snake_case` card ID |
+| Location | `source/core/assets/images/cards/` |
+| JSON path | `images/cards/` + card ID + `.png` |
 
-The image should contain only the card illustration.
+Upgraded cards reuse the base card artwork and do not require a second image.
 
-Card information such as the name, energy cost, description, type, rarity and effects should be handled by the game UI rather than being permanently baked into the artwork.
+A very large file size may indicate that the image was generated or resized as a smooth render rather than retaining the intended pixel-art style.
 
-## Asset Location
+## Shared Prompt
 
-Card artwork is stored under:
-
-```text
-source/core/assets/images/cards/
-```
-
-The filename should match the card ID.
-
-Format:
+Only replace the card-specific subject description. Keep the shared style section unchanged so the final card set remains visually consistent.
 
 ```text
-<card_id>.png
+[DESCRIBE YOUR CARD HERE: the subject, what it is doing, and the one visual idea that makes this card recognisable], horizontal composition, 4:3 wide framing, pixel art, 16-bit SNES JRPG style, limited color palette, crisp hard-edged pixels, visible pixel grid, aged brass and deep indigo palette with warm amber highlights, astrolabe and orbital ring motifs, dark background, strong silhouette readability, centered composition, subject within central 80% of frame, clean empty margins
+
+Negative prompt:
+
+text, letters, numbers, words, watermark, signature, UI, border, frame, card layout, icons, logo, flat vector style, cluttered edges, blurry, anti-aliased, smooth gradients, painterly, 3d render, photorealistic
 ```
 
-Examples:
+Keep the subject to one clear visual idea rather than listing every card effect.
 
-```text
-makeshift_shelter.png
-rubble_barricade.png
-emergency_salve.png
-purify.png
-```
+The composition should reflect the card's role. For example, a focused single-target attack should have a concentrated subject, while an area effect may use a wider composition.
 
-The corresponding `texturePath` in `cards.json` should use:
-
-```text
-images/cards/<card_id>.png
-```
-
-For example:
-
-```json
-"texturePath": "images/cards/makeshift_shelter.png"
-```
-
-## Naming Convention
-
-Card image filenames should:
-
-- use the exact card ID
-- use lowercase letters
-- use underscores between words
-- use the `.png` file extension
-
-Correct examples:
-
-```text
-makeshift_shelter.png
-poison_dagger.png
-inner_focus.png
-```
-
-Avoid spaces, capital letters or alternative names that do not match the card ID.
-
-## Visual Style
-
-Sprint 2 card artwork should use a consistent pixel-art visual direction.
-
-The general style should reflect the Astral Archives setting:
-
-- ruined archive environments
-- fantasy and arcane themes
-- dark or atmospheric environments
-- astral or magical lighting where appropriate
-- readable central subjects
-- consistent pixel density and level of detail
-- vertical composition suitable for a card image
-
-Different cards may use different colours and subjects, but the overall image style should remain consistent enough that the cards appear to belong to the same game.
+Card artwork should show the **spell, action, object, or event represented by the card**, rather than relying on the same player portrait for every image. Small character silhouettes are acceptable when they support the action being shown.
 
 ## Composition
 
-Artwork should remain readable when scaled down in the game interface.
-
-Recommended composition rules:
-
-- keep the main subject clearly visible
-- place important visual information around the centre of the image
-- avoid extremely small details that disappear when scaled down
-- avoid important subjects being placed directly against the outer edges
-- avoid unnecessary text, labels or UI elements
-- avoid decorative card frames being permanently included in the artwork
-
-The artwork should function as an illustration rather than a completed UI card face.
+- Keep the main subject within the central 80% of the frame.
+- Leave clean margins so the UI can crop or frame the illustration safely.
+- Avoid very small details that disappear at in-game card size.
+- Keep the primary silhouette easy to recognise.
+- Do not include text, card borders, cost icons, rarity symbols, or other UI elements.
+- The artwork should function as an illustration rather than a completed card face.
 
 ## Reference Artwork
 
-The four Survival cards are the current reference set for this specification:
+The four Survival cards are being updated to follow this specification:
 
 | Card ID | Asset |
 | --- | --- |
@@ -125,83 +71,88 @@ The four Survival cards are the current reference set for this specification:
 | `emergency_salve` | `source/core/assets/images/cards/emergency_salve.png` |
 | `purify` | `source/core/assets/images/cards/purify.png` |
 
-These assets use:
+The final versions should all use:
 
-- 691 × 1056 resolution
+- 1024 × 768 resolution
+- 4:3 landscape composition
 - PNG format
-- pixel-art illustration
-- no baked card information or UI text
+- illustration-only pixel art
+- no baked UI or card information
 
 See also: [Survival Cards](Survival-Cards)
 
 ## Existing Card Assets
 
-Size and style are currently mixed. Only the Survival set already matches this specification.
+Existing assets currently use mixed dimensions and presentation styles. The final Sprint 2 art standard is **1024 × 768 landscape illustration-only pixel art**.
 
-| Set | Size | Notes |
+| Set | Current size | Notes |
 | --- | --- | --- |
-| Survival (4) | 691 × 1056 | Illustration-only pixel art. Use as the reference set. |
-| Sprint 1 (6) | 691 × 1056 | Correct size, but currently use placeholder playing-card-style faces with baked card names. These should be replaced or updated later. |
-| Ray's four (`starfall`, `rift_lance`, `astral_ward`, `resurrection`) | 1024 × 1536 | Full card faces with baked cost, name, type, rarity and rules text. These need to be converted to the shared 691 × 1056 illustration-only standard. Do not overwrite the existing artwork without coordinating with the card owner. |
-| Remaining Sprint 2 cards | Varies / missing | Check each asset, then resize or regenerate where necessary to match this specification. |
+| Survival (4) | Being updated | These are the Member 4 reference set and should be converted to the final 1024 × 768 standard. |
+| Sprint 1 (6) | 691 × 1056 | Correctly linked assets exist, but the current images use older card-face / placeholder presentation and need a final art pass. |
+| Ray's four (`starfall`, `rift_lance`, `astral_ward`, `resurrection`) | 1024 × 1536 | Full card-face assets with baked UI information. These need to be replaced or regenerated as 1024 × 768 illustration-only artwork by the card owner. |
+| Remaining Sprint 2 cards | Mixed | Check dimensions, presentation style, filename, path, and file size before final integration. |
 
-The remaining Sprint 2 artwork should be checked and, where necessary, resized or regenerated to **691 × 1056** illustration-only PNGs.
+Each card owner is responsible for updating their own final artwork.
 
 ## Shared Artwork Workflow
 
-Each Team 6 member remains responsible for producing the artwork for their own cards.
+Each Team 6 member produces the artwork for their own cards using the shared prompt and specification.
 
 Member 4 is responsible for:
 
-- defining and maintaining the shared visual standard
-- providing reference artwork
-- checking image dimensions
-- checking visual consistency
-- checking file naming and asset paths
-- identifying missing or incorrect card textures
-- coordinating final asset verification
-- checking the cards in the game interface
+- maintaining this specification
+- providing Survival reference artwork
+- checking image dimensions and aspect ratio
+- checking file size
+- checking filenames and `texturePath` values
+- checking overall visual consistency
+- performing the final 26-card asset audit
+- verifying in-game display after integration
 
-A small set of reference images and a shared style description can be used by other members when generating their own artwork to improve consistency across the card library.
+Member 4 does **not** need to regenerate every other member's artwork. Problems should be reported to the relevant card owner for correction.
 
 ## Final Card Library Asset Check
 
-The final Team 6 library should contain 26 official cards:
+The final Team 6 library contains:
 
 - 6 Sprint 1 cards
 - 20 Sprint 2 cards
+- 26 official cards in total
 
-The following checks should be completed before final submission:
+Complete the following audit after every member has submitted final artwork:
 
 - [ ] Every official card has a `texturePath`
 - [ ] Every `texturePath` uses `images/cards/` plus the card ID and `.png`
 - [ ] Every referenced PNG exists
-- [ ] Every final image is **691 × 1056**
-- [ ] Every final image uses PNG format
-- [ ] Final card artwork follows the agreed pixel-art illustration direction
+- [ ] Every final image is **1024 × 768**
+- [ ] Every final image uses a **4:3 landscape** composition
+- [ ] Every final image is PNG
+- [ ] Every final image is under **500 KB**
+- [ ] Artwork follows the shared pixel-art visual direction
 - [ ] No card name is baked into the artwork
 - [ ] No energy cost is baked into the artwork
 - [ ] No description or rules text is baked into the artwork
 - [ ] No type or rarity information is baked into the artwork
+- [ ] No border, frame, icon, or other UI element is baked into the artwork
 - [ ] No missing textures appear in-game
-- [ ] No important artwork is obviously cropped
+- [ ] No important subject matter is obviously cropped
 - [ ] Images remain visually readable at in-game card size
-- [ ] Card information is correctly presented through the game UI
+- [ ] Card information is displayed correctly through the game UI
 - [ ] Final in-game screenshots are recorded as verification evidence
 
 ## Current Status
 
-The shared card image resolution has been confirmed as **691 × 1056 px**.
+The locked Sprint 2 art standard is:
 
-The four Survival card assets already follow this resolution and the current pixel-art illustration format.
+**1024 × 768, 4:3 landscape, illustration-only pixel-art PNG.**
 
-The six Sprint 1 card assets also use the required resolution.
+The Survival reference assets are currently being regenerated and updated to this standard.
 
 Remaining work includes:
 
-- reviewing the remaining Sprint 2 card assets
-- improving consistency across the full card set
-- completing the 26-card asset audit
+- completing the four final Survival assets
+- other Team 6 members updating their own card artwork
+- completing the final 26-card asset audit
 - verifying card display in-game
-- verifying the card-information UI
-- collecting final screenshots for Sprint 2 evidence
+- verifying the hover / card-information UI
+- collecting final screenshots for #156
