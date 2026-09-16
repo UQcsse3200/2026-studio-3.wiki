@@ -76,3 +76,40 @@ Status: Merged to Feature7-Rewards-System (commit efb542f), PR opened against Ca
 
 **Notes on manual testing**: RewardDisplay is a UI component with no meaningful unit-test surface for its rendering/click behaviour (Scene2D actors), so verification was done through live builds: console logging (create() call count, options.size(), claimOption() payload) plus repeated in-game playthroughs confirming correct button count, correct claim-and-return behaviour, and correct HUD refresh on the following battle. One item (MERCHANTS_FAVOR's actual discount at purchase time) could not be manually verified in-game because the shop UI is not yet wired into the map — this is documented as a known limitation rather than claimed as tested.
 
+## Status Effects
+
+### Unit Testing
+
+**Test file:**  
+`source/core/src/test/com/csse3200/game/components/ArmorAndStatusEffectTest.java`
+
+| Test | Description | Expected Result |
+|---|---|---|
+| `reduceArmorShouldNotDamageBlockOrHealth` | Tests SUNDER armour reduction. | Armour is reduced without changing block or health. |
+| `reduceArmorShouldClampAndIgnoreNonPositiveAmounts` | Tests invalid and excessive armour reductions. | Non-positive values are ignored and armour cannot fall below zero. |
+| `poisonShouldTickBeforeExpiryWithoutTickingOtherEffects` | Tests POISON damage, duration and expiry. | POISON deals damage and expires without reducing unrelated effect durations. |
+| `poisonShouldUseSuppliedDamageHandlerAndSkipDeadEntities` | Tests the POISON damage handler and dead-entity guard. | The supplied handler receives the damage and dead entities are not processed. |
+| `poisonShouldPreserveReplacementCreatedDuringDamageCallback` | Tests replacing POISON during damage processing. | The replacement POISON effect is preserved without losing duration. |
+| `nonPositivePoisonShouldExpireWithoutApplyingDamage` | Tests POISON with a non-positive value. | No damage is applied and the effect expires normally. |
+| `cleanseShouldRemoveSupportedDebuffsAndPreserveOtherState` | Tests CLEANSE against negative and positive effects. | POISON, VULNERABLE and FEEBLE are removed; other effects and combat values remain unchanged. |
+| `cleanseShouldBeSafeWhenRepeated` | Tests repeated CLEANSE calls. | Repeated cleansing causes no error or unwanted state change. |
+| `piercingDamageShouldBypassDefensesAndIgnoreModifiers` | Tests PIERCE against block, armour and status modifiers. | Health is reduced directly while block, armour and status effects remain unchanged. |
+| `piercingDamageShouldApplyRepeatedlyAndClampHealth` | Tests repeated and lethal piercing damage. | Each hit is applied and health cannot fall below zero. |
+| `nonPositivePiercingDamageShouldNotChangeCombatValues` | Tests zero and negative piercing damage. | Health, block and armour remain unchanged. |
+| `piercingDamageShouldNotifyHealthAndDeathOnce` | Tests health updates and death events. | Health updates are emitted correctly and death is reported only once. |
+
+### Integration Testing
+
+**Test file:**  
+`source/core/src/test/com/csse3200/game/components/combat/BattleControllerTest.java`
+
+| Test | Description | Expected Result |
+|---|---|---|
+| `poisonShouldUseDefensesAndExpireAfterTwoEnemyTurns` | Tests POISON in the enemy-turn lifecycle. | Poison processes before the enemy acts, uses block and armour, and expires after two turns. |
+| `poisonShouldSkipKilledEnemyAndContinueToNextEnemy` | Tests an enemy killed by POISON before acting. | The dead enemy does not act and the next living enemy continues its turn. |
+| `poisonShouldWinWhenLastEnemyDiesBeforeActing` | Tests lethal POISON against the final enemy. | The enemy does not act, the battle enters VICTORY, and the battle-end event fires once. |
+
+### Test Evidence
+
+Commit: https://github.com/UQcsse3200/2026-studio-3/commit/efcef20
+
