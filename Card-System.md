@@ -1,10 +1,5 @@
 # Card System Documentation
 
-**Project:** Mythology-themed deck-building game  
-**Technology:** Java 21, libGDX, Ashley ECS, Gradle and JUnit  
-**Document status:** Describes the card system implemented in the repository on 16 September 2026  
-**Primary configuration:** [cards.json](source/core/assets/configs/cards.json)
-
 This document is the canonical, project-facing description of the game's card system. It explains
 the feature as a complete subsystem: the card catalogue, configuration format, runtime identity,
 upgrade resolution, deck lifecycle, combat integration, persistence, extension process, testing
