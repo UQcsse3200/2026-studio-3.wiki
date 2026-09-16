@@ -1,100 +1,206 @@
-<h1 dir="ltr">Map to Encounter Lifecycle</h1>
-
-<p dir="ltr">How the map connects to the rest of the game, so that a run behaves as one continuous
-session instead of a series of unrelated screens.</p>
-
-<p dir="ltr">Related: <span>Map Graph System</span>,
-<span>Node Pool and Room Distribution</span></p>
-
-<h2 dir="ltr">Overview</h2>
-
-<p dir="ltr">A run works like this:</p>
-
-<div role="group" aria-label="Code" tabindex="0"><div><div></div></div><div><pre style="color: rgb(234, 236, 240); background: transparent; font-family: var(--font-mono);"><code style="color: rgb(234, 236, 240); background: transparent; font-family: var(--font-mono); white-space: pre-wrap;">Start run -&gt; generate map -&gt; pick a room -&gt; that room plays out
-    -&gt; report the result -&gt; back to the same map -&gt; pick the next room</code></pre></div></div>
-
-<p dir="ltr">The map is generated once at the start of a run and kept for the whole run. Picking a room
-launches the matching encounter. When the encounter finishes it reports back, the room is
-marked completed, and the rooms it connects to become available. A failed encounter reports
-back too, but nothing unlocks and the run ends.</p>
-
-<h2 dir="ltr">Why run state exists</h2>
-
-<p dir="ltr">The engine disposes a screen as soon as you switch away from it. <code>GdxGame.setScreen()</code>
-disposes the outgoing screen and builds a new one, and <code>MainGameScreen.dispose()</code> also clears
-the <code>ServiceLocator</code>. Anything a screen owns is destroyed when the player leaves it.</p>
-
-<p dir="ltr">That is a problem for the map. If the map were owned by whichever screen draws it, entering a
-room would destroy it, and coming back would build a brand new map with no progress on it.</p>
-
-<p dir="ltr" style=""><code>RunState</code> solves this by being owned by <code>GdxGame</code> rather than by any screen. <code>GdxGame</code> lives
-for as long as the game is running, so the map survives every screen change.</p>
-
-<p dir="ltr" style=""><code>RunState</code> also records which node the player is currently in. New screens are constructed
+<html><head></head><body><h1>Map to Encounter Lifecycle</h1>
+<p>How the map connects to the rest of the game, so a run behaves as one continuous session
+rather than a series of unrelated screens.</p>
+<p>Related: <a href="https://claude.ai/wiki/Map-Graph-System">Map Graph System</a>,
+<a href="https://claude.ai/wiki/Map-Display-System">Map Display System</a>,
+<a href="https://claude.ai/wiki/Node-Pool-and-Room-Distribution-System">Node Pool and Room Distribution</a></p>
+<h2>Overview</h2>
+<pre><code>Start run -&gt; generate map -&gt; pick a room -&gt; the room's screen plays out
+    -&gt; report the result -&gt; back to the same map -&gt; pick the next room
+</code></pre>
+<p>The map is generated once when a run begins and kept for the whole run. Picking a room
+opens the screen that owns it. When that screen finishes it reports the result back, the
+room is marked completed, and the rooms it connects to become available. A failed
+encounter reports back too, but nothing unlocks.</p>
+<h2>Why run state exists</h2>
+<p>The engine disposes a screen as soon as the game switches away from it. <code>GdxGame.setScreen</code>
+disposes the outgoing screen, and <code>MainGameScreen.dispose</code> also clears the <code>ServiceLocator</code>.
+Anything a screen owns is destroyed when the player leaves it.</p>
+<p>That is a problem for the map. If the map were owned by whichever screen draws it, entering
+a room would destroy it, and coming back would build a new map with no progress on it.</p>
+<p><code>RunState</code> solves this by being owned by <code>GdxGame</code> rather than by any screen. <code>GdxGame</code> lives
+for as long as the game is running, so the map survives every screen change. <code>MapScreen</code> reads
+the map out of <code>RunState</code> and only generates a new one when no run is in progress.</p>
+<p><code>RunState</code> also records which node the player is currently in. New screens are constructed
 without arguments, so an encounter screen cannot be told which node it belongs to. It reads
 the active node from <code>RunState</code> instead.</p>
+<h2>What RunState holds</h2>
+<p>Since Sprint 1 this has become the shared place for anything that has to last a whole run,
+not just the map. Other teams store their own per-run values here so they survive the same
+screen changes.</p>
 
-<h2 dir="ltr" style="">Classes</h2>
-
-<div dir="ltr" style="">
-Class | Responsibility
+Held | Used by
 -- | --
-RunState | Holds the map and the active node for the length of a run
-EncounterScreen | Stand-in encounter, reports the result and returns to the map
+The generated MapGraph and the active node | Map progression
+Player health, max health and max energy | Team 7's player system
+The player's persistent state (PlayerRunState) | Team 2's encounters
+The player's deck (PlayerDeck) | Team 5 and Team 6's card systems
 
-</div>
 
-<p dir="ltr" style=""><code>ScreenType</code> gained <code>ENCOUNTER</code> so the encounter screen can be reached.</p>
-
-<p dir="ltr" style=""><code>MapGraph</code> gained <code>startRun(nodeId)</code>, which sets the first current node and unlocks its
-connections. Before this there was no way to set a current node at the start of a run, since
-<code>moveToNode</code> needs one already set in order to check connections, so the first selection of
-every run failed. This resolved the existing <code>TODO</code> in <code>moveToNode</code>.</p>
-
-<h2 dir="ltr" style="">Starting a run</h2>
-
-<p dir="ltr" style=""><code>RunState.startRun(mapGraph, startNodeId)</code> takes a generated map, marks the start node as
-<code>CURRENT</code> and unlocks its connections so the player has something to select. Until this is
-called there is no run in progress and <code>getMapGraph()</code> returns null.</p>
-
-<h2 dir="ltr" style="">Choosing a room</h2>
-
-<p dir="ltr" style="">Whichever screen draws the map does not decide whether a move is legal. Clicks go to
-<code>MapSelectionController</code>, which checks with <code>MapGraph</code> and fires <code>nodeSelected</code> when a move is
-accepted. The node id is then passed to <code>RunState.enterEncounter(nodeId)</code> and the game
-switches to the encounter screen.</p>
-
-<h2 dir="ltr" style="">Finishing a room</h2>
-
-<p dir="ltr" style="">The encounter reports its result through the interface agreed with Team 2:</p>
-
-<div role="group" aria-label="java code" tabindex="0" style=""><div><div></div></div><div>java</div><div><pre style="color: rgb(234, 236, 240); background: transparent; font-family: var(--font-mono);"><code class="language-java" style="color: rgb(234, 236, 240); background: transparent; font-family: var(--font-mono); white-space: pre;"><span><span><span style="color: rgb(204, 123, 244);">void</span> <span style="color: rgb(112, 184, 255);">onEncounterComplete</span><span style="color: rgb(211, 215, 222);">(</span><span style="color: rgb(204, 123, 244);">Integer</span> nodeId<span style="color: rgb(211, 215, 222);">,</span> <span style="color: rgb(204, 123, 244);">boolean</span> success<span style="color: rgb(211, 215, 222);">);</span></span></span></code></pre></div></div>
-
-<p dir="ltr" style=""><code>RunState.completeEncounter(success)</code> passes the active node and the result to <code>MapGraph</code>.
+<h2>Choosing a room</h2>
+<p><code>MapScreen</code> does not decide whether a move is legal. Clicks go to <code>MapSelectionController</code>,
+which checks with <code>MapGraph</code> and fires one of four events:</p>
+<ul>
+<li><code>nodeSelected</code> when the move is accepted</li>
+<li><code>nodeLocked</code> when the room is not reachable yet</li>
+<li><code>nodeCompleted</code> when the room has already been played</li>
+<li><code>nodeSelectionRejected</code> when <code>MapGraph</code> refuses the move</li>
+</ul>
+<p><code>MapScreen</code> only listens for <code>nodeSelected</code>. The node id is stored in <code>RunState</code> and the
+game switches to the owning screen.</p>
+<h2>Finishing a room</h2>
+<p>The encounter reports its result through the interface agreed with Team 2:</p>
+<pre><code class="language-java">void onEncounterComplete(Integer nodeId, boolean success);
+</code></pre>
+<p><code>RunState.completeEncounter(success)</code> passes the active node and the result to <code>MapGraph</code>.
 On success the node becomes <code>COMPLETED</code> and its connections become <code>AVAILABLE</code>. On failure
-nothing changes on the map, so progression does not advance, and the run ends.</p>
+nothing changes on the map.</p>
+<p>Losing a battle ends the run: <code>EndBattleScreen</code> calls <code>RunState.endRun()</code> and returns to the
+main menu. Winning returns to the map.</p>
+<p>Leaving a battle through the pause menu is different from losing it.
+<code>RunState.abandonEncounter()</code> reverts the map to the player's position before they entered,
+so abandoning does not consume the room.</p>
+<h2>Testing</h2>
+<p><code>RunStateTest</code> and <code>MapGraphTest</code> cover the classes individually.
+<code>MapProgressionEndToEndTest</code> walks a whole run across <code>MapSelectionController</code>, <code>MapGraph</code>
+and <code>RunState</code> together, since the problems in this feature have generally sat between those
+classes rather than inside one:</p>
+<ul>
+<li>starting a run opens only the first choices</li>
+<li>a locked node cannot be selected</li>
+<li>completing a room returns the same map and unlocks what follows</li>
+<li>failing a room leaves progress where it was</li>
+<li>a completed room cannot be entered again</li>
+<li>the branch not taken is closed off</li>
+<li>a run can be played from the start through to the boss</li>
+</ul>
+<p><code>MapNodeTest</code> covers <code>MapNode</code> itself, including that connections point one way so the
+player cannot walk back into a room they skipped.</p>
+<p>None of these need a graphics context. <code>MapScreen</code> and <code>EncounterScreen</code> are not unit
+tested, as libGDX screens require a live context and the logic they rely on sits in the
+classes above. To check them by hand, start a run and confirm the map is the same one after
+returning from a room, that completing a room unlocks its connections, and that a failed
+room unlocks nothing.</p>
+<h2>Known gaps</h2>
+<p>The save/load screen is only reachable from the main menu. There is currently no way to
+save from inside a run, so a run can be loaded but not created as a save.</p></body></html># Map to Encounter Lifecycle
 
-<h2 dir="ltr" style="">Placeholders</h2>
+How the map connects to the rest of the game, so a run behaves as one continuous session
+rather than a series of unrelated screens.
 
-<p dir="ltr" style=""><code>EncounterScreen</code> stands in for combat (Team 3) and event/shop (Team 2) until those can be
-entered from a map node. Replacing it means launching their screen instead, and having it call
-<code>onEncounterComplete</code> when it is done. Nothing else has to change.</p>
+Related: [[Map Graph System](https://claude.ai/wiki/Map-Graph-System)](../wiki/Map-Graph-System),
+[[Map Display System](https://claude.ai/wiki/Map-Display-System)](../wiki/Map-Display-System),
+[[Node Pool and Room Distribution](https://claude.ai/wiki/Node-Pool-and-Room-Distribution-System)](../wiki/Node-Pool-and-Room-Distribution-System)
 
-<p dir="ltr" style="">A placeholder map screen and a temporary map builder were also used during development, so the
-full loop could be built and tested before the real graph generation and map rendering
-existed. Both were removed once the real map UI landed.</p>
+## Overview
 
-<h2 dir="ltr" style="">Testing</h2>
+```
+Start run -> generate map -> pick a room -> the room's screen plays out
+    -> report the result -> back to the same map -> pick the next room
+```
 
-<p dir="ltr" style=""><code>RunStateTest</code> covers starting a run, valid and invalid start nodes, completing an encounter,
-failing an encounter, clearing the active node, ending a run, and that the same map is
-returned after an encounter rather than a newly generated one.</p>
+The map is generated once when a run begins and kept for the whole run. Picking a room
+opens the screen that owns it. When that screen finishes it reports the result back, the
+room is marked completed, and the rooms it connects to become available. A failed
+encounter reports back too, but nothing unlocks.
 
-<p dir="ltr" style=""><code>EncounterScreen</code> is not unit tested. It is a libGDX screen and needs a live graphics context,
-and the logic it relies on sits in <code>RunState</code> and <code>MapGraph</code>, which are both tested. To check
-it by hand, enter a room from the map and confirm:</p>
+## Why run state exists
 
-<ul dir="ltr" style="">
-<li>completing the encounter marks the room completed and unlocks the rooms it connects to</li>
-<li>failing the encounter unlocks nothing and ends the run</li>
-<li>returning from a room shows the same map with the same progress, not a new map</li></ul>
+The engine disposes a screen as soon as the game switches away from it. `GdxGame.setScreen`
+disposes the outgoing screen, and `MainGameScreen.dispose` also clears the `ServiceLocator`.
+Anything a screen owns is destroyed when the player leaves it.
+
+That is a problem for the map. If the map were owned by whichever screen draws it, entering
+a room would destroy it, and coming back would build a new map with no progress on it.
+
+`RunState` solves this by being owned by `GdxGame` rather than by any screen. `GdxGame` lives
+for as long as the game is running, so the map survives every screen change. `MapScreen` reads
+the map out of `RunState` and only generates a new one when no run is in progress.
+
+`RunState` also records which node the player is currently in. New screens are constructed
+without arguments, so an encounter screen cannot be told which node it belongs to. It reads
+the active node from `RunState` instead.
+
+## What RunState holds
+
+Since Sprint 1 this has become the shared place for anything that has to last a whole run,
+not just the map. Other teams store their own per-run values here so they survive the same
+screen changes.
+
+| Held | Used by |
+| --- | --- |
+| The generated `MapGraph` and the active node | Map progression |
+| Player health, max health and max energy | Team 7's player system |
+| The player's persistent state (`PlayerRunState`) | Team 2's encounters |
+| The player's deck (`PlayerDeck`) | Team 5 and Team 6's card systems |
+
+## Where a room sends you
+
+`MapScreen` reads the selected node's `RoomType` and opens the screen that owns it.
+
+| Room type | Screen | Owner |
+| --- | --- | --- |
+| `COMBAT`, `ELITE`, `FINAL` | `BATTLE_SCREEN` | Team 3 |
+| `EVENT`, `SHOP` | `ENCOUNTER` | Team 2 |
+| `START` | none, the run begins here | — |
+
+## Choosing a room
+
+`MapScreen` does not decide whether a move is legal. Clicks go to `MapSelectionController`,
+which checks with `MapGraph` and fires one of four events:
+
+- `nodeSelected` when the move is accepted
+- `nodeLocked` when the room is not reachable yet
+- `nodeCompleted` when the room has already been played
+- `nodeSelectionRejected` when `MapGraph` refuses the move
+
+`MapScreen` only listens for `nodeSelected`. The node id is stored in `RunState` and the
+game switches to the owning screen.
+
+## Finishing a room
+
+The encounter reports its result through the interface agreed with Team 2:
+
+```java
+void onEncounterComplete(Integer nodeId, boolean success);
+```
+
+`RunState.completeEncounter(success)` passes the active node and the result to `MapGraph`.
+On success the node becomes `COMPLETED` and its connections become `AVAILABLE`. On failure
+nothing changes on the map.
+
+Losing a battle ends the run: `EndBattleScreen` calls `RunState.endRun()` and returns to the
+main menu. Winning returns to the map.
+
+Leaving a battle through the pause menu is different from losing it.
+`RunState.abandonEncounter()` reverts the map to the player's position before they entered,
+so abandoning does not consume the room.
+
+## Testing
+
+`RunStateTest` and `MapGraphTest` cover the classes individually.
+`MapProgressionEndToEndTest` walks a whole run across `MapSelectionController`, `MapGraph`
+and `RunState` together, since the problems in this feature have generally sat between those
+classes rather than inside one:
+
+- starting a run opens only the first choices
+- a locked node cannot be selected
+- completing a room returns the same map and unlocks what follows
+- failing a room leaves progress where it was
+- a completed room cannot be entered again
+- the branch not taken is closed off
+- a run can be played from the start through to the boss
+
+`MapNodeTest` covers `MapNode` itself, including that connections point one way so the
+player cannot walk back into a room they skipped.
+
+None of these need a graphics context. `MapScreen` and `EncounterScreen` are not unit
+tested, as libGDX screens require a live context and the logic they rely on sits in the
+classes above. To check them by hand, start a run and confirm the map is the same one after
+returning from a room, that completing a room unlocks its connections, and that a failed
+room unlocks nothing.
+
+## Known gaps
+
+The save/load screen is only reachable from the main menu. There is currently no way to
+save from inside a run, so a run can be loaded but not created as a save.
