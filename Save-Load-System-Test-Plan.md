@@ -42,6 +42,15 @@ tests can't catch (a crash on click, a screen that doesn't visually match, a but
 broken). Each one below was actually run during Save/Load's menu integration; screenshots from
 those sessions are the evidence.
 
+### Current manual evidence video
+
+[Save/Load manual test evidence video](https://drive.google.com/file/d/18RHCUdzFuBrOT-9KvWnFb7_NKjIMsxOs/view?usp=sharing)
+
+This recorded walkthrough shows the current Save/Load behaviour in the running game and provides
+manual evidence for the current UI flow, including opening the Load Game screen, checking that the
+Save/Load panel uses the current menu theme, and exercising the Save/Load interaction through the
+game UI.
+
 ### Scenario 1 — Save and reload preserves state
 
 1. Start a new run, enter a node, save to a slot.
@@ -96,8 +105,8 @@ Screenshot on file of the map after abandoning, showing normal node selection st
 
 ## What's still missing
 
-- Actual screenshots/video need to be attached to this page directly (currently described in
-  text above — the underlying evidence exists from testing sessions, just needs uploading).
+- Additional targeted screenshots can still be added beside individual scenarios, but a current
+  Save/Load manual evidence video is now linked above.
 - No manual scenario yet for a corrupted or missing save file (`LoadResult.failure(...)` path) —
   only the automated `RestoreError` unit tests cover this so far.
 - No manual scenario yet for save/load interacting with Bestiary progress specifically, now that
