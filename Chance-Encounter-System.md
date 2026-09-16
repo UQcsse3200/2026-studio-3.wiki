@@ -1,5 +1,3 @@
-# Chance Encounter System
-
 ## Overview
 
 The Chance Encounter System handles non-combat EVENT rooms. Each encounter presents several choices and resolves the selected choice into a health, currency, card, combined, or no-effect outcome.
