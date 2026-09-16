@@ -101,13 +101,47 @@ across every refresh instead of rebuilt.
 first move, before any prior position exists) that was caught and fixed in review before merge.
 Screenshot on file of the map after abandoning, showing normal node selection still working.
 
+### Scenario 6 — Missing or corrupted save file fails safely
+
+1. Open the Save/Load screen from the main menu.
+2. Attempt to load a save slot that has no save file, or replace a slot file with invalid JSON
+   before loading.
+3. Confirm the game does not crash.
+4. Confirm the Save/Load panel reports a readable load failure message.
+5. Confirm the current run state is not partially overwritten.
+
+**Expected result:** the load operation fails safely. The player remains in the current state, the
+Save/Load UI stays usable, and the failure is reported through the Save/Load error handling path
+rather than crashing the game.
+
+**Evidence:** covered by automated Save/Load failure-path tests, including malformed JSON,
+missing-slot, and readable-error-message coverage. A local focused Save/Load and Bestiary test run,
+plus a full Gradle build, passed on 16/09.
+
+### Scenario 7 — Bestiary progress survives Save/Load
+
+1. Start a run and encounter or defeat an enemy that updates Bestiary progress.
+2. Open the Bestiary from the Library and confirm the enemy entry has advanced from locked to
+   encountered or defeated.
+3. Save the game.
+4. Return to the main menu or restart the run flow, then load the saved slot.
+5. Open the Bestiary again.
+6. Confirm the same enemy entry still shows the saved progress state.
+
+**Expected result:** Bestiary progress is persisted through the shared Save/Load file. Encountered
+and defeated states remain available after loading, while unrelated locked entries remain locked.
+
+**Evidence:** covered by automated snapshot, repository round-trip, restore, and end-to-end
+Save/Load tests for Bestiary progress. A local focused Save/Load and Bestiary test run, plus a full
+Gradle build, passed on 16/09.
+
 ---
 
 ## What's still missing
 
 - Additional targeted screenshots can still be added beside individual scenarios, but a current
   Save/Load manual evidence video is now linked above.
-- No manual scenario yet for a corrupted or missing save file (`LoadResult.failure(...)` path) —
-  only the automated `RestoreError` unit tests cover this so far.
-- No manual scenario yet for save/load interacting with Bestiary progress specifically, now that
-  Bestiary shares the same save file format.
+- Direct screenshot or video evidence can still be added for the corrupted/missing save-file
+  scenario after reproducing it in the running game.
+- Direct screenshot or video evidence can still be added for the Bestiary + Save/Load interaction
+  scenario after reproducing it in the running game.
