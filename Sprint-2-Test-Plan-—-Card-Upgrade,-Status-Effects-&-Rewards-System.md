@@ -99,5 +99,61 @@ The game was launched locally after merging the Team 3 battle-flow changes. The 
 - `source/core/src/test/com/csse3200/game/components/ArmorAndStatusEffectTest.java`
 - `source/core/src/test/com/csse3200/game/components/combat/BattleControllerTest.java`
 
+## Card Upgrade Selection & Display
+
+### CardUpgradeSelection / CardUpgradeDisplay / CardUpgradeCommitter
+
+**What was tested:**
+
+- Option building derives one UpgradeOption per deck card that actually defines an
+  `upgrade` in its CardConfig, each carrying its original deck index plus a resolved
+  `current` and `preview` ResolvedCard, so the UI can show a before/after comparison
+- Cards with no upgrade defined produce no options at all (empty list, not an error)
+- Unknown card IDs in the deck are skipped without failing, and the surviving options
+  keep their true deck indices rather than being renumbered
+- Toggling a card selects it; toggling the same card again deselects it and restores
+  the remaining-selection count
+- The selection cap (maxSelections) is enforced: once the cap is reached, new
+  selections are ignored and leave state unchanged
+- Already-selected cards stay toggleable at the cap, so a player can revise a choice
+  without having to clear the whole selection first
+- `canConfirm()` is false with an empty selection and true once at least one card is
+  chosen
+- `getSelectedDeckIndices()` returns indices in descending order, so a committer can
+  apply upgrades by index without earlier removals shifting later ones
+- The returned selection list is immutable — mutating it throws
+  UnsupportedOperationException
+- Constructor rejects a null deck, a null CardService, and a maxSelections below 1
+
+**Test coverage:** 11 dedicated unit tests in `CardUpgradeSelectionTest.java`, all
+passing (11 tests, 0 failures, 0 errors), verified via
+`./gradlew core:test --tests "com.csse3200.game.components.cards.CardUpgradeSelectionTest"`.
+
+**Sufficiency:** Covers every boundary condition in the selection state machine —
+option derivation from card configs, unknown and non-upgradable cards, toggle
+idempotence, cap enforcement in both directions, confirm gating, index ordering, and
+constructor validation. These are the rules the UI depends on, so testing them at the
+component level means CardUpgradeDisplay only has to be verified for rendering and
+click wiring.
+
+**Status:** Merged to main via PR #256.
+
+**Notes on manual testing:** `CardUpgradeDisplay` is a Scene2D UI component (card
+tiles, a library overlay, a confirm button) with no meaningful unit-test surface for
+its rendering and click behaviour, so it was verified through live builds: opening the
+Upgrade overlay from `EndBattleScreen`, confirming the correct number of tiles appear,
+that selecting past the cap is visually rejected, that selected tiles are highlighted,
+and that Confirm only enables once a card is selected.
+
+**Known limitation:** `CardUpgradeCommitter` currently has exactly one implementation,
+`LoggingCardUpgradeCommitter`, which logs the selected deck indices rather than
+mutating the deck. The selection, preview and confirmation flow is complete and
+tested, but the chosen upgrades are not yet persisted into the player's deck — that
+requires a real committer wired to the deck/card service. This is stated as an
+outstanding integration point rather than claimed as working.
+
+**Test file:**
+- `source/core/src/test/com/csse3200/game/components/cards/CardUpgradeSelectionTest.java
+
 **Commit:**  
 https://github.com/UQcsse3200/2026-studio-3/commit/efcef20
