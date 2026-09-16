@@ -1,31 +1,35 @@
 # Chance and Shop Encounter UI
 
 **Team 2 - Non-Battle Encounters**<br>
-Related task: [#25 - Encounter UI and Player Interaction](https://github.com/UQcsse3200/2026-studio-3/issues/25)
+Related tasks: [#25 - Encounter UI and Player Interaction](https://github.com/UQcsse3200/2026-studio-3/issues/25) · [#170 - Sprint 2 Chance and Shop UI/UX Improvements](https://github.com/UQcsse3200/2026-studio-3/issues/170)
 
 ## Overview
 
 The Chance and Shop Encounter UI presents Team 2's non-battle encounters as full-screen Scene2D overlays. The UI is responsible for displaying encounter information and collecting player input; encounter rules, player updates, purchases, and map progression remain in the underlying systems.
 
-The Sprint 1 implementation provides two playable flows:
+The interface provides two playable flows:
 
-- **Chance Encounter:** display an event, allow one choice, show the returned outcome, and continue.
-- **Shop Encounter:** display the player's gold and available card offers, handle purchase feedback, and leave the shop.
+- **Chance Encounter:** display an event, allow one choice, show the returned outcome, and return to the map.
+- **Shop Encounter:** display the player's gold and available card offers, handle purchase feedback, and return to the map.
 
 The visual style uses a dark panel, warm gold highlights, large readable controls, and clear selected/available/unaffordable/sold states. The layout was enlarged after playtesting so that encounter information remains the main visual focus.
+
+In Sprint 2, the temporary forest demo was removed. `EVENT` and `SHOP` map nodes now open their respective full-screen encounter displays independently, and completion updates the active `RunState` encounter before restoring the same generated map. The Shop also uses six Team 6 card artworks through the shared card service; battle card presentation is unchanged.
 
 ## Player Flow
 
 ```mermaid
 flowchart LR
-    M[Map / Game Flow] --> C[ChanceEncounterDisplay]
+    M[Map / RunState] -->|EVENT node| C[ChanceEncounterDisplay]
+    M -->|SHOP node| S[ShopDisplay]
     C --> CH[Player chooses a response]
     CH --> R[ChanceEncounterSession resolves outcome]
     R --> O[UI displays outcome]
-    O --> S[ShopDisplay]
+    O --> CE[Complete active encounter]
     S --> P[Purchase or leave]
-    P --> F[Encounter completion callback]
-    F --> M
+    P --> SE[Complete active encounter]
+    CE --> M
+    SE --> M
 ```
 
 The UI does not directly change health, gold, deck contents, stock, or map nodes. It sends the player's action to the encounter layer and renders the returned result.
@@ -67,13 +71,15 @@ After a choice is selected, the remaining choice buttons are disabled. The displ
 
 - the player's current gold;
 - card name, description, price, and remaining stock;
-- a card-art area ready for Team 6 assets;
+- Team 6 card artwork resolved through the shared `CardService`, with a fallback when art is unavailable;
 - a purchase button for each offer;
 - available, unaffordable, sold, and unavailable states;
 - purchase success/failure feedback;
 - a **Leave Shop** button.
 
 The UI asks `ShopEncounter` to process a purchase. Transaction validation is handled by `ShopService` and the integration gateways. The display refreshes gold, stock, status text, and button state from the returned result.
+
+Sprint 2 added six Shop-specific card textures (`bandage`, `defend`, `expose`, `inner_focus`, `poison_dagger`, and `strike`). `ShopDisplay` resolves the configured card texture through `CardService`, maps it to `images/shop/cards/`, scales it to fit the larger card area, and keeps an explicit unavailable placeholder for missing data or assets.
 
 ### Shop item states
 
@@ -98,12 +104,15 @@ The UI asks `ShopEncounter` to process a purchase. Transaction validation is han
 
 Both displays extend `UIComponent` and use libGDX Scene2D `Table`, `Label`, and `TextButton` actors. The root table fills the stage, centres the encounter panel, blocks input to the world behind it, and uses a short fade animation when opening or closing.
 
+`EncounterGameArea` now creates only the logical player state and the full-screen encounter UI. It selects Chance or Shop from the active map node, forwards completion through `EncounterFlowController`, records the result in `RunState`, and switches back to the Map screen. This keeps navigation outside the display classes and prevents the old Chance-to-Shop demo chain from reappearing.
+
 The implementation separates visual responsibilities from game rules:
 
 | Component | Responsibility |
 | --- | --- |
 | `ChanceEncounterDisplay` | Chance layout, choice input, and outcome presentation |
 | `ShopDisplay` | Shop layout, offer states, purchase input, and feedback |
+| `EncounterGameArea` | Route the active `EVENT` or `SHOP` map node and return to the same map |
 | `ChanceEncounterSession` | Apply a Chance result safely and complete once |
 | `ShopEncounter` / `ShopService` | Validate purchases and maintain stock |
 | `EncounterFlowController` | Prevent overlapping encounters and forward completion |
@@ -112,15 +121,15 @@ The implementation separates visual responsibilities from game rules:
 
 Team 2 uses small gateway interfaces so the UI and encounter rules do not directly depend on another team's concrete classes.
 
-| Team | Boundary used by Team 2 | Sprint 1 status |
+| Team | Boundary used by Team 2 | Sprint 2 status |
 | --- | --- | --- |
-| Team 4 - Map | `EncounterCallback` / `MapCompletionAdapter` | Final node-ID type and replacement Map API are being confirmed after the MapGraph revert in `main` |
-| Team 5 - Deck | `DeckGateway` / `FunctionalDeckAdapter` | Adapter prepared for `PlayerDeck`; final merged wiring remains |
-| Team 6 - Cards | `CardCatalogGateway` / `FunctionalCardCatalogAdapter` | Prepared for `CardService#getCard(String)`; real card art and final service wiring remain |
-| Team 7 - Player/Economy | `PlayerStateGateway` / `ComponentPlayerStateAdapter` | Health and gold integration covered by tests; final `InventoryComponent` merge must preserve both APIs |
-| Team 3 - Game Flow/UI | Encounter overlay ownership and leave behaviour | Final screen/overlay ownership and Shop leave semantics remain to be confirmed |
+| Team 4 - Map | `RunState`, `MapScreen`, and the encounter completion callback | `EVENT` and `SHOP` nodes are routed independently; completion updates the active node and restores the same map |
+| Team 5 - Deck | `DeckGateway` / `InventoryDeckAdapter` | Shop rewards continue through the deck boundary without moving deck logic into the UI |
+| Team 6 - Cards | Shared `CardService` / `CardLibrary` | Shop artwork is resolved from card definitions and rendered with six supplied Shop card assets |
+| Team 7 - Player/Economy | `PlayerStateGateway` / `ComponentPlayerStateAdapter` | The UI reads player gold and renders returned health/currency results while the underlying services perform changes |
+| Team 3 - Game Flow/UI | Screen ownership and navigation | The encounter screen owns the full-screen overlay and returns control to the Map after completion or leaving |
 
-## Running the Sprint 1 Demo
+## Running the Sprint 2 UI Flow
 
 From the repository's `source` directory:
 
@@ -129,13 +138,13 @@ From the repository's `source` directory:
 ```
 
 1. Start the game from the main menu.
-2. The Forest demo opens the Chance Encounter.
-3. Select a response and confirm that the outcome is displayed.
-4. Press **Continue** to open the Shop.
-5. Purchase an available card or inspect an unaffordable/sold state.
-6. Press **Leave Shop** to complete the demo flow.
+2. Start or continue a run and enter an `EVENT` or `SHOP` node from the generated map.
+3. For an `EVENT`, select a response, confirm that the returned outcome is displayed, and press **Continue**.
+4. For a `SHOP`, inspect the card artwork, prices, stock and affordability states; purchase an available card or trigger failure feedback.
+5. Press **Leave Shop** when finished.
+6. Confirm that the encounter completes once and the same map is restored with its progress preserved.
 
-The Forest area is currently a demonstration entry point rather than the final Map navigation implementation.
+The main-menu debug shortcut remains available. If no map node is active, it opens a standalone Shop preview rather than constructing the removed forest demo.
 
 ## Testing and Validation
 
@@ -147,7 +156,9 @@ Automated coverage includes:
 - successful purchases and failed transaction rollback;
 - one active encounter at a time;
 - stale and duplicate completion callbacks;
-- the Chance-to-Shop round trip.
+- independent `EVENT`-to-Chance and `SHOP`-to-Shop routing;
+- Shop artwork path resolution through the shared card service;
+- encounter completion and return to the existing map.
 
 Verification commands:
 
@@ -155,22 +166,23 @@ Verification commands:
 ./gradlew spotlessCheck test
 ```
 
-The UI update in [PR #109](https://github.com/UQcsse3200/2026-studio-3/pull/109) passed all local tests and all four GitHub checks before being merged into `Feature-2`.
+The Sprint 1 sizing update in [PR #109](https://github.com/UQcsse3200/2026-studio-3/pull/109) passed all local tests and all four GitHub checks before being merged into `Feature-2`. The Sprint 2 integration in [PR #205](https://github.com/UQcsse3200/2026-studio-3/pull/205) passed 784 tests and manual checks of Chance, Shop, map return and the unchanged battle card UI before being merged into `Feature-2-Sprint2`.
 
 ## Current Limitations and Reflection
 
-- Card artwork is still a placeholder until Team 6's final visual assets are available.
-- The Sprint 1 demo uses `ForestGameArea` to launch the encounter flow; final Map entry/return depends on the Team 4 contract.
+- Shop artwork now uses six Team 6 assets. The unavailable placeholder is retained only for missing card definitions or unloaded textures.
+- The forest demo and hard-coded Chance-to-Shop chain were removed; `EVENT` and `SHOP` map nodes now enter and return independently.
 - Temporary adapters are used because cross-team APIs changed during Sprint 1. This kept Chance and Shop rules testable while limiting later integration changes to adapter classes.
 - The UI was initially implemented at a smaller size, then enlarged after visual review to improve readability and make non-battle encounters the focus of the screen.
-- Final manual Map, PlayerDeck, and CardService acceptance tests must be repeated after the feature reaches `main`.
+- Shop artwork is intentionally isolated from the battle card UI, which was manually re-checked after the integration.
+- The no-active-node debug path remains a standalone Shop preview and does not represent normal map progression.
 
 ## Extending the UI
 
 - Add a new Chance event through `ChanceEncounterFactory`; the display reads its choices dynamically.
 - Add or update shop offers in `core/assets/configs/shopItems.json`.
-- Replace the Shop artwork placeholder with card data/assets supplied by Team 6.
-- Connect final PlayerDeck, CardService, and Map implementations by replacing the corresponding adapters rather than rewriting the display classes.
+- Add new Shop artwork under `core/assets/images/shop/cards/` and expose its texture path through the shared card definition.
+- Keep new PlayerDeck, CardService, Player and Map integrations behind the existing boundaries rather than rewriting the display classes.
 
 ## Related Documentation
 
@@ -183,3 +195,5 @@ The UI update in [PR #109](https://github.com/UQcsse3200/2026-studio-3/pull/109)
 - [PR #50 - Initial Chance and Shop UI](https://github.com/UQcsse3200/2026-studio-3/pull/50)
 - [PR #69 - Encounter integration](https://github.com/UQcsse3200/2026-studio-3/pull/69)
 - [PR #109 - UI sizing update](https://github.com/UQcsse3200/2026-studio-3/pull/109)
+- [Issue #170 - Sprint 2 Chance and Shop UI/UX Improvements](https://github.com/UQcsse3200/2026-studio-3/issues/170)
+- [PR #205 - Sprint 2 polished Shop and encounter UI integration](https://github.com/UQcsse3200/2026-studio-3/pull/205)
