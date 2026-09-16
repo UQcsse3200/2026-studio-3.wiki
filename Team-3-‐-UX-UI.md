@@ -62,7 +62,5 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 # player image reference 
 * player image from: @mariadeniseanda
 
-# enemy image reference 
-* enemy image: https://uxwing.com/monster-cartoon-icon/
-# player stats display
-<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/b37b8fb8-f494-41de-9141-91f1e65ce48c" />
+# enemy stats icon references 
+* armour icon: https://dinopixel.com/iron-armor-pixel-art-25532
