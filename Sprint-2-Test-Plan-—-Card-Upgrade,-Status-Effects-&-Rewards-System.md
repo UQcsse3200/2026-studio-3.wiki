@@ -78,6 +78,8 @@ Status: Merged to Feature7-Rewards-System (commit efb542f), PR opened against Ca
 
 ## Status Effects
 
+CombatStatsComponent / BattleController / SUNDER / PIERCE / CLEANSE / POISON Lifecycle
+
 **What was tested:**  
 The runtime behaviour of SUNDER, PIERCE, CLEANSE and POISON was tested. This included armour reduction, piercing damage that bypasses block and armour, removal of negative status effects, poison damage and expiry, enemy-turn skipping when poison kills an enemy, and victory when poison kills the final enemy.
 
