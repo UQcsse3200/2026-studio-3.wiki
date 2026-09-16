@@ -76,7 +76,7 @@ Status: Merged to Feature7-Rewards-System (commit efb542f), PR opened against Ca
 
 **Notes on manual testing**: RewardDisplay is a UI component with no meaningful unit-test surface for its rendering/click behaviour (Scene2D actors), so verification was done through live builds: console logging (create() call count, options.size(), claimOption() payload) plus repeated in-game playthroughs confirming correct button count, correct claim-and-return behaviour, and correct HUD refresh on the following battle. One item (MERCHANTS_FAVOR's actual discount at purchase time) could not be manually verified in-game because the shop UI is not yet wired into the map — this is documented as a known limitation rather than claimed as tested.
 
-### Status Effects
+## Status Effects
 
 **What was tested:**  
 The runtime behaviour of SUNDER, PIERCE, CLEANSE and POISON was tested. This included armour reduction, piercing damage that bypasses block and armour, removal of negative status effects, poison damage and expiry, enemy-turn skipping when poison kills an enemy, and victory when poison kills the final enemy.
