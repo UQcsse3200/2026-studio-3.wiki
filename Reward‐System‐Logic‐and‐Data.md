@@ -102,6 +102,27 @@ Confirmed via code inspection:
 > `BattleScreen.java:107` → `new ForestGameArea(terrainFactory)`  
 > `ForestGameArea.java:130` → `PlayerFactory.createPlayer()`
 
+## Proposed Fix (Deferred to Next Sprint)
+
+Discussed with Jeyllyrez (Team 7) — the same pattern he used to solve 
+PlayerDeck persistence (moving ownership into RunState) can be adapted 
+for InventoryComponent, with an important difference: rather than 
+having InventoryComponent read/write through RunState directly (which 
+would break its unit-testability), RunState would own the durable 
+values, PlayerFactory would seed a newly-created InventoryComponent 
+from RunState instead of static config defaults, and InventoryComponent 
+would write changes back via its existing updateGold event.
+
+Scope if implemented: not just gold — goldBonusMultiplier and 
+shopDiscount have the identical problem. This also affects Celeste's 
+RunState.pendingReward flow (which currently handles one-time reward 
+transfer separately) and the save/load system (GameStateSnapshotProvider 
+reads inventory.getGold() directly).
+
+Discussed with Celeste — deferred to next sprint given the scope 
+(touches multiple systems' assumptions) exceeds what's left in this 
+sprint. This is a deliberate decision, not an oversight.
+
 ### Impact & Proposed Fix
 
 `PlayerFactory.createPlayer()` runs fresh every battle, rebuilding `InventoryComponent` (`gold`, `goldBonusMultiplier`, `shopDiscount`) and `EnergyComponent` (`maxEnergy`) from `PlayerConfig` defaults each time.
@@ -136,42 +157,3 @@ This has been raised to the team as an architecture issue beyond this task's sco
 * Game Screens
 * Event System## Persistence — Root Cause
 
-Confirmed via code inspection:
-
-> `GdxGame.java:97` → `new BattleScreen(this)`  
-> `BattleScreen.java:107` → `new ForestGameArea(terrainFactory)`  
-> `ForestGameArea.java:130` → `PlayerFactory.createPlayer()`
-
-### Impact & Proposed Fix
-
-`PlayerFactory.createPlayer()` runs fresh every battle, rebuilding `InventoryComponent` (`gold`, `goldBonusMultiplier`, `shopDiscount`) and `EnergyComponent` (`maxEnergy`) from `PlayerConfig` defaults each time.
-
-This affects the core reward economy, not just item bonuses — reproduced and documented in `RewardIntegrationTest.demonstratesTheKnownPersistenceIssue()`.
-
-This has been raised to the team as an architecture issue beyond this task's scope. The fix likely requires either:
-* Reusing the `Player` entity across battles.
-* Implementing a save/restore step (possibly via Team 5's save/load system) when a new battle starts.
-
----
-
-## Open Questions
-
-* **Where should the gold bonus multiplier persist, once cross-battle persistence is solved?**  
-  Currently lives on `InventoryComponent`, same as gold itself. If the fix ends up being *"reapply a list of granted bonuses to each new player entity"* (per the Settlement UI page's Open Questions), `goldBonusMultiplier` would need to be part of that reapplied state alongside `maxEnergy` and `shopDiscount`.
-
----
-
-## Contact & Location
-
-* **Branch**: `Feature-7`
-* **Contact**: `Keira0206` (Team 7)
-
----
-
-## Related Pages
-
-* Reward System (Settlement UI & Process Link)
-* Economy System
-* Energy System
-* Game Screens
-* Event System
