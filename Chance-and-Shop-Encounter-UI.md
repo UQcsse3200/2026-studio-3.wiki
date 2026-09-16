@@ -1,4 +1,6 @@
 
+
+
 # Chance and Shop Encounter UI
 
 **Team 2 - Non-Battle Encounters**<br>
@@ -97,7 +99,7 @@ Sprint 2 added six Shop-specific card textures (`bandage`, `defend`, `expose`, `
 
 *Figure 3. The initial Shop view displays the player's gold and three card offers with names, descriptions, prices, stock, availability, and purchase controls.*
 
-![Shop Encounter after purchases and state updates](images/team2-shop-purchase-states.png)
+<img width="1079" height="788" alt="Sprint 2 Shop Encounter after purchases and state updates" src="https://github.com/user-attachments/assets/2e903362-43d1-465c-be45-0c1edf7a7ac5" />
 
 *Figure 4. The Shop refreshes after purchase attempts, showing updated gold, sold offers, an unaffordable offer, disabled controls, and transaction feedback.*
 
