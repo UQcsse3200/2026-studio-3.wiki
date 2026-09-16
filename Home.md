@@ -4,6 +4,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 **A recommended starting place is [Getting Started](Getting-Started).**
 
 ## Cards
+* [Card System](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-System)
 * [Card Data Model](Card-Data-Model)
 * [Card System Diagrams](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-System-Diagrams)
 * [Card Library API](Card-Library-API)
