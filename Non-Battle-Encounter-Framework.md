@@ -1,61 +1,846 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><h2><span>Overview</span></h2><p><span>The Non-Battle Encounter Framework provides the shared lifecycle and integration boundary between Team 2's non-battle encounters and the Map / Game Flow systems.</span></p><p><span>The framework supports Team 2's two production non-battle encounter types:</span></p><ul><li><p><strong><span>Chance Encounters (</span></strong><code><strong><span>EVENT</span></strong></code><strong><span>)</span></strong></p></li><li><p><strong><span>Shop Encounters (</span></strong><code><strong><span>SHOP</span></strong></code><strong><span>)</span></strong></p></li></ul><p><span>Sprint 1 established the common encounter callback and basic map integration contract. Sprint 2 extended this framework into the production game flow so real map nodes can launch Chance or Shop encounters, preserve the current run state, and return to the same map after completion.</span></p><p><span>The main goal remains to keep encounter-specific behaviour separate from map progression.</span></p><p><span>An encounter determines its own outcome, while </span><code><span>RunState</span></code><span> and </span><code><span>MapGraph</span></code><span> remain responsible for tracking the active node and applying map progression.</span></p><div><hr></div><h2><span>Encounter Lifecycle</span></h2><p><span>The current production encounter lifecycle is:</span></p><pre><code><span>flowchart TD
-    A<span>[Player selects an available MapNode]</span> --&gt; B<span>[RunState records active node]</span>
-    B --&gt; C{RoomType}
-    C --&gt;|EVENT| D<span>[Open Chance Encounter]</span>
-    C --&gt;|SHOP| E<span>[Open Shop Encounter]</span>
+## Overview
 
-    D --&gt; F<span>[EncounterFlowController]</span>
-    E --&gt; F
+The Non-Battle Encounter Framework provides the shared lifecycle and integration boundary between Team 2's non-battle encounters and the Map / Game Flow systems.
 
-    F --&gt; G<span>[Player resolves or leaves encounter]</span>
-    G --&gt; H<span>[Encounter reports nodeId and success]</span>
-    H --&gt; I<span>[EncounterScreen validates active node]</span>
-    I --&gt; J<span>[RunState.completeEncounter]</span>
-    J --&gt; K<span>[MapGraph updates node progression]</span>
-    K --&gt; L<span>[Return to the same Map]</span></span></code></pre><p><span>The Sprint 1 temporary flow:</span></p><pre><code><span>Map → Chance → Shop → Map</span></code></pre><p><span>is no longer used as the production encounter sequence.</span></p><p><span>Chance and Shop encounters are now launched independently from their corresponding map nodes:</span></p><pre><code><span>Map → EVENT → Chance → Map
+The framework supports Team 2's two production non-battle encounter types:
 
-Map → SHOP → Shop → Map</span></code></pre><p><span>At the integration boundary, the Map system supplies the selected node through the shared </span><code><span>RunState</span></code><span>.</span></p><p><span>The Encounter system then uses the node ID and room type to launch the correct encounter.</span></p><div><hr></div><h2><span>Map and Encounter Integration</span></h2><p><span>Each map node is represented by a </span><code><span>MapNode</span></code><span>.</span></p><p><span>A node currently contains:</span></p><ul><li><p><span>an </span><code><span>Integer</span></code><span> node ID;</span></p></li><li><p><span>a </span><code><span>RoomType</span></code><span>;</span></p></li><li><p><span>a </span><code><span>NodeState</span></code><span>;</span></p></li><li><p><span>its map height;</span></p></li><li><p><span>a set of connected map nodes.</span></p></li></ul><p><span>The framework currently uses the following room types:</span></p><pre><code><span>public enum RoomType {
+- **Chance Encounters (`EVENT`)**
+- **Shop Encounters (`SHOP`)**
+
+Sprint 1 established the common encounter callback and basic map integration contract. Sprint 2 extended this framework into the production game flow so real map nodes can launch Chance or Shop encounters, preserve the current run state, and return to the same map after completion.
+
+The main goal is to keep encounter-specific behaviour separate from map progression.
+
+An encounter determines its own outcome, while `RunState` and `MapGraph` remain responsible for tracking the active node and applying map progression.
+
+---
+
+## Encounter Lifecycle
+
+The current production encounter lifecycle is:
+
+```mermaid
+flowchart TD
+    A[Player selects an available MapNode] --> B[RunState records active node]
+    B --> C{RoomType}
+    C -->|EVENT| D[Open Chance Encounter]
+    C -->|SHOP| E[Open Shop Encounter]
+
+    D --> F[EncounterFlowController]
+    E --> F
+
+    F --> G[Player resolves or leaves encounter]
+    G --> H[Encounter reports nodeId and success]
+    H --> I[EncounterScreen validates active node]
+    I --> J[RunState.completeEncounter]
+    J --> K[MapGraph updates node progression]
+    K --> L[Return to the same Map]
+```
+
+The Sprint 1 temporary demonstration flow:
+
+```text
+Map → Chance → Shop → Map
+```
+
+is no longer used as the production encounter sequence.
+
+Chance and Shop encounters are now launched independently:
+
+```text
+Map → EVENT → Chance → Map
+
+Map → SHOP → Shop → Map
+```
+
+At the integration boundary, the Map system supplies the selected node through the shared `RunState`.
+
+The Encounter system then uses the node ID and room type to launch the correct encounter.
+
+---
+
+## Map and Encounter Integration
+
+Each map node is represented by a `MapNode`.
+
+A node currently contains:
+
+- an `Integer` node ID;
+- a `RoomType`;
+- a `NodeState`;
+- its map height;
+- a set of connected map nodes.
+
+The current room types are:
+
+```java
+public enum RoomType {
     COMBAT,
     SHOP,
     EVENT,
     ELITE,
     START,
     FINAL
-}</span></code></pre><p><span>For Team 2's non-battle encounters:</span></p>
-Room Type | Encounter
--- | --
-EVENT | Chance Encounter
-SHOP | Shop Encounter
+}
+```
 
-<p><span>For example, the framework does </span><strong><span>not</span></strong><span> decide which Chance encounter is selected or what cards a Shop sells.</span></p><p><span>Those systems determine their own internal behaviour.</span></p><p><span>The framework is responsible for connecting them to the run lifecycle and ensuring completion returns to the correct map node.</span></p><div><hr></div><h2><span>Sprint 1 to Sprint 2 Changes</span></h2><p><span>Sprint 1 established the initial framework:</span></p><ul><li><p><span>common map / encounter lifecycle;</span></p></li><li><p><code><span>EncounterCallback</span></code><span>;</span></p></li><li><p><span>basic </span><code><span>MapGraph</span></code><span>, </span><code><span>MapNode</span></code><span>, </span><code><span>RoomType</span></code><span> and </span><code><span>NodeState</span></code><span> structures;</span></p></li><li><p><span>completion reporting;</span></p></li><li><p><span>exactly-once integration protection;</span></p></li><li><p><span>temporary integration and demonstration flow.</span></p></li></ul><p><span>Sprint 2 extended this into the production implementation:</span></p><pre><code><span>flowchart LR
-    A<span>[Sprint 1 Framework]</span> --&gt; B<span>[Real EVENT Map Integration]</span>
-    A --&gt; C<span>[Real SHOP Map Integration]</span>
-    B --&gt; D<span>[EncounterScreen]</span>
-    C --&gt; D
-    D --&gt; E<span>[Shared RunState]</span>
-    E --&gt; F<span>[Shared Player State]</span>
-    E --&gt; G<span>[Shared PlayerDeck]</span>
-    F --&gt; H<span>[Production Encounter Flow]</span>
-    G --&gt; H</span></code></pre><p><span>The main Sprint 2 changes include:</span></p><ul><li><p><span>replacing </span><code><span>String</span></code><span> map node IDs with the production </span><code><span>Integer</span></code><span> node ID contract;</span></p></li><li><p><span>launching Chance from real </span><code><span>EVENT</span></code><span> map nodes;</span></p></li><li><p><span>launching Shop from real </span><code><span>SHOP</span></code><span> map nodes;</span></p></li><li><p><span>removing the hard-coded production </span><code><span>Chance → Shop</span></code><span> sequence;</span></p></li><li><p><span>introducing the production </span><code><span>EncounterScreen</span></code><span>;</span></p></li><li><p><span>preserving the same generated map across screen transitions;</span></p></li><li><p><span>integrating run-scoped player state;</span></p></li><li><p><span>integrating the shared persistent </span><code><span>PlayerDeck</span></code><span>;</span></p></li><li><p><span>retaining exactly-once completion behaviour;</span></p></li><li><p><span>returning directly to Map after Chance completion or Shop exit.</span></p></li></ul><div><hr></div><h2><span>Extending the Framework</span></h2><p><span>New non-battle encounter implementations should continue to use the shared lifecycle instead of directly modifying map progression.</span></p><p><span>A new encounter should:</span></p><ol start="1"><li><p><span>receive or retain the relevant map node ID;</span></p></li><li><p><span>implement its encounter-specific behaviour;</span></p></li><li><p><span>determine when it has completed;</span></p></li><li><p><span>report completion through the shared lifecycle;</span></p></li><li><p><span>allow </span><code><span>RunState</span></code><span> and </span><code><span>MapGraph</span></code><span> to handle progression.</span></p></li></ol><p><span>Conceptually:</span></p><pre><code><span>flowchart TD
-    A<span>[New Encounter Type]</span> --&gt; B<span>[Encounter-specific behaviour]</span>
-    B --&gt; C<span>[Outcome determined]</span>
-    C --&gt; D<span>[onEncounterComplete nodeId success]</span>
-    D --&gt; E<span>[Shared Encounter Lifecycle]</span>
-    E --&gt; F<span>[RunState]</span>
-    F --&gt; G<span>[MapGraph]</span>
-    G --&gt; H<span>[Map progression]</span></span></code></pre><p><span>This keeps encounter implementations independent from the internal details of map progression.</span></p><div><hr></div><h2><span>Design Rationale</span></h2><p><span>The framework uses callback-based integration to reduce coupling between encounter systems and the map.</span></p><p><span>Without the shared lifecycle:</span></p><pre><code><span>Chance Encounter ──┐
+For Team 2's non-battle encounters:
+
+| Room Type | Encounter |
+| --- | --- |
+| `EVENT` | Chance Encounter |
+| `SHOP` | Shop Encounter |
+
+Other room types are handled by other game systems.
+
+The production map-to-encounter information is therefore:
+
+```text
+RunState
+   │
+   ├── activeNodeId
+   │
+   └── MapGraph
+          │
+          ↓
+       MapNode
+       ├── Integer nodeId
+       └── RoomType
+          │
+          ↓
+    EncounterScreen
+```
+
+The encounter does not directly control map progression.
+
+Instead, completion is forwarded through the shared lifecycle so `RunState` and `MapGraph` remain responsible for updating map progress.
+
+---
+
+## Production Integration Flow
+
+`EncounterScreen` is the production screen used to host Team 2 non-battle encounters.
+
+It retrieves the active map node from `RunState` and verifies that its room type is either `EVENT` or `SHOP`.
+
+The production integration flow is:
+
+```mermaid
+sequenceDiagram
+    participant M as Map
+    participant R as RunState
+    participant S as EncounterScreen
+    participant A as EncounterGameArea
+    participant F as EncounterFlowController
+    participant E as Chance / Shop Encounter
+
+    M->>R: enterEncounter(nodeId)
+    M->>S: Open EncounterScreen
+    S->>R: getActiveNodeId()
+    S->>R: get active MapNode
+    S->>A: create nodeId, roomType, callback
+    A->>F: initialise encounter flow
+
+    alt RoomType is EVENT
+        F->>E: startChance(nodeId, encounter)
+    else RoomType is SHOP
+        F->>E: startShop(nodeId, shopService)
+    end
+
+    E->>F: onEncounterComplete(nodeId, success)
+    F->>S: completion callback
+    S->>R: completeEncounter(success)
+    R->>M: update same MapGraph
+```
+
+This design preserves the same generated map while moving between Map and Encounter screens.
+
+---
+
+## Encounter Completion
+
+Encounter completion is represented by two values:
+
+```text
+nodeId
+success
+```
+
+- `nodeId` identifies the map node whose encounter has finished.
+- `success` indicates whether the encounter completed successfully.
+
+The current completion interface is:
+
+```java
+public interface EncounterCallback {
+    void onEncounterComplete(Integer nodeId, boolean success);
+}
+```
+
+Map node IDs are now represented using `Integer`.
+
+The completion path is:
+
+```mermaid
+sequenceDiagram
+    participant E as Encounter
+    participant F as EncounterFlowController
+    participant S as EncounterScreen
+    participant R as RunState
+    participant M as MapGraph
+    participant N as MapNode
+
+    E->>F: onEncounterComplete(nodeId, success)
+    F->>F: verify active node
+    F->>F: clear active encounter
+    F->>S: forward completion
+
+    S->>S: verify callback node matches active node
+    S->>R: completeEncounter(success)
+    R->>M: onEncounterComplete(activeNodeId, success)
+
+    alt success is true
+        M->>N: setState(COMPLETED)
+        M->>N: unlock connected LOCKED nodes
+    else success is false
+        M-->>N: no successful progression update
+    end
+```
+
+If an unknown node ID reaches `MapGraph`, the graph returns without modifying progression.
+
+---
+
+## Core Interfaces
+
+### EncounterCallback
+
+`EncounterCallback` defines the shared completion contract between encounters and map progression.
+
+```java
+public interface EncounterCallback {
+    void onEncounterComplete(Integer nodeId, boolean success);
+}
+```
+
+### Parameters
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `nodeId` | `Integer` | ID of the map node whose encounter has finished |
+| `success` | `boolean` | Whether the encounter completed successfully |
+
+An encounter only needs to report:
+
+```java
+callback.onEncounterComplete(nodeId, success);
+```
+
+The encounter does not need to know how the map updates node states or unlocks future nodes.
+
+---
+
+## EncounterFlowController
+
+`EncounterFlowController` is the common lifecycle controller used by Chance and Shop encounters.
+
+Its main responsibilities are:
+
+- allowing only one active encounter at a time;
+- storing the active map node ID;
+- storing the active encounter type;
+- starting Chance Encounter sessions;
+- starting Shop Encounters;
+- applying the shared Player / Card / Deck integration gateways;
+- forwarding completion for the active encounter;
+- clearing the active encounter before forwarding completion.
+
+The supported encounter categories are:
+
+```java
+public enum EncounterType {
+    CHANCE,
+    SHOP
+}
+```
+
+Conceptually:
+
+```mermaid
+flowchart LR
+    A[EVENT MapNode] --> B[EncounterFlowController]
+    C[SHOP MapNode] --> B
+
+    B -->|startChance| D[Chance Encounter]
+    B -->|startShop| E[Shop Encounter]
+
+    D --> F[Completion]
+    E --> F
+
+    F --> B
+    B --> G[Map completion callback]
+```
+
+---
+
+## Exactly-Once Completion
+
+The framework prevents the same active encounter from updating map progression more than once.
+
+`EncounterFlowController` stores the currently active node ID.
+
+When completion is received:
+
+```text
+1. Check that the callback node matches the active node.
+2. Clear the active encounter.
+3. Forward completion to the owning screen.
+```
+
+Conceptually:
+
+```mermaid
+flowchart TD
+    A[Completion callback received] --> B{Matches active node?}
+
+    B -->|No| C[Ignore callback]
+    B -->|Yes| D[Clear active encounter]
+
+    D --> E[Forward completion]
+    E --> F[Map progression updates]
+
+    G[Duplicate callback] --> B
+```
+
+After the first valid callback clears the active encounter, a duplicate callback no longer matches an active encounter and is ignored.
+
+---
+
+## EncounterScreen
+
+`EncounterScreen` connects the shared run state to the Team 2 encounter framework.
+
+Its main responsibilities are:
+
+- retrieving the currently active map node;
+- validating that the node is an `EVENT` or `SHOP`;
+- registering services required by the encounter;
+- retrieving the shared player state;
+- retrieving the shared `PlayerDeck`;
+- creating `EncounterGameArea`;
+- receiving the final completion callback;
+- returning to the Map or Defeat screen.
+
+The screen obtains persistent run data before creating the encounter:
+
+```text
+RunState
+ ├── active MapNode
+ ├── PlayerRunState
+ └── PlayerDeck
+        │
+        ↓
+ EncounterScreen
+        │
+        ↓
+ EncounterGameArea
+```
+
+Before forwarding completion to `RunState`, the screen confirms that the callback node still matches the currently active node.
+
+If an encounter outcome defeats the player, the game transitions to the defeat flow instead of returning to the Map.
+
+---
+
+## EncounterGameArea
+
+`EncounterGameArea` hosts the actual Chance or Shop encounter content.
+
+For production encounters it receives:
+
+```text
+nodeId
+RoomType
+EncounterCallback
+PlayerRunState
+PlayerDeck
+```
+
+The room type determines which encounter is launched:
+
+```mermaid
+flowchart TD
+    A[EncounterGameArea] --> B{RoomType}
+
+    B -->|EVENT| C[ChanceEncounterSelector]
+    C --> D[Chance Encounter]
+
+    B -->|SHOP| E[ShopService]
+    E --> F[Shop Encounter]
+
+    D --> G[EncounterFlowController]
+    F --> G
+```
+
+This replaces the old Sprint 1 hard-coded sequence in which Chance and Shop were chained together.
+
+---
+
+## RunState
+
+`RunState` stores information that must survive screen changes during a run.
+
+This is necessary because individual screens are disposed when the game moves between Map, Battle and Encounter screens.
+
+Relevant run-scoped information includes:
+
+```text
+RunState
+ ├── MapGraph
+ ├── activeNodeId
+ ├── PlayerRunState
+ └── PlayerDeck
+```
+
+### Active Encounter
+
+When the player enters an encounter, `RunState` retains the active node ID so that completion can later be applied to the same node.
+
+```java
+runState.enterEncounter(nodeId);
+```
+
+When the encounter completes:
+
+```java
+runState.completeEncounter(success);
+```
+
+`RunState` forwards the result to `MapGraph` and then clears the active encounter ID.
+
+This preserves the same map instead of generating a new map after every encounter.
+
+---
+
+## Shared Player State
+
+Sprint 2 connects encounters to shared run-scoped player state.
+
+The general lifecycle is:
+
+```mermaid
+flowchart LR
+    A[RunState PlayerRunState] --> B[EncounterScreen]
+    B --> C[EncounterGameArea]
+    C --> D[Player Entity]
+    D --> E[Chance / Shop modifies state]
+    E --> F[Capture updated state]
+    F --> A
+```
+
+This allows persistent player values changed during non-battle encounters to remain available after returning to the Map and when entering later screens.
+
+---
+
+## Shared PlayerDeck
+
+The player's persistent deck is also owned by `RunState`.
+
+`EncounterScreen` obtains the run-scoped deck and passes it into `EncounterGameArea`.
+
+```text
+RunState
+   │
+   └── PlayerDeck
+          │
+          ↓
+  EncounterGameArea
+       /        \
+      /          \
+ Chance          Shop
+ Reward         Purchase
+      \          /
+       \        /
+      same PlayerDeck
+```
+
+Chance card rewards and Shop purchases therefore modify the same persistent deck rather than creating separate encounter-only decks.
+
+---
+
+## Chance Encounter Integration
+
+`EVENT` nodes launch the Chance Encounter system.
+
+The production flow is:
+
+```mermaid
+flowchart TD
+    A[EVENT MapNode] --> B[EncounterScreen]
+    B --> C[EncounterGameArea]
+    C --> D[ChanceEncounterSelector]
+    D --> E[Chance Encounter]
+    E --> F[Player chooses outcome]
+    F --> G[Apply supported outcome]
+    G --> H[Encounter completion]
+    H --> I[Return to Map]
+```
+
+Chance outcomes can interact with the shared integration layer, including:
+
+- health changes;
+- currency changes;
+- card rewards;
+- no-effect outcomes.
+
+Card rewards use the shared card catalogue and persistent `PlayerDeck`.
+
+---
+
+## Shop Encounter Integration
+
+`SHOP` nodes launch the Shop Encounter system independently.
+
+The production flow is:
+
+```mermaid
+flowchart TD
+    A[SHOP MapNode] --> B[EncounterScreen]
+    B --> C[EncounterGameArea]
+    C --> D[ShopService]
+    D --> E[Shop Encounter]
+    E --> F[Player purchases or exits]
+    F --> G[Shared Player / Card / Deck integration]
+    G --> H[Encounter completion]
+    H --> I[Return directly to Map]
+```
+
+Normal Shop exit is treated as successful completion of that Shop encounter.
+
+The Shop does not automatically launch a Chance Encounter after exit.
+
+---
+
+## MapGraph
+
+`MapGraph` stores the map nodes and implements `EncounterCallback`.
+
+```java
+public class MapGraph implements EncounterCallback
+```
+
+The graph stores nodes using integer IDs:
+
+```java
+private Map<Integer, MapNode> nodes;
+```
+
+Its relevant responsibilities include:
+
+- storing and retrieving map nodes;
+- connecting nodes;
+- maintaining the current map position;
+- handling encounter completion;
+- updating node progression;
+- unlocking connected nodes.
+
+### Important Methods
+
+#### `addNode(MapNode node)`
+
+Adds a `MapNode` to the graph.
+
+```java
+public void addNode(MapNode node)
+```
+
+#### `getNode(Integer nodeId)`
+
+Returns the node associated with the supplied node ID.
+
+```java
+public MapNode getNode(Integer nodeId)
+```
+
+#### `connectNodes(Integer firstId, Integer secondId)`
+
+Creates a connection between two existing nodes.
+
+```java
+public void connectNodes(Integer firstId, Integer secondId)
+```
+
+The current implementation creates the connection in both directions.
+
+#### `completeNode(Integer nodeId, boolean success)`
+
+Processes the result of a completed encounter.
+
+```java
+public void completeNode(Integer nodeId, boolean success)
+```
+
+When `success` is `true`:
+
+1. the relevant node becomes `COMPLETED`;
+2. connected nodes still in the `LOCKED` state become `AVAILABLE`.
+
+#### `onEncounterComplete(Integer nodeId, boolean success)`
+
+Implementation of the shared `EncounterCallback`.
+
+```java
+@Override
+public void onEncounterComplete(Integer nodeId, boolean success) {
+    completeNode(nodeId, success);
+}
+```
+
+---
+
+## MapNode
+
+`MapNode` represents an individual location on the generated map.
+
+The current structure is:
+
+```text
+MapNode
+ ├── Integer nodeId
+ ├── Integer height
+ ├── RoomType roomType
+ ├── NodeState state
+ └── Set<MapNode> connections
+```
+
+A newly created node begins in the `LOCKED` state.
+
+For Team 2:
+
+```text
+EVENT → Chance Encounter
+SHOP  → Shop Encounter
+```
+
+---
+
+## Node States
+
+The map currently defines four node progression states:
+
+```java
+public enum NodeState {
+    LOCKED,
+    AVAILABLE,
+    CURRENT,
+    COMPLETED
+}
+```
+
+| State | Meaning |
+| --- | --- |
+| `LOCKED` | The node cannot currently be selected |
+| `AVAILABLE` | The node can be selected by the player |
+| `CURRENT` | The node represents the player's current position |
+| `COMPLETED` | The encounter associated with the node has completed successfully |
+
+These states allow the Map system to control progression independently from the internal implementation of Chance or Shop encounters.
+
+---
+
+## Responsibility Boundaries
+
+The framework intentionally separates encounter lifecycle responsibilities from feature-specific behaviour.
+
+| Responsibility | Owner |
+| --- | --- |
+| Map structure and map progression | Map System |
+| Active map and run state | `RunState` / Map System |
+| Node ID and room type | Map System |
+| Common encounter lifecycle | Non-Battle Encounter Framework |
+| Completion forwarding and exactly-once handling | `EncounterFlowController` |
+| Chance behaviour and outcomes | Chance Encounter System |
+| Shop inventory and purchasing | Shop Encounter System |
+| Encounter UI | Encounter UI System |
+| Card definitions and lookup | Card Library System |
+| Persistent player deck | Deck System / shared `RunState` |
+| Player health and money | Player System / shared player state |
+
+For example, the framework does **not** decide which Chance Encounter is selected or which cards a Shop sells.
+
+Those systems determine their own internal behaviour.
+
+The framework is responsible for connecting them to the run lifecycle and ensuring completion returns to the correct map node.
+
+---
+
+## Sprint 1 to Sprint 2 Changes
+
+Sprint 1 established the initial framework:
+
+- common map and encounter lifecycle;
+- `EncounterCallback`;
+- basic `MapGraph`, `MapNode`, `RoomType` and `NodeState` structures;
+- completion reporting;
+- exactly-once completion protection;
+- temporary integration and demonstration flow.
+
+Sprint 2 extended this into the production implementation:
+
+```mermaid
+flowchart LR
+    A[Sprint 1 Framework] --> B[Real EVENT Map Integration]
+    A --> C[Real SHOP Map Integration]
+
+    B --> D[EncounterScreen]
+    C --> D
+
+    D --> E[Shared RunState]
+    E --> F[Shared Player State]
+    E --> G[Shared PlayerDeck]
+
+    F --> H[Production Encounter Flow]
+    G --> H
+```
+
+The main Sprint 2 changes include:
+
+- using the production `Integer` node ID contract;
+- launching Chance from real `EVENT` map nodes;
+- launching Shop from real `SHOP` map nodes;
+- removing the hard-coded production `Chance → Shop` sequence;
+- introducing the production `EncounterScreen`;
+- preserving the same generated map across screen transitions;
+- integrating run-scoped player state;
+- integrating the shared persistent `PlayerDeck`;
+- retaining exactly-once completion handling;
+- returning directly to Map after Chance completion or Shop exit.
+
+---
+
+## Extending the Framework
+
+New non-battle encounter implementations should continue to use the shared lifecycle instead of directly modifying map progression.
+
+A new encounter should:
+
+1. receive or retain the relevant map node ID;
+2. implement its own encounter-specific behaviour;
+3. determine when the encounter has completed;
+4. report completion through the shared lifecycle;
+5. allow `RunState` and `MapGraph` to handle progression.
+
+Conceptually:
+
+```mermaid
+flowchart TD
+    A[New Encounter Type] --> B[Encounter-specific behaviour]
+    B --> C[Outcome determined]
+    C --> D[onEncounterComplete nodeId success]
+    D --> E[Shared Encounter Lifecycle]
+    E --> F[RunState]
+    F --> G[MapGraph]
+    G --> H[Map progression]
+```
+
+This keeps encounter implementations independent from the internal details of map progression.
+
+---
+
+## Design Rationale
+
+The framework uses callback-based integration to reduce coupling between encounter systems and the Map system.
+
+Without the shared lifecycle:
+
+```text
+Chance Encounter ──┐
                    ├── directly modify MapGraph internals
-Shop Encounter ────┘</span></code></pre><p><span>This would make each encounter implementation dependent on the internal implementation of the Map system.</span></p><p><span>Instead:</span></p><pre><code><span>flowchart TD
-    A<span>[Chance Encounter]</span> --&gt; C<span>[EncounterFlowController]</span>
-    B<span>[Shop Encounter]</span> --&gt; C
+Shop Encounter ────┘
+```
 
-    C --&gt; D<span>[EncounterCallback]</span>
-    D --&gt; E<span>[EncounterScreen]</span>
-    E --&gt; F<span>[RunState]</span>
-    F --&gt; G<span>[MapGraph]</span></span></code></pre><p><span>Each system therefore only needs to understand the shared integration boundary relevant to it.</span></p><div><hr></div><h2><span>Testing</span></h2><p><span>The framework is tested around the shared lifecycle, map integration and persistence boundaries.</span></p><p><span>Important behaviours include:</span></p><ul><li><p><span>valid map nodes can launch encounters;</span></p></li><li><p><code><span>EVENT</span></code><span> launches Chance;</span></p></li><li><p><code><span>SHOP</span></code><span> launches Shop;</span></p></li><li><p><span>the selected integer node ID is preserved throughout the encounter;</span></p></li><li><p><span>only one encounter can be active at a time;</span></p></li><li><p><span>successful encounter completion marks the relevant node as </span><code><span>COMPLETED</span></code><span>;</span></p></li><li><p><span>successful completion makes valid connected nodes </span><code><span>AVAILABLE</span></code><span>;</span></p></li><li><p><span>unsuccessful completion does not perform successful map progression;</span></p></li><li><p><span>unknown node IDs do not crash </span><code><span>MapGraph</span></code><span>;</span></p></li><li><p><span>duplicate completion callbacks do not progress the map twice;</span></p></li><li><p><span>Chance completion returns to the same generated map;</span></p></li><li><p><span>Shop exit returns to the same generated map;</span></p></li><li><p><span>subsequent valid map nodes remain selectable;</span></p></li><li><p><span>shared player state survives encounter transitions;</span></p></li><li><p><span>Chance rewards and Shop purchases use the shared </span><code><span>PlayerDeck</span></code><span>.</span></p></li></ul><p><span>The production flows manually verified during Sprint 2 include:</span></p><pre><code><span>Map → EVENT → Chance → Map
+This would make each encounter implementation dependent on the internal Map implementation.
 
-Map → SHOP → Shop → Map</span></code></pre><p><span>Project-wide Gradle tests and formatting checks should also be run after integration changes.</span></p><div><hr></div><h2><span>Related Systems</span></h2><p><span>The Non-Battle Encounter Framework integrates with several systems across the project:</span></p><ul><li><p><strong><span>Map System</span></strong><span> — supplies nodes, stores map progression and owns the generated map.</span></p></li><li><p><strong><span>RunState</span></strong><span> — preserves the current map, active encounter, player state and player deck across screen transitions.</span></p></li><li><p><strong><span>Chance Encounter System</span></strong><span> — implements weighted events, choices and outcomes.</span></p></li><li><p><strong><span>Shop Encounter System</span></strong><span> — implements shop inventory and transactions.</span></p></li><li><p><strong><span>Encounter UI System</span></strong><span> — presents Chance and Shop interactions.</span></p></li><li><p><strong><span>Player System</span></strong><span> — provides persistent player statistics required by encounter outcomes.</span></p></li><li><p><strong><span>Card Library / Deck Systems</span></strong><span> — provide valid card data and the persistent player deck.</span></p></li><li><p><strong><span>Game Flow / Screens</span></strong><span> — switches between Map, Encounter and other game screens.</span></p></li></ul><p><span>The framework acts as the shared boundary between these systems rather than implementing their internal behaviour.</span></p><div><hr></div><h2><span>Related Issues and Pull Requests</span></h2><h3><span>Sprint 1</span></h3><ul><li><p><strong><span>Issue #24 — Common Encounter Framework and Integration Interface</span></strong></p></li><li><p><strong><span>Issue #68 — Encounter Resolution and Cross-System Integration</span></strong></p></li></ul><h3><span>Sprint 2</span></h3><ul><li><p><strong><span>Issue #127 — Non-Battle Encounter Expansion &amp; Cross-System Integration</span></strong></p></li><li><p><strong><span>Issue #164 — Encounter Lifecycle and Map/Game Flow Integration</span></strong></p></li><li><p><strong><span>PR #213 — EVENT / SHOP Map Integration</span></strong></p></li><li><p><strong><span>PR #232 — Team 2 Sprint 2 integration into </span></strong><code><strong><span>main</span></strong></code></p></li></ul><p><span>The final Sprint 2 Team 2 feature is integrated into </span><code><span>main</span></code><span>.</span></p></body></html><!--EndFragment-->
-</body>
-</html>
+Instead:
+
+```mermaid
+flowchart TD
+    A[Chance Encounter] --> C[EncounterFlowController]
+    B[Shop Encounter] --> C
+
+    C --> D[EncounterCallback]
+    D --> E[EncounterScreen]
+    E --> F[RunState]
+    F --> G[MapGraph]
+```
+
+Each system therefore only needs to understand the shared integration boundary relevant to it.
+
+---
+
+## Testing
+
+The framework is tested around the shared lifecycle, map integration and persistence boundaries.
+
+Important behaviours include:
+
+- valid map nodes can launch encounters;
+- `EVENT` launches Chance;
+- `SHOP` launches Shop;
+- the selected integer node ID is preserved throughout the encounter;
+- only one encounter can be active at a time;
+- successful encounter completion marks the relevant node as `COMPLETED`;
+- successful completion makes connected `LOCKED` nodes `AVAILABLE`;
+- unsuccessful completion does not perform successful map progression;
+- unknown node IDs do not crash `MapGraph`;
+- duplicate completion callbacks do not progress the map twice;
+- Chance completion returns to the same generated map;
+- Shop exit returns to the same generated map;
+- subsequent valid map nodes remain selectable;
+- shared player state survives encounter transitions;
+- Chance rewards and Shop purchases use the shared `PlayerDeck`.
+
+The production flows manually verified during Sprint 2 include:
+
+```text
+Map → EVENT → Chance → Map
+
+Map → SHOP → Shop → Map
+```
+
+Project-wide Gradle tests and formatting checks should also be run after integration changes.
+
+---
+
+## Related Systems
+
+The Non-Battle Encounter Framework integrates with several systems across the project:
+
+- **Map System** — supplies nodes, stores map progression and owns the generated map.
+- **RunState** — preserves the current map, active encounter, player state and player deck across screen transitions.
+- **Chance Encounter System** — implements weighted events, choices and outcomes.
+- **Shop Encounter System** — implements shop inventory and transactions.
+- **Encounter UI System** — presents Chance and Shop interactions.
+- **Player System** — provides player statistics required by encounter outcomes.
+- **Card Library / Deck Systems** — provide valid card data and the persistent player deck.
+- **Game Flow / Screens** — switches between Map, Encounter and other game screens.
+
+The framework acts as the shared boundary between these systems rather than implementing their internal behaviour.
+
+---
+
+## Related Issues and Pull Requests
+
+### Sprint 1
+
+- **Issue #24 — Common Encounter Framework and Integration Interface**
+- **Issue #68 — Encounter Resolution and Cross-System Integration**
+
+### Sprint 2
+
+- **Issue #127 — Non-Battle Encounter Expansion & Cross-System Integration**
+- **Issue #164 — Encounter Lifecycle and Map/Game Flow Integration**
+- **PR #213 — EVENT / SHOP Map Integration**
+- **PR #232 — Team 2 Sprint 2 integration into `main`**
+
+The final Sprint 2 Team 2 feature has been integrated into `main`.
