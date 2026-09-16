@@ -48,6 +48,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Chance Encounter System](Chance-Encounter-System)
 * [Chance and Shop Encounter UI](Chance-and-Shop-Encounter-UI)
 * [Encounter Resolution and Cross-System Integration](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-Resolution-and-Cross-System-Integration)
+* [Encounter Acceptance Test Plan](Encounter-Acceptance-Test-Plan)
 
 ## Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
