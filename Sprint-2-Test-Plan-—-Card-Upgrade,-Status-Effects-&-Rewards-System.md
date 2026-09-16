@@ -49,7 +49,7 @@ What was tested:
 
 **Notes on manual testing**: The core reward logic is pure and has no UI or rendering involved, so full coverage was achieved through JUnit unit and integration tests. The one aspect that cannot be captured by automated tests — whether a permanent item bonus actually survives into a real subsequent battle in-game — was investigated via code inspection instead (tracing PlayerFactory.createPlayer() through BattleScreen and ForestGameArea) rather than manual play testing, since the current architecture makes this observably impossible to verify either way; this is documented as a known limitation rather than claimed as tested.
 
-**Settlement UI & Process Link**:
+## Settlement UI & Process Link:
 
 RewardDisplay / RunState.pendingReward flow / EnergyCrystalEffect / MerchantsFavorEffect
 
