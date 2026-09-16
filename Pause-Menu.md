@@ -144,6 +144,9 @@ Currently wired into: **`BattleScreen`** and **`MainGameScreen`**.
 - **Restyle:** swap the skin styles or the background texture; keep the input-blocking listener and the `toFront()` call on show.
 
 ## Backend Structure
+## UML Diagram
+<img width="702" height="494" alt="Pause Menu UML" src="https://github.com/user-attachments/assets/a0aed435-a7b2-4193-b474-8e9b69db9b1e" />
+
 ### `GamePauseService`
 `GamePauseService` owns the paused state of the game.
 
