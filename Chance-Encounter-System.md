@@ -1,292 +1,373 @@
+# Chance Encounter System
+
 ## Overview
 
-The Chance Encounter System handles random non-battle events that present the player with a set of choices and apply an outcome based on the selected option.
+The Chance Encounter System handles non-combat EVENT rooms. Each encounter presents several choices and resolves the selected choice into a health, currency, card, combined, or no-effect outcome.
 
-The system provides the core logic for defining Chance encounters, resolving player choices, applying health and currency changes, and reporting successful encounter completion through Team 2's shared non-battle encounter framework.
+Encounters are loaded from validated JSON configuration and selected using configured weights. The runtime integrates with persistent player state, the shared Card Library, and the shared `PlayerDeck`. Stable encounter and choice IDs allow display text to change without breaking configuration, resolution logic, or tests.
 
-Sprint 1 Chance encounters support:
+## Main Architecture and Components
 
-- health changes
-- currency changes
-- combined health and currency changes
-- no-effect outcomes
-
-## Main Classes
-
-- `ChanceOutcome`: Stores the signed health and currency changes produced by a Chance choice.
-- `ChanceChoice`: Stores a stable choice ID, player-facing description, and associated `ChanceOutcome`.
-- `ChanceEncounter`: Stores the encounter ID, description, and ordered list of available choices, and resolves choices by ID.
-- `ChanceEncounterFactory`: Creates the initial Sprint 1 Chance encounters.
-- `ChanceResolution`: Represents the result of applying a Chance outcome, including success or failure status and player-state information.
-- `ChanceOutcomeApplier`: Validates and applies health and currency changes to the player, with rollback if an update fails.
-- `ChanceEncounterSession`: Manages the lifecycle of one Chance encounter, including choice resolution, cancellation, and completion.
-- `ChanceEncounterDisplay`: Displays the encounter and available choices, shows the result of a selected choice, and provides the Continue action.
-
-## Chance Encounter Data
-
-Sprint 1 Chance encounter definitions are currently created in:
-
-`source/core/src/main/com/csse3200/game/chance/ChanceEncounterFactory.java`
-
-The current encounters are:
-
-### Mysterious Shrine
-
-**ID:** `mysterious-shrine`
-
-> An ancient shrine hums with an unsettling energy.
-
-Choices:
-
-- `make-offering` — lose 10 health and gain 25 currency
-- `leave` — no effect
-
-### Healing Spring
-
-**ID:** `healing-spring`
-
-> A clear spring glows softly beside the path.
-
-Choices:
-
-- `drink` — gain 15 health
-- `leave` — no effect
-
-### Forgotten Cache
-
-**ID:** `forgotten-cache`
-
-> You discover an abandoned cache hidden beneath loose stones.
-
-Choices:
-
-- `take-coins` — gain 15 currency
-- `leave` — no effect
-
-For Sprint 1, Chance encounter data is defined in Java rather than an external JSON/config file.
-
-The current Forest demo uses the `mysterious-shrine` encounter.
-
-## Chance Encounter Flow
-
-The basic Chance encounter flow is:
+| Component | Responsibility |
+| --- | --- |
+| `ChanceEncounterConfigLoader` | Loads JSON configuration and creates encounter domain objects. |
+| `ChanceEncounterConfigValidator` | Validates encounter IDs, choices, outcomes, weights, and optional card rewards. |
+| `ChanceEncounterFactory` | Provides the configured encounter pool. |
+| `ChanceEncounterSelector` | Selects an encounter according to its configured weight. |
+| `ChanceEncounter`, `ChanceChoice`, `ChanceOutcome` | Immutable domain model for encounters and outcomes. |
+| `EncounterGameArea` | Creates the production adapters, selects an encounter, and launches its display. |
+| `EncounterFlowController` | Coordinates Chance and Shop encounters and filters completion callbacks. |
+| `ChanceEncounterSession` | Controls choice resolution, retry, cancellation, and completion. |
+| `ChanceOutcomeApplier` | Applies health, currency, and card outcomes transactionally. |
+| `ChanceEncounterDisplay` | Displays choices, results, and the Continue action. |
+| `ComponentPlayerStateAdapter` | Connects outcomes to the player’s health and inventory components. |
+| `CardServiceCatalogAdapter` | Validates card IDs through the shared `CardService`. |
+| `PlayerDeckAdapter` | Adds rewards to the shared `PlayerDeck` and supports exact rollback. |
+| `RunState`, `PlayerRunState` | Preserve player state and deck contents across game areas. |
 
 ```mermaid
-flowchart TD
-    A[Chance Encounter Starts] --> B[Display Encounter Description and Choices]
-    B --> C[Player Selects a Choice]
-    C --> D[Resolve Choice by ID]
-    D --> E[Validate Outcome]
-    E --> F[Apply Health and Currency Changes]
-    F --> G{Application Successful?}
-    G -->|Yes| H[Store Successful Resolution]
-    H --> I[Disable Choices and Show Result]
-    I --> J[Player Presses Continue]
-    J --> K[EncounterCallback Reports Success]
-    G -->|No| L[Attempt Rollback]
-    L --> M[Return Failure Result]
+classDiagram
+    class EncounterGameArea
+    class ChanceEncounterFactory
+    class ChanceEncounterConfigLoader
+    class ChanceEncounterConfigValidator
+    class ChanceEncounterSelector
+    class ChanceEncounter
+    class ChanceChoice
+    class ChanceOutcome
+    class ChanceEncounterDisplay
+    class EncounterFlowController
+    class ChanceEncounterSession
+    class ChanceOutcomeApplier
+
+    class PlayerStateGateway {
+        <<interface>>
+    }
+    class CardCatalogGateway {
+        <<interface>>
+    }
+    class DeckGateway {
+        <<interface>>
+    }
+
+    class ComponentPlayerStateAdapter
+    class CardServiceCatalogAdapter
+    class PlayerDeckAdapter
+    class CombatStatsComponent
+    class InventoryComponent
+    class CardService {
+        <<interface>>
+    }
+    class CardLibrary
+    class PlayerDeck
+    class RunState
+    class PlayerRunState
+
+    EncounterGameArea --> ChanceEncounterFactory
+    EncounterGameArea --> ChanceEncounterSelector
+    EncounterGameArea --> ChanceEncounterDisplay
+    EncounterGameArea --> EncounterFlowController
+    EncounterGameArea --> PlayerRunState : shared state
+    EncounterGameArea --> PlayerDeck : shared deck
+
+    ChanceEncounterFactory --> ChanceEncounterConfigLoader
+    ChanceEncounterConfigLoader --> ChanceEncounterConfigValidator
+    ChanceEncounterConfigLoader --> CardCatalogGateway : semantic validation
+    ChanceEncounterSelector --> ChanceEncounter
+
+    ChanceEncounter "1" o-- "*" ChanceChoice
+    ChanceChoice --> ChanceOutcome
+
+    ChanceEncounterDisplay --> ChanceEncounterSession
+    EncounterFlowController --> ChanceEncounterSession : creates
+    EncounterFlowController --> ChanceOutcomeApplier
+    ChanceEncounterSession --> ChanceEncounter
+    ChanceEncounterSession --> ChanceOutcomeApplier
+
+    ChanceOutcomeApplier --> PlayerStateGateway
+    ChanceOutcomeApplier --> CardCatalogGateway
+    ChanceOutcomeApplier --> DeckGateway
+
+    ComponentPlayerStateAdapter ..|> PlayerStateGateway
+    ComponentPlayerStateAdapter --> CombatStatsComponent
+    ComponentPlayerStateAdapter --> InventoryComponent
+
+    CardServiceCatalogAdapter ..|> CardCatalogGateway
+    CardServiceCatalogAdapter --> CardService
+    CardLibrary ..|> CardService
+
+    PlayerDeckAdapter ..|> DeckGateway
+    PlayerDeckAdapter --> PlayerDeck
+
+    RunState o-- PlayerRunState
+    RunState o-- PlayerDeck
 ```
 
-The main runtime flow is:
+## Encounter Configuration
 
-1. `EncounterFlowController` starts a Chance encounter for a map node.
-2. A `ChanceEncounterSession` is created for that encounter.
-3. `ChanceEncounterDisplay` displays the encounter description and available choices.
-4. The player selects a choice.
-5. `ChanceEncounter` resolves the choice ID to a `ChanceOutcome`.
-6. `ChanceOutcomeApplier` validates and applies the outcome.
-7. If the outcome is successfully applied, the UI disables further choices and displays the result.
-8. The player presses Continue.
-9. `ChanceEncounterSession.complete()` reports successful completion through `EncounterCallback`.
-10. The map system handles progression after receiving the completion callback.
+The default encounter pool is defined in:
 
-## Outcome Application
+`source/core/assets/configs/chanceEncounters.json`
 
-Chance outcomes use signed health and currency changes.
+Each encounter contains:
 
-Examples include:
+- a stable encounter `id`;
+- a player-facing `description`;
+- a positive integer `weight`;
+- one or more choices.
 
-- positive health delta → restore health
-- negative health delta → lose health
-- positive currency delta → gain currency
-- negative currency delta → spend currency
-- both deltas equal to zero → no effect
+Each choice contains:
 
-`ChanceOutcomeApplier` applies health first, followed by currency.
+- a stable choice `id`;
+- a player-facing `description`;
+- an outcome with required `healthDelta` and `currencyDelta` values;
+- an optional `cardRewardId`.
 
-The system also validates the requested outcome before completing the encounter.
-
-Current validation includes:
-
-- rejecting unknown or invalid choices
-- rejecting a `null` outcome
-- preventing currency from becoming negative
-- detecting positive integer overflow
-- clamping health below zero to zero
-- checking that player-state updates were actually applied
-
-Maximum-health behaviour is controlled by the underlying player component rather than by the Chance system itself.
-
-## Transaction Safety
-
-Chance outcomes may modify more than one part of the player's state.
-
-To reduce the risk of partially applied outcomes, the system records the original health and currency values before applying changes.
-
-If an update fails:
-
-1. the system attempts to restore the original health value;
-2. the system attempts to restore the original currency value;
-3. the result records whether rollback succeeded.
-
-Possible failure results include:
-
-- invalid choice
-- invalid outcome
-- insufficient currency
-- arithmetic overflow
-- player update failure
-- rollback failure
-
-A successful rollback prevents a failed Chance outcome from leaving the player in a partially modified state.
-
-A known Sprint 1 limitation is that an unrecoverable rollback failure does not currently invalidate the encounter session. Additional terminal-session handling is planned as integration hardening.
-
-## Encounter Integration
-
-Chance encounters use Team 2's shared non-battle encounter framework.
-
-The main integration path is:
-
-```text
-Map / EncounterFlowController
-        ↓
-ChanceEncounterSession
-        ↓
-ChanceEncounter
-        ↓
-ChanceOutcomeApplier
-        ↓
-PlayerStateGateway
-        ↓
-Player Components
+```json
+{
+  "id": "wandering-healer",
+  "description": "...",
+  "weight": 2,
+  "choices": [
+    {
+      "id": "accept-bandage",
+      "description": "...",
+      "outcome": {
+        "healthDelta": 0,
+        "currencyDelta": 0,
+        "cardRewardId": "bandage"
+      }
+    }
+  ]
+}
 ```
 
-After a successful resolution and Continue action, the session reports completion using:
+Configuration validation rejects:
 
-```java
-callback.onEncounterComplete(nodeId, true);
+- missing or malformed configuration;
+- null encounters, choices, or outcomes;
+- blank IDs or descriptions;
+- duplicate encounter IDs;
+- duplicate choice IDs within an encounter;
+- empty choice lists;
+- missing, zero, or negative weights;
+- weights or outcome values that are not exact 32-bit integers;
+- blank card reward IDs;
+- a total encounter weight greater than `Integer.MAX_VALUE`.
+
+`loadEncounters()` performs structural validation and validates the form of `cardRewardId`. Because it has no card catalog, it cannot reject an unknown but syntactically valid card ID.
+
+`loadEncountersWithCatalog(CardCatalogGateway)` also verifies that every configured card reward exists. Production loading uses this catalog-aware path.
+
+## Weighted Selection
+
+`ChanceEncounterSelector` selects encounters in proportion to their configured positive weights.
+
+It calculates the total pool weight, draws a value from that range using an injected `Random`, and finds the corresponding cumulative-weight interval. Injecting the random source allows deterministic boundary and seeded tests.
+
+The current pool has a total weight of 17.
+
+## Current Encounter Pool
+
+| Encounter ID | Weight | Choice IDs and outcomes |
+| --- | ---: | --- |
+| `mysterious-shrine` | 3 | `make-offering`: −10 health and +25 gold; `leave`: no effect |
+| `healing-spring` | 2 | `drink`: +15 health; `leave`: no effect |
+| `forgotten-cache` | 3 | `take-coins`: +15 gold; `leave`: no effect |
+| `wandering-healer` | 2 | `purchase-remedy`: +20 health and −10 gold; `accept-bandage`: add `bandage`; `decline`: no effect |
+| `flooded-crossing` | 3 | `hire-ferryman`: −8 gold; `ford-river`: −8 health; `wait`: no effect |
+| `abandoned-mine` | 2 | `search-tunnels`: −12 health and +30 gold; `leave`: no effect |
+| `roadside-riddle` | 2 | `answer-riddle`: +12 gold; `walk-on`: no effect |
+
+## Runtime Flow
+
+`EncounterGameArea` loads the catalog-validated pool, selects one weighted encounter, and asks `EncounterFlowController` to start a session. The display submits the selected choice to that session.
+
+A successful result locks the choice buttons and reveals Continue. The map completion callback is sent only after Continue is selected.
+
+```mermaid
+sequenceDiagram
+    actor Player
+    participant Area as EncounterGameArea
+    participant Factory as ChanceEncounterFactory
+    participant Catalog as CardCatalogGateway
+    participant Selector as ChanceEncounterSelector
+    participant Flow as EncounterFlowController
+    participant UI as ChanceEncounterDisplay
+    participant Session as ChanceEncounterSession
+    participant Applier as ChanceOutcomeApplier
+    participant Deck as DeckGateway
+    participant State as PlayerStateGateway
+    participant Callback as EncounterCallback
+
+    Area->>Factory: createInitialEncounters(catalog)
+    Factory->>Catalog: validate configured card rewards
+    Factory-->>Area: encounter pool
+    Area->>Selector: selectEncounter()
+    Selector-->>Area: weighted encounter
+    Area->>Flow: startChance(nodeId, encounter)
+    Flow-->>Area: session
+    Area->>UI: display session
+
+    Player->>UI: select choice
+    UI->>Session: resolveChoice(choiceId)
+    Session->>Applier: apply(outcome)
+
+    opt Card reward
+        Applier->>Catalog: validate card ID
+        Applier->>Deck: addCard(cardId)
+        Note over Deck: Addition remains pending
+    end
+
+    opt Currency change
+        Applier->>State: setCurrency(target)
+    end
+
+    opt Health change
+        Applier->>State: applyDirectHealthChange(delta)
+        Note over State: Final irreversible gameplay mutation
+    end
+
+    alt Outcome applied
+        opt Pending card reward
+            Applier->>Deck: commitCardAddition()
+        end
+        Applier-->>Session: APPLIED
+        Session-->>UI: successful resolution
+        Player->>UI: Continue
+        UI->>Session: complete()
+        Session->>Flow: completion
+        Flow->>Callback: onEncounterComplete(nodeId, true)
+    else Health unchanged after failure
+        Applier->>State: restore currency if required
+        Applier->>Deck: roll back exact card if required
+        Applier-->>Session: failure with state restored
+    else Health changed before failure
+        Note over Applier,State: Avoid unsafe rollback after a possible health or death event
+        Applier-->>Session: ROLLBACK_FAILED
+    end
 ```
 
-The map system is responsible for applying the resulting map progression.
+## Outcome Application and Transaction Safety
 
-Chance also supports session cancellation through:
+`ChanceOutcomeApplier` snapshots the original health and currency before applying an outcome. It validates:
 
-```java
-callback.onEncounterComplete(nodeId, false);
-```
+- exact currency arithmetic;
+- sufficient currency for a cost;
+- target health clamped between zero and maximum health;
+- the configured card ID;
+- whether the deck can accept the card.
 
-However, the current Sprint 1 Chance UI does not expose a dedicated cancel/leave control.
+The mutation order is:
 
-For the shared map lifecycle and callback architecture, see:
+1. Add a card reward as a pending deck transaction.
+2. Apply and verify the currency change.
+3. Apply direct health as the final irreversible gameplay mutation.
+4. Commit the pending card transaction metadata after successful health application.
 
-[Non-Battle Encounter Framework](Non-Battle-Encounter-Framework)
+The final commit only clears rollback metadata; it does not perform another gameplay mutation.
 
-## Player State Integration
+Direct health uses `PlayerStateGateway.applyDirectHealthChange`. Its production implementation delegates to `CombatStatsComponent`, bypassing armor and block for direct damage while preserving health clamping and normal death-event behavior.
 
-Chance encounters currently use `PlayerStateGateway` as an abstraction over player health and currency.
+### Failure handling
 
-`ComponentPlayerStateAdapter` maps this interface to the existing player components:
+| Failure | Result |
+| --- | --- |
+| Validation fails before mutation | Return the relevant failure without changing player state. |
+| Card addition fails | Stop before currency or health changes. |
+| Currency update fails | Restore the currency snapshot and roll back the exact pending card. |
+| Health rejects or throws while health remains unchanged | Restore currency and roll back the exact pending card. |
+| Health changed before an exception or verification failure | Treat the health operation as potentially irreversible, retain the preceding state changes, and return `ROLLBACK_FAILED`. |
+| A rollback cannot restore the original state | Return `ROLLBACK_FAILED` rather than reporting a complete rollback. |
 
-- health → `CombatStatsComponent`
-- currency → `InventoryComponent`
+A fully rolled-back failure leaves the session unresolved and can be retried without accumulating the rewarded card. A partial failure reported as `ROLLBACK_FAILED` must not be assumed to be automatically safe to retry.
 
-This keeps Chance-specific logic independent from the concrete player component implementation.
+## Player, Card, and Deck Integration
 
-Chance encounters do not directly modify cards or decks.
+### Persistent player state
 
-## Sprint 1 Integration Notes
+`RunState` owns the shared `PlayerRunState` and `PlayerDeck`. `EncounterGameArea` restores the shared player state when the area is created and captures resulting health and currency when the area is disposed.
 
-The current Sprint 1 implementation includes several temporary integration boundaries:
+This allows Chance outcomes to persist across later rooms.
 
-- Chance encounter definitions are created in Java instead of external configuration.
-- The Forest demo currently selects only the first Chance encounter.
-- String map node IDs are currently used, including `forest-chance`.
-- Player state is accessed through `PlayerStateGateway` and `ComponentPlayerStateAdapter`.
-- Active encounter identity currently relies on map node ID and encounter type rather than a separate session ID.
-- Chance has no direct dependency on Team 5's deck system or Team 6's card library.
+### Card catalog
 
-These boundaries allow the Chance system to function independently while later cross-team APIs are finalised.
+`CardServiceCatalogAdapter` implements `CardCatalogGateway` using `CardService.getCard`. Production wiring supplies the shared Team 6 `CardLibrary`, which implements `CardService`.
+
+This allows configuration loading and outcome application to reject unknown card reward IDs.
+
+### Shared deck
+
+When a shared `PlayerDeck` is supplied, `EncounterGameArea` wraps it with `PlayerDeckAdapter`. Successful card rewards are added to that deck and persist through `RunState`.
+
+A fallback `InventoryDeckAdapter` remains available for construction paths without a shared deck.
+
+### Duplicate cards and exact rollback
+
+Duplicate card IDs are permitted by the current deck model.
+
+`PlayerDeckAdapter` records the instance ID and insertion index of the newly added `CardInstance`. Rollback removes only that exact instance, leaving pre-existing cards with the same card ID unchanged.
+
+Card rewards produce visible display text. For example, the configured `bandage` reward is shown as:
+
+> You receive the Bandage card.
+
+## Encounter Lifecycle and Completion
+
+`EncounterFlowController` permits one active Chance or Shop encounter at a time.
+
+For Chance encounters:
+
+- invalid choices do not resolve the session;
+- failed outcomes do not become successful resolutions;
+- fully rolled-back failures may be retried;
+- a successful choice can be resolved only once;
+- the display disables further choices after success;
+- Continue completes the encounter and forwards the integer node ID;
+- the completion callback is sent once;
+- the controller clears its active encounter before forwarding completion;
+- cancellation before completion reports an unsuccessful completion once.
+
+The current Chance display does not expose a dedicated cancel button, although cancellation is supported by the session API.
 
 ## Testing
 
-Unit tests currently cover:
+Sprint 2 tests cover:
 
-- positive and negative health outcomes
-- positive and negative currency outcomes
-- combined health and currency outcomes
-- no-effect outcomes
-- Chance choice IDs and descriptions
-- valid, unknown, and null choice resolution
-- deterministic initial encounter definitions
-- read-only encounter choice lists
-- Chance result text
-- insufficient currency
-- health clamping
-- arithmetic overflow
-- player update failure
-- successful rollback after failed updates
-- distinct rollback-failure results
-- successful Chance session resolution
-- invalid choices leaving the session open
-- successful resolution required before completion
-- one completion callback per successful session
-- Chance cancellation
-- one-active-encounter enforcement
-- different-node stale and duplicate callback protection
-- PlayerState adapter health and currency updates
+- valid and invalid configuration, numeric boundaries, duplicate IDs, and catalog-aware card validation;
+- weighted selection boundaries, deterministic random behavior, and weight overflow;
+- health, currency, combined, and no-effect outcomes;
+- card rewards and shared deck persistence;
+- exact duplicate-safe card rollback;
+- health rejection before mutation and failure after health mutation;
+- retry, single-resolution, cancellation, and completion behavior;
+- shared `PlayerRunState` and `PlayerDeck` integration;
+- production encounter wiring and exactly-once map progression;
+- compatibility with existing Shop transactions.
 
-Relevant test classes include:
+The focused Chance, deck, Shop, encounter-flow, and shared-state regression suite recorded **135/135 passing tests** before and after Team 2 integration. Verification used fresh JDK 21 compilation and standalone JUnit execution.
 
-- `ChanceOutcomeTest`
-- `ChanceChoiceTest`
-- `ChanceEncounterTest`
-- `ChanceEncounterFactoryTest`
-- `ChanceEncounterDisplayTest`
-- `ChanceOutcomeApplierTest`
-- `ChanceEncounterSessionTest`
-- `EncounterFlowControllerTest`
-- `ComponentPlayerStateAdapterTest`
+Gradle did not reach task execution in the Codex sandbox because of the known sandbox loopback initialization error. The environment limitation was recorded separately and was not represented as a successful Gradle run.
 
-Current known test gaps include:
+## Current Limitations and Deferred Work
 
-- retry behaviour after `ROLLBACK_FAILED`
-- stale callbacks from an older session using the same map node ID
-- interactive Chance cancel/leave behaviour
-- full Scene2D click/fade/callback lifecycle testing
-- Forest demo execution of `healing-spring` and `forgotten-cache`
+- **Card Upgrade:** Chance-triggered card upgrading was deferred while the cross-team interaction boundary was still being finalised. Core card rewards do not depend on that deferred integration.
+- **Partial health failure:** If health changed before an exception was observed, earlier card and currency changes are retained because reversing them could conflict with an irreversible health or death event.
+- **Retry after partial failure:** Duplicate-safe retry is guaranteed for fully rolled-back failures, not for `ROLLBACK_FAILED` partial outcomes.
+- **Catalog-less loading:** The loader overload without a card catalog cannot reject unknown but syntactically valid card IDs. Production uses catalog-aware loading.
+- **Cancellation UI:** Cancellation exists in the session API but is not exposed as a dedicated Chance display control.
+- **Card display names:** Reward text is derived from the stable card ID rather than richer Card Library display metadata.
+- **Legacy deck fallback:** Persistent rewards use the shared `PlayerDeck`; `InventoryDeckAdapter` remains as a fallback when no shared deck is supplied.
 
-## Known Limitations / Future Work
+## Related Issue and Pull Requests
 
-Current Sprint 1 limitations include:
+- [Issue #148 — Chance Encounter Expansion & Final Player/Card Integration](https://github.com/UQcsse3200/2026-studio-3/issues/148)
+- [PR #232 — Team 2 Sprint 2 integration into main](https://github.com/UQcsse3200/2026-studio-3/pull/232)
+- [PR #215 — Direct player-health API integration](https://github.com/UQcsse3200/2026-studio-3/pull/215)
+- [PR #216 — Shared player and run-state integration](https://github.com/UQcsse3200/2026-studio-3/pull/216)
+- [PR #155 — Shared PlayerDeck and CardService integration](https://github.com/UQcsse3200/2026-studio-3/pull/155)
+- [PR #77 — Card Library foundation](https://github.com/UQcsse3200/2026-studio-3/pull/77)
 
-- only `mysterious-shrine` is exercised by the current Forest demo;
-- Chance definitions are not externally configurable;
-- the UI has no dedicated cancel/leave control;
-- an unrecoverable rollback failure does not yet invalidate the session;
-- stale callback detection does not distinguish two different sessions using the same node ID;
-- current map integration assumes String node IDs;
-- repeated Chance UI entry/entity lifecycle has not yet been fully validated.
+## AI Assistance Disclosure
 
-These items are intended for future integration and robustness work rather than changing the core Sprint 1 Chance behaviour.
-
-## Related Pull Requests
-
-- [PR #45 — Chance core](https://github.com/UQcsse3200/2026-studio-3/pull/45)
-- [PR #50 — Chance and Shop UI](https://github.com/UQcsse3200/2026-studio-3/pull/50)
-- [PR #69 — Encounter integration](https://github.com/UQcsse3200/2026-studio-3/pull/69)
-- [PR #33 — Related non-battle encounter framework](https://github.com/UQcsse3200/2026-studio-3/pull/33)
-
----
-
-*AI assistance disclosure: ChatGPT and Codex were used to assist with implementation review, documentation drafting, and formatting. Technical details were manually verified against the current repository implementation and related pull requests. Full prompts and verification details are recorded in the Sprint 1 Achievement Form.*
+AI tools, including Codex, assisted with implementation support, code review, verification troubleshooting, and preparation of the Sprint 2 documentation. Outputs were checked against repository source, tests, and Git history. Full AI-use details, prompts, incorporated outputs, and verification are disclosed in the Sprint 2 Achievement Form.
