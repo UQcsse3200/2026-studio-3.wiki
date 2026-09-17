@@ -128,9 +128,10 @@ recordMove(selectedMove);
 
 return createIntent(selectedMove, context);
 ```
+Action weights are relative selection weights, not percentages. The final probability of an action is its weight divided by the sum of all currently 
 
-This separates the AI into small decision stages and makes each part easier to understand and test.
-Action weights are relative selection weights, not percentages. The final probability of an action is its weight divided by the sum of all currently available weights. Constraints and pressure adjustments may change these values before selection.
+available weights. Constraints and pressure adjustments may change these values before selection.
+
 ---
 
 ## Battle Context
