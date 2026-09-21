@@ -50,14 +50,6 @@ Fields you can set on an entry:
 - `label` (optional) - a human readable label used for UI feedback (like "Strike played!").
   Defaults to whatever `trigger` is if you don't set it.
 
-Then load it wherever you're setting up the screen:
-
-```java
-Path battleUiJson = Path.of("sprites/BattleUi.json");
-ClickableFactory uiFactory = new ClickableFactory(battleUiJson);
-entity.addComponent(uiFactory);
-```
-
 ### Building records in code
 
 If your buttons come from game state (like the player's hand of cards), build
@@ -73,8 +65,6 @@ ClickableRecord record = ClickableRecord.builder("playCard")
     .args(card.id)
     .disabled(isOnCooldown)
     .build();
-
-ClickableFactory uiFactory = new ClickableFactory(recordList);
 ```
 
 You can also load JSON records and programmatic ones into the same factory: call
@@ -83,27 +73,139 @@ yet), stick your own records into the same list, then pass the combined list int
 `ClickableFactory`. That's how `BattleScreen` mixes its static JSON buttons (Exit, End Turn) with
 the dynamically built hand of cards.
 
+## Wiring it up to a screen
+
+A factory doesn't do anything on its own. It's a `UIComponent`, so it needs to live on an `Entity`
+that's actually registered, and it needs a `Stage` to add its buttons to. Here's roughly the
+minimal version of what `BattleScreen.createUI()` does:
+
+```java
+Path uiJson = Path.of("sprites/BattleUi.json");
+
+// Parse the JSON into records without building anything yet, so it can be merged with
+// programmatic records (like the hand of cards) before the factory builds any widgets.
+List<ClickableRecord> staticRecords = ClickableFactory.loadRecordsFromJson(uiJson);
+List<ClickableRecord> allRecords = new ArrayList<>(buildHandRecords()); // your own records
+allRecords.addAll(staticRecords);
+
+ClickableFactory uiFactory = new ClickableFactory(allRecords);
+DisplayingFactory displays = new DisplayingFactory(uiJson);
+
+Stage stage = ServiceLocator.getRenderService().getStage();
+Entity ui = new Entity()
+    .addComponent(new InputDecorator(stage, 10)) // lets clicks reach the stage
+    .addComponent(uiFactory)
+    .addComponent(displays);
+
+ServiceLocator.getEntityService().register(ui);
+```
+
+A few things that trip people up here:
+
+- The factory only actually builds its widgets in `create()`, which runs once the entity gets
+  registered (directly through `EntityService.register(...)`, or through a helper like
+  `gameArea.displayUI(ui)`). Just calling `new ClickableFactory(records)` doesn't put anything on
+  screen by itself, it's not "live" until the entity is registered.
+- An entity can only hold one component of a given class. If you need a second, independent set of
+  buttons (say, a popup with its own per-card toggle buttons) it needs its own `Entity` with its
+  own `ClickableFactory`, not a second one bolted onto the same entity.
+- The `"up"` and `"down"` events that `inout`/`drag`/`gated` variants listen for (see below) have
+  to be fired on this same entity, since `entity.getEvents()` is per-entity. In `BattleScreen` it's
+  `BattleActions` doing `entity.getEvents().trigger("up")` / `"down"` on phase changes.
+- When your underlying data changes (a card gets played, one comes off cooldown) call
+  `uiFactory.rebuildHand(newRecords)` (or `rebuildByTrigger(trigger, newRecords)` for some other
+  group) instead of making a new factory. It tears down just the matching widgets and rebuilds
+  them in place, so the rest of the UI is untouched.
+
 ## Variants
 
-`variant` picks which `Clickable` subclass actually gets built. There are four registered out of
-the box:
+`variant` picks which `Clickable` subclass actually gets built. This is the bit that's easy to
+get tripped up on, so here's each one with its own small example, roughly in order of "how much
+it actually does".
 
-- `"Clickable"` (default) - plain button, brightens on hover, fires its trigger on click.
-- `"inout"` (`InOutOnTrigger`) - slides up from off-screen when the entity fires an `"up"` event and
-  slides back down on `"down"`. Good for stuff like the hand row that should hide during the
-  enemy's turn.
-- `"drag"` (`DragNDrop`) - everything `"inout"` does, plus it's draggable. It fires its trigger with
-  the drop target's id appended as the last arg once you drop it on something (see
-  `EnemyDropTargetComponent` below). A plain click doesn't fire anything for a drag card, since a
-  click has no target yet.
-- `"gated"` (`GatedClickable`) - no slide animation, just gets disabled on `"down"` and re-enabled
-  on `"up"`. Use this for standing buttons (End Turn) that shouldn't be clickable mid enemy turn.
+### `"Clickable"` (default)
 
-If you need something custom, register your own with
-`ClickableFactory.registerVariant("myVariant", MyClickable::new)` (applies to every factory) or
-`uiFactory.registerInstanceVariant(...)` if you only want it on one factory instance.
+Plain button. Brightens a bit on hover, fires its trigger with its args on click. No animation, no
+gating based on turns or anything. Use this for anything simple, like Exit.
 
-A couple of things worth knowing:
+```java
+ClickableRecord.builder("exit")
+    .text("Exit")
+    .position(20, 100)
+    .build();
+// variant left unset -> defaults to "Clickable"
+```
+
+### `"inout"` (`InOutOnTrigger`)
+
+Everything the default does, plus it slides up from off-screen when its entity fires an `"up"`
+event, and slides back down off-screen on `"down"`. It also stops accepting clicks the instant
+`"down"` fires, not just once the slide-out animation finishes, so a click mid-animation can't
+sneak through. This is what the hand row uses for self-target cards, so the whole hand can hide
+itself during the enemy's turn:
+
+```java
+ClickableRecord.builder("playCard")
+    .variant("inout")
+    .position(x, HAND_Y)
+    .size(CARD_WIDTH, CARD_HEIGHT)
+    .skin(cardSkin)
+    .args(card.id, "player") // self-target card, target is always "player"
+    .build();
+```
+
+Important bit: nothing slides anywhere unless something on that entity actually fires `"up"` /
+`"down"` at some point (see the Wiring section above). If you never fire those events, an
+`"inout"` widget just sits in its off-screen resting spot forever.
+
+### `"drag"` (`DragNDrop`)
+
+Everything `"inout"` does (slides in/out, gets disabled on `"down"`), plus you can pick it up and
+drag it around. A normal click does nothing for a drag widget, since a click alone has no drop
+target yet, the trigger only fires once you actually drop it on something with a matching
+`DragAndDrop.Target` (see `EnemyDropTargetComponent` below). The id of whatever you dropped it on
+gets appended as the last arg:
+
+```java
+ClickableRecord.builder("playCard")
+    .variant("drag")
+    .position(x, HAND_Y)
+    .size(CARD_WIDTH, CARD_HEIGHT)
+    .skin(cardSkin)
+    .args(card.id) // enemy id isn't known yet, gets appended on drop
+    .build();
+```
+
+So if you drag this onto an enemy with id `"5"`, the event actually fired is
+`trigger("playCard", card.id, "5")`, not just `trigger("playCard", card.id)`.
+
+### `"gated"` (`GatedClickable`)
+
+No slide animation at all, it just stays put. All it does is disable itself on `"down"` and
+re-enable on `"up"`. Use it for standing action buttons that must not be clickable mid enemy-turn,
+like End Turn:
+
+```java
+ClickableRecord.builder("endturn")
+    .text("End Turn")
+    .variant("gated")
+    .position(20, 250)
+    .build();
+```
+
+### Which one do I want?
+
+- Button that's always clickable, no timing concerns -> default `"Clickable"`.
+- Button/card that should hide during part of the game (like the enemy's turn) but otherwise just
+  sits there -> `"inout"`.
+- Same as above but the player drags it onto something -> `"drag"`.
+- Standing button that should grey out at certain times but never hides -> `"gated"`.
+
+If none of those fit, register your own: `ClickableFactory.registerVariant("myVariant",
+MyClickable::new)` (applies to every factory) or `uiFactory.registerInstanceVariant(...)` if you
+only want it on one factory instance.
+
+A couple more things worth knowing:
 
 - Setting `"disabled": true` on a record shades the widget and blocks clicks/drags entirely,
   separate from the `"up"`/`"down"` gating above. This is for stuff that's permanently inert right
@@ -143,5 +245,18 @@ pattern as `Clickable` if you want to add your own.
 If you want something draggable (a `"drag"` clickable) to actually be droppable on an entity, that
 entity needs an `EnemyDropTargetComponent` (in `spritedisplay/reactive`). It hooks into the same
 `DragAndDrop` service, tracks the entity's on-screen position every frame, and hands its id back
-to the dragged card's trigger on drop. `EnemyFactory` only adds it when the drag-and-drop service
-and a camera actually exist, so it quietly skips itself in headless tests.
+to the dragged card's trigger on drop:
+
+```java
+DragNDropService dragAndDrop = ServiceLocator.getDragAndDropService();
+if (dragAndDrop != null && ServiceLocator.getCamera() != null) {
+  enemy.addComponent(
+      new EnemyDropTargetComponent(
+          dragAndDrop.getDragAndDrop(),
+          ServiceLocator.getCamera(),
+          Integer.toString(enemy.getId())));
+}
+```
+
+`EnemyFactory` only adds it when the drag-and-drop service and a camera actually exist, so it
+quietly skips itself in headless tests rather than failing entity creation.
