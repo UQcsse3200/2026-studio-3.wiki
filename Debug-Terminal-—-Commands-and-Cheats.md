@@ -1,0 +1,37 @@
+Team 5 | Debug terminal wiring and cheat commands for fast manual testing | Related: Save/Load System
+
+## Background
+
+The debug terminal (`Terminal`, `KeyboardTerminalInputComponent`, `TerminalDisplay`) already existed in the codebase, but was only ever wired into `MainGameScreen` — a screen no longer reachable in normal play. This meant the terminal was effectively dead: pressing F1 during an actual game session (map or battle) did nothing.
+
+This work re-wires the existing terminal into the two screens players actually spend time in — `BattleScreen` and `MapScreen` — and adds a small set of cheat commands on top, so the team can test late-game content, specific bugs, or specific states without manually playing through a full run every time.
+
+## How it works
+
+Press **F1** on either the map or in battle to toggle the terminal open. Type a command (optionally with arguments) and hit **Enter** to run it. The terminal closes automatically after a successful command.
+
+Commands are just `Map<String, Command>` entries on a `Terminal` component — see `Terminal.addCommand(name, command)`. Adding a new one means implementing `Command.action(ArrayList<String> args)` and registering it where the terminal is created (`BattleScreen.createUI()` or `MapScreen.createUi()`).
+
+## Available commands
+
+### Everywhere
+- `debug on` / `debug off` — toggles physics debug rendering (colliders). Pre-existing command. On the map screen, this also reveals node ID labels above every node (see below).
+
+### Battle screen
+- `skipbattle` — instantly wins the current battle. Deals piercing damage (bypasses block/armor, same as a real killing blow) to every enemy, then lets the normal battle-outcome check fire naturally — this reuses the real win path (`queueBattleOutcomeIfOver()`), rather than faking a VICTORY transition directly. Required a small addition to `BattleTransitions` (`PLAYER_TURN → ENEMIES_DEFEATED → VICTORY`), since every other phase already allowed this transition but the idle player-turn phase didn't.
+- `givegold <amount>` — adds gold to the player's `InventoryComponent`.
+- `sethealth <amount>` — sets the player's current health via `CombatStatsComponent`.
+
+### Map screen
+- `unlocknode <id>` — unlocks a specific node (`LOCKED → AVAILABLE`) **and** connects it to the player's current node. Flipping state alone isn't enough: `MapGraph.moveToNode()` also requires the target to be a real graph connection of the current node, not just `AVAILABLE`, otherwise the node visually reacts to a click but nothing happens.
+- `listnodes` — logs every node's id, room type, and state to the console/log output (not the in-game terminal display, which only shows the current typed input).
+
+### Node ID overlay
+
+Since map layouts (and node IDs) regenerate on every new run, there's no fixed reference for "which ID is which node." Running `debug on` on the map screen shows each node's ID directly above it on screen, toggled off again by `debug off`. This is what makes `unlocknode`/`listnodes` actually usable without digging through save files or logs.
+
+## Known limitations / follow-ups
+
+- Cheats are currently only wired into `BattleScreen` and `MapScreen` — not the shop/event encounter screen.
+- No `giveitem` or precise deck-manipulation commands yet.
+- `listnodes` output goes to console, not the in-game terminal — could be improved to print inline if that becomes annoying during testing.
