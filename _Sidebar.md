@@ -23,7 +23,7 @@
 [Unit Testing](Unit-Testing)
 
 [Debug Terminal](Debug-Terminal)
-
+  * [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats)
 
 <details>
   <summary>Input Handling</summary>
@@ -98,6 +98,7 @@
   * [Enemy Bestiary](Enemy-Bestiary)
   * [Bestiary System](Bestiary-System)
     * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
+  * [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats)
 </details>
 
 ## Troubleshooting
