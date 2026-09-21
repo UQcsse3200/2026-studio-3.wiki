@@ -88,6 +88,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Logging](Logging)
 * [Unit Testing](Unit-Testing)
 * [Debug Terminal](Debug-Terminal)
+  * [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats)
 * [Concurrency & Threading](Concurrency-&-Threading): General-purpose multi-threading through the Job System.
 * [Settings](Settings): The Settings Screen.
 
