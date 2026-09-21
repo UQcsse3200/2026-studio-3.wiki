@@ -12,6 +12,62 @@ Press **F1** on either the map or in battle to toggle the terminal open. Type a 
 
 Commands are just `Map<String, Command>` entries on a `Terminal` component — see `Terminal.addCommand(name, command)`. Adding a new one means implementing `Command.action(ArrayList<String> args)` and registering it where the terminal is created (`BattleScreen.createUI()` or `MapScreen.createUi()`).
 
+## Architecture
+
+```mermaid
+graph TB
+    subgraph Screens["Screens (owners)"]
+        BattleScreen["BattleScreen"]
+        MapScreen["MapScreen"]
+    end
+
+    subgraph TerminalCore["Terminal Core"]
+        Terminal["Terminal<br/>(Component, holds command map)"]
+        KeyInput["KeyboardTerminalInputComponent<br/>(F1 toggle, keystrokes)"]
+        Display["TerminalDisplay<br/>(renders '> message' label)"]
+    end
+
+    subgraph Commands["Command implementations"]
+        DebugCmd["DebugCommand<br/>'debug on/off'"]
+        SkipCmd["SkipBattleCommand<br/>'skipbattle'"]
+        GoldCmd["GiveGoldCommand<br/>'givegold &lt;amt&gt;'"]
+        HealthCmd["SetHealthCommand<br/>'sethealth &lt;amt&gt;'"]
+        UnlockCmd["UnlockNodeCommand<br/>'unlocknode &lt;id&gt;'"]
+        ListCmd["ListNodesCommand<br/>'listnodes'"]
+    end
+
+    subgraph GameSystems["Real game systems (cheats reuse, not fake)"]
+        BattleController["BattleController<br/>forceEnemiesDefeated()"]
+        Inventory["InventoryComponent<br/>addGold()"]
+        CombatStats["CombatStatsComponent<br/>setHealth()"]
+        MapGraph["MapGraph<br/>connectNodes(), node state"]
+    end
+
+    BattleScreen -->|creates & attaches| Terminal
+    BattleScreen -->|attaches| KeyInput
+    BattleScreen -->|attaches| Display
+    MapScreen -->|creates & attaches| Terminal
+    MapScreen -->|attaches| KeyInput
+    MapScreen -->|attaches| Display
+
+    KeyInput -->|F1 toggles, keystrokes forwarded to| Terminal
+    Terminal -->|renders entered text via| Display
+    Terminal -->|processMessage looks up & runs| Commands
+
+    BattleScreen -.registers.-> DebugCmd
+    BattleScreen -.registers.-> SkipCmd
+    BattleScreen -.registers.-> GoldCmd
+    BattleScreen -.registers.-> HealthCmd
+    MapScreen -.registers.-> UnlockCmd
+    MapScreen -.registers.-> ListCmd
+
+    SkipCmd --> BattleController
+    GoldCmd --> Inventory
+    HealthCmd --> CombatStats
+    UnlockCmd --> MapGraph
+    ListCmd --> MapGraph
+```
+
 ## Available commands
 
 ### Everywhere
