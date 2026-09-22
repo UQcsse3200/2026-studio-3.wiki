@@ -265,7 +265,7 @@ The mutation order is:
 
 The final commit only clears rollback metadata; it does not perform another gameplay mutation.
 
-Direct health uses `PlayerStateGateway.applyDirectHealthChange`. Its production implementation delegates to `CombatStatsComponent`, bypassing armor and block for direct damage while preserving health clamping and normal death-event behavior.
+Direct health uses `PlayerStateGateway.applyDirectHealthChange`. Its production implementation delegates to `CombatStatsComponent`, bypassing armour and block for direct damage while preserving health clamping and normal death-event behavior.
 
 ### Failure handling
 
