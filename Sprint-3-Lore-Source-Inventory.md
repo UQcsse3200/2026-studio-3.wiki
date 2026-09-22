@@ -1,6 +1,6 @@
 # Sprint 3 Lore Source Inventory
 
-Authors: Ziqin Sun (Member 4) + Zhenyu He / Vincent (Member 1)  
+Authors: Ziqin Sun (Member 4) + Zhenyu He (Member 1)  
 Status: **Draft for committee review — do not treat as locked story canon**  
 Last checked: 22 Sep 2026 against `origin/main` and the GitHub Wiki
 
