@@ -64,20 +64,6 @@ Effects intended for the player, such as `BLOCK`, `HEAL`, and `STRENGTH`, are ig
 
 For each enemy, the handler first retrieves its `CombatStatsComponent`. If the component does not exist, that enemy is skipped.
 
-```mermaid
-flowchart TD
-    A[Enemy Targets] --> B{Has CombatStatsComponent?}
-    B -->|No| C[Skip Enemy]
-    B -->|Yes| D[Loop Through Effects]
-
-    D --> E{Effect Type}
-    E -->|DAMAGE| F[takeDamage]
-    E -->|POISON| G[Apply Poison]
-    E -->|VULNERABLE| H[Apply Vulnerable]
-    E -->|Other| I[Ignore]
-
-```
-
 ## Player Effects
 
 `applyPlayerEffects()` is responsible for applying player-facing effects to the player.
@@ -122,20 +108,6 @@ This allows the same `HEAL` effect type to support both immediate and duration-b
 
 Enemy-facing effects such as `DAMAGE`, `POISON`, and `VULNERABLE` are ignored by this method.
 
-```mermaid
-flowchart TD
-    A[Player Effects] --> B{Effect Type}
-
-    B -->|BLOCK| C[Add Armour]
-    B -->|HEAL| D{Duration > 0?}
-    B -->|STRENGTH| E[Apply Strength]
-    B -->|Other| F[Ignore]
-
-    D -->|Yes| G[Apply Healing Status Effect]
-    D -->|No| H[Heal Immediately]
-
-```
-
 ## Enemy Target Selection
 
 `getLivingEnemyTargets()` determines which enemies should be affected by a card.
@@ -146,8 +118,6 @@ public List<Entity> getLivingEnemyTargets(
     List<Entity> enemies)
 
 ```
-
-The current targeting behaviour is intentionally simplified.
 
 ### Self-Targeting Cards
 
@@ -173,21 +143,6 @@ This means the current implementation supports:
 - a simplified multi-enemy targeting system.
 
 Dead enemies are excluded from the returned list.
-
-```mermaid
-flowchart TD
-    A[CardPlayRequest + Enemy List] --> B{Target Type = SELF?}
-    B -->|Yes| C[Return Empty List]
-    B -->|No| D[Check Each Enemy]
-
-    D --> E{Enemy Alive?}
-    E -->|Yes| F[Add to Targets]
-    E -->|No| G[Skip Enemy]
-
-    F --> H[Return Living Enemy Targets]
-    G --> H
-
-```
 
 Precise single-enemy targeting can be added later when the battle system supports selecting an individual enemy from multiple enemies.
 
