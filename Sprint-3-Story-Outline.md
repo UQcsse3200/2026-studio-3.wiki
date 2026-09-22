@@ -2,7 +2,7 @@
 
 ## The Fall of Pantheons
 
-Authors: Ziqin Sun (Member 4) + Zhenyu He / Vincent (Member 1)  
+Authors: Ziqin Sun (Member 4) + Zhenyu He (Member 1)  
 Status: **Draft for committee review**
 
 > Existing implementation, design-only material, and new Sprint 3 proposals are separated below.
