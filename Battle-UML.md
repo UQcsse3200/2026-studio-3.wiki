@@ -201,11 +201,11 @@ classDiagram
     }
     class CombatStatsComponent {
       +health int
-      +armor int
+      +armour int
       +block int
       +takeDamage(int)
       +applyStatusEffect(StatusEffect)
-      +absorbDamageWithArmor(int) int
+      +absorbDamageWithArmour(int) int
     }
     class EnemyStatsDisplay {
       +updateEnemyHealthUI(int,int)
