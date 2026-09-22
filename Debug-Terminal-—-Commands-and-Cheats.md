@@ -74,7 +74,7 @@ graph TB
 - `debug on` / `debug off` — toggles physics debug rendering (colliders). Pre-existing command. On the map screen, this also reveals node ID labels above every node (see below).
 
 ### Battle screen
-- `skipbattle` — instantly wins the current battle. Deals piercing damage (bypasses block/armor, same as a real killing blow) to every enemy, then lets the normal battle-outcome check fire naturally — this reuses the real win path (`queueBattleOutcomeIfOver()`), rather than faking a VICTORY transition directly. Required a small addition to `BattleTransitions` (`PLAYER_TURN → ENEMIES_DEFEATED → VICTORY`), since every other phase already allowed this transition but the idle player-turn phase didn't.
+- `skipbattle` — instantly wins the current battle. Deals piercing damage (bypasses block/armour, same as a real killing blow) to every enemy, then lets the normal battle-outcome check fire naturally — this reuses the real win path (`queueBattleOutcomeIfOver()`), rather than faking a VICTORY transition directly. Required a small addition to `BattleTransitions` (`PLAYER_TURN → ENEMIES_DEFEATED → VICTORY`), since every other phase already allowed this transition but the idle player-turn phase didn't.
 - `givegold <amount>` — adds gold to the player's `InventoryComponent`.
 - `sethealth <amount>` — sets the player's current health via `CombatStatsComponent`.
 
