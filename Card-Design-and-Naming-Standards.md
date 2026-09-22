@@ -106,7 +106,7 @@ Effects resolve in the order they appear in the `effects` array, so the order is
 
 `updateStatusEffects()` in `CombatStatsComponent` has **no production caller** anywhere in `source/core/src/main` — verified 15 September 2026, with a `TODO` at `CombatStatsComponent.java:340` recording that it still needs wiring to Team 3's turn event.
 
-`POISON`, `VULNERABLE` and `FEEBLE` therefore do not expire. Treat any card whose balance depends on a status running out as provisional. The same root cause means armour removed by `SUNDER` does not return, because `clearArmor()` and `resetBlock()` also have no production call sites.
+`POISON`, `VULNERABLE` and `FEEBLE` therefore do not expire. Treat any card whose balance depends on a status running out as provisional. The same root cause means armour removed by `SUNDER` does not return, because `clearArmour()` and `resetBlock()` also have no production call sites.
 
 Tracked as Team 7's [#161](https://github.com/UQcsse3200/2026-studio-3/issues/161). Affected cards are listed on [Round 2 Master Card List](Round-2-Master-Card-List).
 
