@@ -50,6 +50,7 @@ sequenceDiagram
 
 ```bash
 ./gradlew -g C:/gradle-cache test spotlessCheck
+```
 
 ## Manual acceptance tests
 
