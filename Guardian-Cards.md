@@ -86,12 +86,12 @@ A useful interaction within the set is `Unseal the Breach` into `Warden's Judgem
 | `duration` | Must be `0` |
 | Valid target | `SINGLE_ENEMY` |
 | Effect value | Amount of armour removed |
-| Writes to | `CombatStatsComponent.armor` — the same field Team 7's armour uses |
-| Clamping | `setArmor()` clamps at 0; armour cannot go negative |
+| Writes to | `CombatStatsComponent.armour` — the same field Team 7's armour uses |
+| Clamping | `setArmour()` clamps at 0; armour cannot go negative |
 
 `SUNDER` is handled in both combat paths: `BattleController.applyEnemyEffects()` and `Team1EnemyStateAdapter.applyEnemyEffects()`. It is present in `Team1EnemyStateAdapter.validatedEnemyEffects`.
 
-**Known limitation:** `clearArmor()` and `resetBlock()` have no production call sites, so armour removed by `SUNDER` does not currently return at end of turn. The reduction is effectively permanent, which is stronger than intended. This resolves once Team 3 wires the turn events.
+**Known limitation:** `clearArmour()` and `resetBlock()` have no production call sites, so armour removed by `SUNDER` does not currently return at end of turn. The reduction is effectively permanent, which is stronger than intended. This resolves once Team 3 wires the turn events.
 
 **Upgrade constraint:** `isCompatibleWithTarget()` is called only from `validateUpgradeEffect()`, and for non-`SELF` targets it accepts only `DAMAGE` or effects where `usesDuration()` is true. `SUNDER` satisfies neither, so it cannot appear in an upgrade card's effects without a whitelist change. Base cards are unaffected.
 
