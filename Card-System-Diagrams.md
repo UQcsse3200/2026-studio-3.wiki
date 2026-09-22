@@ -141,14 +141,14 @@ sequenceDiagram
     end
   end
 
-  Note over Application,Stats: SUNDER handling is duplicated in<br/>BattleController at line 795 and<br/>Team1EnemyStateAdapter at line 85:<br/>setArmor(getArmor() - effect.value())<br/>See note 2 for their differing effect-set support.
-  Application->>Stats: getArmor()
-  Stats-->>Application: armor
-  Application->>Stats: setArmor(armor - value)
-  Note over Stats: setArmor(int armor) stores Math.max(armor, 0)
+  Note over Application,Stats: SUNDER handling is duplicated in<br/>BattleController at line 795 and<br/>Team1EnemyStateAdapter at line 85:<br/>setArmour(getArmour() - effect.value())<br/>See note 2 for their differing effect-set support.
+  Application->>Stats: getArmour()
+  Stats-->>Application: armour
+  Application->>Stats: setArmour(armour - value)
+  Note over Stats: setArmour(int armour) stores Math.max(armour, 0)
   Application->>Stats: takeDamage(value)
   Stats->>Stats: absorbDamageWithBlock(value)
-  Stats->>Stats: absorbDamageWithArmor(afterBlock)
+  Stats->>Stats: absorbDamageWithArmour(afterBlock)
   Stats->>Stats: setHealth(Math.max(health - remainingDamage, 0))
 ```
 
