@@ -40,17 +40,16 @@ sequenceDiagram
 
 ## Test environment
 
-- Branch under test: `Feature-2-Sprint2`
-- Final integration commit: `e05235a`
+- Feature branch: `Feature-2-Sprint2`
+- Final integration target: `main`
+- Final merge PR: [PR #232](https://github.com/UQcsse3200/2026-studio-3/pull/232)
+- Final merge commit: `07b87be9de6b900f92fd5c72c07949434900865e`
+- Merged to `main`: 15 September 2026
 - Java: JDK 21
-- Automated commands:
+- Final integration verification command:
 
 ```bash
-./gradlew spotlessCheck
-./gradlew test
-```
-
-For the final submission, repeat the commands on the final `main` commit after the feature PR is merged.
+./gradlew -g C:/gradle-cache test spotlessCheck
 
 ## Manual acceptance tests
 
@@ -104,13 +103,13 @@ For the final submission, repeat the commands on the final `main` commit after t
 
 Do not mark a row as manual PASS unless the scenario was run against the final integrated build and evidence was retained.
 
-| ID | Current status | Recorded result | Evidence required for final sign-off |
+| ID | Current status | Recorded result | Evidence |
 | --- | --- | --- | --- |
-| M1 | Team manual PASS | Map to EVENT to Chance to Map was manually verified on the final integration branch. | [PR #228 verification](https://github.com/UQcsse3200/2026-studio-3/pull/228) plus screenshot or short recording |
-| M2 | Team manual PASS | Map to SHOP to purchase or leave to Map was manually verified on the final integration branch. | [PR #228 verification](https://github.com/UQcsse3200/2026-studio-3/pull/228) plus screenshot or short recording |
-| M3 | Partial manual PASS | Health and currency outcomes were manually verified. Card and no-effect outcomes still require an explicit manual record. | PR #228 plus before and after state screenshots |
-| M4 | Automated PASS; manual evidence pending | Exactly-once completion and stale callback protection passed in the acceptance regression test. | [PR #184 unit-test step](https://github.com/UQcsse3200/2026-studio-3/actions/runs/34493583946/job/102926234783?pr=184) and final upstream CI |
-| M5 | Automated PASS; manual evidence pending | Insufficient-money purchase leaves money, deck and stock unchanged and does not advance the map. | Acceptance regression test and final UI screenshot |
+| M1 | Team manual PASS | Map → EVENT → Chance → Map was manually verified. The same run and map were retained and node progression continued correctly. | [PR #213 integration verification](https://github.com/UQcsse3200/2026-studio-3/pull/213) |
+| M2 | Team manual PASS | Map → SHOP → Shop → Map was manually verified. The player could return to the same map and continue selecting valid nodes. | [PR #213 integration verification](https://github.com/UQcsse3200/2026-studio-3/pull/213) |
+| M3 | Partial manual PASS | Health and currency outcomes were manually verified. Card and no-effect outcomes do not yet have a complete retained manual record. | Existing Team 2 manual verification record |
+| M4 | Automated PASS; manual evidence pending | Exactly-once completion and stale or duplicate callback protection are covered by the acceptance regression and controller tests. | [PR #229 acceptance regressions](https://github.com/UQcsse3200/2026-studio-3/pull/229) |
+| M5 | Automated PASS; manual UI evidence pending | A failed purchase leaves money, deck and stock unchanged and does not advance map progression. | [PR #229 acceptance regressions](https://github.com/UQcsse3200/2026-studio-3/pull/229) |
 
 ## Automated regression coverage
 
@@ -123,19 +122,23 @@ The acceptance regression test uses the production `CardLibrary`, `PlayerDeck`, 
 
 Evidence:
 
-- [Acceptance regression PR #184](https://github.com/UQcsse3200/2026-studio-3/pull/184)
-- [Java Format passed](https://github.com/UQcsse3200/2026-studio-3/actions/runs/34493583977/job/102926236199?pr=184)
-- [Unit-test execution passed](https://github.com/UQcsse3200/2026-studio-3/actions/runs/34493583946/job/102926234783?pr=184)
-- [Final integration verification PR #228](https://github.com/UQcsse3200/2026-studio-3/pull/228)
+- [PR #213 — EVENT and SHOP map integration](https://github.com/UQcsse3200/2026-studio-3/pull/213)
+- [PR #216 — shared persistent player state](https://github.com/UQcsse3200/2026-studio-3/pull/216)
+- [PR #229 — acceptance regression tests](https://github.com/UQcsse3200/2026-studio-3/pull/229)
+- [PR #232 — final Team 2 Sprint 2 merge](https://github.com/UQcsse3200/2026-studio-3/pull/232)
+- [PR #237 — lethal Chance outcome lifecycle fix](https://github.com/UQcsse3200/2026-studio-3/pull/237)
+
+The acceptance regression tests are present in the final merged repository. They cover the production Chance and Shop round trip, duplicate or stale completion protection, failed-purchase atomicity and map progression invariants.
 
 The overall fork workflow on PR #184 is red only because the fork cannot access the repository Discord webhook secret. The test execution and Java formatting steps passed. The regression test must be re-published from an upstream `task/*` branch and re-run on the latest feature commit before merge.
 
 ## Known limitations and remaining sign-off
 
-- Team 2's final `Feature-2-Sprint2` to `main` pull request is still required.
-- The acceptance regression test is not yet present on the current upstream feature branch because PR #184 was opened from a fork. It must be moved to `task/127-encounter-acceptance-testing`.
-- M3 card and no-effect outcomes, M4 double-action behaviour and M5 UI failure feedback need final manual evidence.
-- After the final merge, run the complete test suite and formatting checks on `main`, then replace pending evidence with the final PR and commit links.
+- The Team 2 Sprint 2 feature was merged into `main` through [PR #232](https://github.com/UQcsse3200/2026-studio-3/pull/232).
+- The final merge commit is `07b87be9de6b900f92fd5c72c07949434900865e`.
+- M3 card and no-effect outcomes do not yet have complete retained manual evidence.
+- M4 duplicate UI action behaviour and M5 failure-message presentation do not yet have retained screenshots or recordings.
+- These remaining manual evidence limitations do not remove the automated regression coverage for lifecycle completion, failed-purchase atomicity and map progression.
 
 ## Related documentation
 
