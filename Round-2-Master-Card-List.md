@@ -139,7 +139,7 @@ That is ten of the twenty-six cards in the config.
 
 ### Armour removal is permanent
 
-`clearArmor()` and `resetBlock()` have no production call sites, so armour removed by SUNDER does not return at end of turn, and armour granted by FORTIFY persists indefinitely. Same root cause as the duration issue above. The class JavaDoc for `CombatStatsComponent` documents this explicitly: block is intended to reset once per turn via `resetBlock()`, but the reset timing is not yet wired up.
+`clearArmour()` and `resetBlock()` have no production call sites, so armour removed by SUNDER does not return at end of turn, and armour granted by FORTIFY persists indefinitely. Same root cause as the duration issue above. The class JavaDoc for `CombatStatsComponent` documents this explicitly: block is intended to reset once per turn via `resetBlock()`, but the reset timing is not yet wired up.
 
 ### Two divergent effect application paths
 
