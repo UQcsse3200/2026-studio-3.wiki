@@ -1,6 +1,6 @@
 ## Overview
 
-The Chance Encounter System handles non-combat EVENT rooms. Each encounter presents several choices and resolves the selected choice into a health, currency, card, combined, or no-effect outcome.
+The Chance Encounter System handles non-combat EVENT rooms. Each encounter presents choices that can resolve to a health, currency, card, combined, or no-effect outcome; special encounters can advance through further choices or delegate to another flow.
 
 Encounters are loaded from validated JSON configuration and selected using configured weights. The runtime integrates with persistent player state, the shared Card Library, and the shared `PlayerDeck`. Stable encounter and choice IDs allow display text to change without breaking configuration, resolution logic, or tests.
 
@@ -12,16 +12,20 @@ Encounters are loaded from validated JSON configuration and selected using confi
 | `ChanceEncounterConfigValidator` | Validates encounter IDs, choices, outcomes, weights, and optional card rewards. |
 | `ChanceEncounterFactory` | Provides the configured encounter pool. |
 | `ChanceEncounterSelector` | Selects an encounter according to its configured weight. |
-| `ChanceEncounter`, `ChanceChoice`, `ChanceOutcome` | Immutable domain model for encounters and outcomes. |
-| `EncounterGameArea` | Creates the production adapters, selects an encounter, and launches its display. |
+| `ChanceEncounter`, `ChanceChoice`, `ChanceOutcome` | Immutable domain model for encounters and outcomes. Runtime outcomes can contain ordered card rewards. |
+| `ChanceEncounterBehaviourFactory` | Selects fixed ordinary, Wishing Fountain, Dice, or Card Fusion choice behaviour for the selected encounter ID. |
+| `ChanceEncounterBehaviour`, `ChanceBehaviourResult` | Resolve a choice to an outcome, another choice stage, an invalid choice, or a delegated flow. |
+| `EncounterGameArea` | Creates production adapters, selects an encounter, starts its session, and exposes the selected Card Fusion flow to a future player-facing UI. |
 | `EncounterFlowController` | Coordinates Chance and Shop encounters and filters completion callbacks. |
-| `ChanceEncounterSession` | Controls choice resolution, retry, cancellation, and completion. |
-| `ChanceOutcomeApplier` | Applies health, currency, and card outcomes transactionally. |
-| `ChanceEncounterDisplay` | Displays choices, results, and the Continue action. |
+| `ChanceEncounterSession` | Controls choice resolution, staged choices, delegation, retry, cancellation, and completion. |
+| `ChanceOutcomeApplier` | Applies ordinary health, currency, and card outcomes transactionally. |
+| `CardFusionEncounterFlow` | Bridges a delegated Event session to the existing Card Fusion domain service and completes the Event after success or Leave. |
+| `CardFusionService` | Owns Fusion validation, deck mutation, Rare reward selection, and the once-per-run rule; it is not reimplemented in the Event layer. |
+| `ChanceEncounterDisplay` | Displays normal choices/results and refreshes staged Dice choices. A player-facing delegated Fusion UI is not yet connected. |
 | `ComponentPlayerStateAdapter` | Connects outcomes to the player’s health and inventory components. |
 | `CardServiceCatalogAdapter` | Validates card IDs through the shared `CardService`. |
 | `PlayerDeckAdapter` | Adds rewards to the shared `PlayerDeck` and supports exact rollback. |
-| `RunState`, `PlayerRunState` | Preserve player state and deck contents across game areas. |
+| `RunState`, `PlayerRunState` | Preserve player state and deck contents across game areas; `RunState` also tracks the Fusion allowance. |
 
 ```mermaid
 classDiagram
@@ -33,6 +37,17 @@ classDiagram
     class ChanceEncounter
     class ChanceChoice
     class ChanceOutcome
+    class ChanceEncounterBehaviourFactory
+    class ChanceEncounterBehaviour {
+        <<interface>>
+    }
+    class ChanceBehaviourResult
+    class FixedChanceEncounterBehaviour
+    class WishingFountainEncounterBehaviour
+    class DiceEncounterBehaviour
+    class CardFusionEncounterBehaviour
+    class CardFusionEncounterFlow
+    class CardFusionService
     class ChanceEncounterDisplay
     class EncounterFlowController
     class ChanceEncounterSession
@@ -63,8 +78,11 @@ classDiagram
 
     EncounterGameArea --> ChanceEncounterFactory
     EncounterGameArea --> ChanceEncounterSelector
+    EncounterGameArea --> ChanceEncounterBehaviourFactory
     EncounterGameArea --> ChanceEncounterDisplay
     EncounterGameArea --> EncounterFlowController
+    EncounterGameArea --> CardFusionEncounterFlow : Fusion only
+    EncounterGameArea --> RunState : active run
     EncounterGameArea --> PlayerRunState : shared state
     EncounterGameArea --> PlayerDeck : shared deck
 
@@ -75,12 +93,23 @@ classDiagram
 
     ChanceEncounter "1" o-- "*" ChanceChoice
     ChanceChoice --> ChanceOutcome
+    ChanceEncounterBehaviourFactory --> ChanceEncounterBehaviour
+    FixedChanceEncounterBehaviour ..|> ChanceEncounterBehaviour
+    WishingFountainEncounterBehaviour ..|> ChanceEncounterBehaviour
+    DiceEncounterBehaviour ..|> ChanceEncounterBehaviour
+    CardFusionEncounterBehaviour ..|> ChanceEncounterBehaviour
+    ChanceEncounterBehaviour --> ChanceBehaviourResult
 
     ChanceEncounterDisplay --> ChanceEncounterSession
     EncounterFlowController --> ChanceEncounterSession : creates
     EncounterFlowController --> ChanceOutcomeApplier
     ChanceEncounterSession --> ChanceEncounter
+    ChanceEncounterSession --> ChanceEncounterBehaviour
     ChanceEncounterSession --> ChanceOutcomeApplier
+    CardFusionEncounterFlow --> ChanceEncounterSession : completeDelegated
+    CardFusionEncounterFlow --> CardFusionService : delegates Fusion
+    CardFusionEncounterFlow --> RunState : active run
+    CardFusionService --> RunState : deck and allowance
 
     ChanceOutcomeApplier --> PlayerStateGateway
     ChanceOutcomeApplier --> CardCatalogGateway
@@ -125,7 +154,7 @@ Each choice contains:
 {
   "id": "wandering-healer",
   "description": "...",
-  "weight": 2,
+  "weight": 1,
   "choices": [
     {
       "id": "accept-bandage",
@@ -139,6 +168,8 @@ Each choice contains:
   ]
 }
 ```
+
+The zero-delta JSON outcomes for Wishing Fountain, Dice, and Card Fusion are catalogue placeholders. Their runtime behaviour, not those placeholder values, determines a wish result, a terminal Dice reward, or delegation to Fusion.
 
 Configuration validation rejects:
 
@@ -155,7 +186,7 @@ Configuration validation rejects:
 
 `loadEncounters()` performs structural validation and validates the form of `cardRewardId`. Because it has no card catalog, it cannot reject an unknown but syntactically valid card ID.
 
-`loadEncountersWithCatalog(CardCatalogGateway)` also verifies that every configured card reward exists. Production loading uses this catalog-aware path.
+`loadEncountersWithCatalog(CardCatalogGateway)` also verifies that every configured card reward exists. Production loading uses this catalog-aware path. Runtime-generated card rewards are validated through `ChanceOutcomeApplier` before addition to the deck.
 
 ## Weighted Selection
 
@@ -163,25 +194,43 @@ Configuration validation rejects:
 
 It calculates the total pool weight, draws a value from that range using an injected `Random`, and finds the corresponding cumulative-weight interval. Injecting the random source allows deterministic boundary and seeded tests.
 
-The current pool has a total weight of 17.
+The seven configured Events have a total weight of **10**. Wishing Fountain, Dice Game, and Card Fusion each have weight 2 and a **20%** initial selection chance; each of the four ordinary Events has weight 1 and a **10%** initial selection chance. Selection does not remove Card Fusion from the pool after its once-per-run allowance has been used; the Fusion service reports it unavailable if attempted again.
 
 ## Current Encounter Pool
 
-| Encounter ID | Weight | Choice IDs and outcomes |
+| Encounter ID | Weight | Initial choice IDs and outcomes |
 | --- | ---: | --- |
-| `mysterious-shrine` | 3 | `make-offering`: −10 health and +25 gold; `leave`: no effect |
-| `healing-spring` | 2 | `drink`: +15 health; `leave`: no effect |
-| `forgotten-cache` | 3 | `take-coins`: +15 gold; `leave`: no effect |
-| `wandering-healer` | 2 | `purchase-remedy`: +20 health and −10 gold; `accept-bandage`: add `bandage`; `decline`: no effect |
-| `flooded-crossing` | 3 | `hire-ferryman`: −8 gold; `ford-river`: −8 health; `wait`: no effect |
-| `abandoned-mine` | 2 | `search-tunnels`: −12 health and +30 gold; `leave`: no effect |
-| `roadside-riddle` | 2 | `answer-riddle`: +12 gold; `walk-on`: no effect |
+| `wishing-fountain` | 2 | `make-wish`: runtime Wishing Fountain outcome; `leave`: no effect |
+| `dice-game` | 2 | `low` / `high`: begin a staged two-dice game; later stages offer `take` / `double-down` or `cash-out` / `continue` |
+| `card-fusion` | 2 | `fuse`: delegate to the Fusion flow; `leave`: normal no-effect Event outcome before delegation |
+| `mysterious-shrine` | 1 | `make-offering`: −10 health and +25 gold; `leave`: no effect |
+| `wandering-healer` | 1 | `purchase-remedy`: +20 health and −10 gold; `accept-bandage`: add `bandage`; `decline`: no effect |
+| `flooded-crossing` | 1 | `hire-ferryman`: −8 gold; `ford-river`: −8 health |
+| `abandoned-mine` | 1 | `search-tunnels`: −12 health and +30 gold; `leave`: no effect |
+
+### Wishing Fountain
+
+`make-wish` rolls once from 0–99: 0–49 (50%) gives +20 health, 50–79 (30%) gives one uniformly selected eligible card, and 80–99 (20%) gives no effect. Eligible rewards are the distinct nonblank IDs of registered base-card definitions returned by `CardService.getAllCards()`, sorted before selection; there is no rarity restriction. `leave` gives no effect without rolling. The health and card results use the existing outcome applier and persistent deck integration.
+
+### Dice Game
+
+The player predicts `low` (total 2–6) or `high` (8–12) on two six-sided dice. A correct first-round prediction creates a 15-gold stake, an incorrect prediction ends with no reward, and a 7 opens `take` / `double-down`. Taking creates a 10-gold stake. Double-down can create a 30-gold stake or, after one final Lucky Seven tier, a 60-gold stake; incorrect predictions lose the stake. Every positive 10, 15, 30, or 60-gold path converges on `cash-out` / `continue`.
+
+Cashing out awards the stake. Continuing risks it in round two, where successful paths preserve the stake and award one, two, or three cards according to the completed Lucky Seven tier; an incorrect prediction loses everything. The final tier treats another 7 as the jackpot and does not nest again. Dice rewards are applied only at terminal resolution. Dice card draws use the same registered-ID eligibility rule as Wishing Fountain and may produce duplicate card IDs.
+
+### Card Fusion
+
+Card Fusion is selected by the same weighted EVENT selector as every other encounter. Its initial `fuse` choice delegates the session; the initial `leave` choice instead resolves a normal no-effect outcome, after which Continue completes the Event. These two exits must not be conflated with `CardFusionEncounterFlow.leave()` after delegation.
+
+The delegated flow uses the active shared `RunState` and its persistent `PlayerDeck`. `CardFusionEncounterFlow` exposes eligible owned Common `CardInstance`s and passes three selected, distinct instance IDs to `CardFusionService`. Different instances of the same card name are allowed. The Fusion service owns validation, removal of three Common instances, uniform random Rare reward selection, and the once-per-run allowance. The Event layer does not duplicate those rules.
+
+Successful Fusion completes the delegated Event and returns through the normal encounter callback. Invalid selections, missing deck instances, or non-Common cards leave the deck and allowance unchanged and keep the delegated Event open for retry or Leave. If Fusion was already used or no Rare reward is available, Fusion cannot succeed but the player can still leave. `CardFusionEncounterFlow.leave()` completes the delegated Event without changing the deck or consuming the allowance.
 
 ## Runtime Flow
 
-`EncounterGameArea` loads the catalog-validated pool, selects one weighted encounter, and asks `EncounterFlowController` to start a session. The display submits the selected choice to that session.
+`EncounterGameArea` loads the catalog-validated pool, calls `ChanceEncounterSelector.select()`, creates the selected `ChanceEncounterBehaviour`, and asks `EncounterFlowController.startChance(nodeId, encounter, behaviour)` to start a session. Ordinary Events use `FixedChanceEncounterBehaviour`; Wishing Fountain and Dice use runtime behaviours; Card Fusion uses a behaviour that returns a delegated result for `fuse`.
 
-A successful result locks the choice buttons and reveals Continue. The map completion callback is sent only after Continue is selected.
+For an ordinary or terminal runtime outcome, the display submits a choice to the session, which applies the outcome. A successful result locks the choice buttons and reveals Continue. The map completion callback is sent only after Continue is selected. Dice instead returns `AWAITING_CHOICE` at intermediate stages; the session exposes the current choices, prompt, stage feedback, and latest dice roll, and `ChanceEncounterDisplay` refreshes the choices.
 
 ```mermaid
 sequenceDiagram
@@ -190,6 +239,7 @@ sequenceDiagram
     participant Factory as ChanceEncounterFactory
     participant Catalog as CardCatalogGateway
     participant Selector as ChanceEncounterSelector
+    participant Behaviours as ChanceEncounterBehaviourFactory
     participant Flow as EncounterFlowController
     participant UI as ChanceEncounterDisplay
     participant Session as ChanceEncounterSession
@@ -201,50 +251,56 @@ sequenceDiagram
     Area->>Factory: createInitialEncounters(catalog)
     Factory->>Catalog: validate configured card rewards
     Factory-->>Area: encounter pool
-    Area->>Selector: selectEncounter()
+    Area->>Selector: select()
     Selector-->>Area: weighted encounter
-    Area->>Flow: startChance(nodeId, encounter)
+    Area->>Behaviours: create(encounter, random, cardService)
+    Behaviours-->>Area: selected behaviour
+    Area->>Flow: startChance(nodeId, encounter, behaviour)
     Flow-->>Area: session
     Area->>UI: display session
 
     Player->>UI: select choice
     UI->>Session: resolveChoice(choiceId)
-    Session->>Applier: apply(outcome)
-
-    opt Card reward
-        Applier->>Catalog: validate card ID
-        Applier->>Deck: addCard(cardId)
-        Note over Deck: Addition remains pending
-    end
-
-    opt Currency change
-        Applier->>State: setCurrency(target)
-    end
-
-    opt Health change
-        Applier->>State: applyDirectHealthChange(delta)
-        Note over State: Final irreversible gameplay mutation
-    end
-
-    alt Outcome applied
-        opt Pending card reward
-            Applier->>Deck: commitCardAddition()
+    alt Intermediate Dice stage
+        Session-->>UI: AWAITING_CHOICE
+        UI->>Session: getAvailableChoices(), getChoicePrompt(), getLastDiceRoll()
+        UI-->>Player: show next stage
+    else Normal terminal outcome
+        Session->>Applier: apply(outcome)
+        loop Validate every card reward, if any
+            Applier->>Catalog: validate card ID
         end
-        Applier-->>Session: APPLIED
-        Session-->>UI: successful resolution
-        Player->>UI: Continue
-        UI->>Session: complete()
-        Session->>Flow: completion
-        Flow->>Callback: onEncounterComplete(nodeId, true)
-    else Health unchanged after failure
-        Applier->>State: restore currency if required
-        Applier->>Deck: roll back exact card if required
-        Applier-->>Session: failure with state restored
-    else Health changed before failure
-        Note over Applier,State: Avoid unsafe rollback after a possible health or death event
-        Applier-->>Session: ROLLBACK_FAILED
+        loop Add each validated card reward
+            Applier->>Deck: addCard(cardId)
+            Note over Deck: Additions remain pending
+        end
+        opt Currency change
+            Applier->>State: setCurrency(target)
+        end
+        opt Health change
+            Applier->>State: applyDirectHealthChange(delta)
+            Note over State: Final irreversible gameplay mutation
+        end
+        alt Outcome applied
+            Applier->>Deck: commit pending card additions, if any
+            Applier-->>Session: APPLIED
+            Session-->>UI: successful resolution
+            Player->>UI: Continue
+            UI->>Session: complete()
+            Session->>Flow: completion
+            Flow->>Callback: onEncounterComplete(nodeId, true)
+        else Failure before health changed
+            Applier->>State: restore currency if required
+            Applier->>Deck: roll back exact added cards if required
+            Applier-->>Session: failure with state restored
+        else Health changed before failure
+            Note over Applier,State: Do not assume an irreversible health event can be rolled back
+            Applier-->>Session: ROLLBACK_FAILED
+        end
     end
 ```
+
+For Card Fusion, `EncounterGameArea` constructs `CardFusionEncounterFlow` only when `card-fusion` is selected and exposes it through **`EncounterGameArea.getCardFusionEncounterFlow()`**. This is the Event backend-to-UI handoff. The UI must resolve the introductory `fuse` choice first; the session then reports `DELEGATED` and waits. The intended UI can call `getEligibleCards()`, `fuse(selectedInstanceIds)`, or `leave()` on that flow. Success or delegated Leave calls `ChanceEncounterSession.completeDelegated()`, which returns the active node through `EncounterFlowController` exactly once. The current `ChanceEncounterDisplay` does not yet consume this flow or present a card-selection UI, so this is a backend integration boundary, not a claim of completed player-facing Fusion interaction.
 
 ## Outcome Application and Transaction Safety
 
@@ -253,17 +309,17 @@ sequenceDiagram
 - exact currency arithmetic;
 - sufficient currency for a cost;
 - target health clamped between zero and maximum health;
-- the configured card ID;
-- whether the deck can accept the card.
+- every runtime card reward ID;
+- whether the deck can accept each card.
 
 The mutation order is:
 
-1. Add a card reward as a pending deck transaction.
+1. Add each card reward as a pending deck transaction.
 2. Apply and verify the currency change.
 3. Apply direct health as the final irreversible gameplay mutation.
 4. Commit the pending card transaction metadata after successful health application.
 
-The final commit only clears rollback metadata; it does not perform another gameplay mutation.
+The final commit only clears rollback metadata; it does not perform another gameplay mutation. Multiple card rewards, including duplicate IDs from Dice, retain their order; rollback removes each exact new card in reverse order.
 
 Direct health uses `PlayerStateGateway.applyDirectHealthChange`. Its production implementation delegates to `CombatStatsComponent`, bypassing armour and block for direct damage while preserving health clamping and normal death-event behavior.
 
@@ -272,41 +328,41 @@ Direct health uses `PlayerStateGateway.applyDirectHealthChange`. Its production 
 | Failure | Result |
 | --- | --- |
 | Validation fails before mutation | Return the relevant failure without changing player state. |
-| Card addition fails | Stop before currency or health changes. |
-| Currency update fails | Restore the currency snapshot and roll back the exact pending card. |
-| Health rejects or throws while health remains unchanged | Restore currency and roll back the exact pending card. |
+| A card addition fails | Stop before currency or health changes and roll back earlier pending additions. |
+| Currency update fails | Restore the currency snapshot and roll back the exact pending cards. |
+| Health rejects or throws while health remains unchanged | Restore currency and roll back the exact pending cards. |
 | Health changed before an exception or verification failure | Treat the health operation as potentially irreversible, retain the preceding state changes, and return `ROLLBACK_FAILED`. |
 | A rollback cannot restore the original state | Return `ROLLBACK_FAILED` rather than reporting a complete rollback. |
 
-A fully rolled-back failure leaves the session unresolved and can be retried without accumulating the rewarded card. A partial failure reported as `ROLLBACK_FAILED` must not be assumed to be automatically safe to retry.
+A fully rolled-back failure leaves the session unresolved and can be retried without accumulating rewarded cards. A partial failure reported as `ROLLBACK_FAILED` must not be assumed to be automatically safe to retry. Fusion failures are returned by the separate `CardFusionService`/`CardFusionEncounterFlow` path, not by applying a fake Chance outcome.
 
 ## Player, Card, and Deck Integration
 
 ### Persistent player state
 
-`RunState` owns the shared `PlayerRunState` and `PlayerDeck`. `EncounterGameArea` restores the shared player state when the area is created and captures resulting health and currency when the area is disposed.
+`RunState` owns the shared `PlayerRunState` and `PlayerDeck`. `EncounterScreen` supplies the active `RunState`, shared player state, and persistent deck to `EncounterGameArea`. The area restores player state when created and captures resulting health and currency when disposed.
 
-This allows Chance outcomes to persist across later rooms.
+This allows Chance outcomes to persist across later rooms. Card Fusion uses the same active `RunState` to access that deck and its once-per-run Fusion flag.
 
 ### Card catalog
 
 `CardServiceCatalogAdapter` implements `CardCatalogGateway` using `CardService.getCard`. Production wiring supplies the shared Team 6 `CardLibrary`, which implements `CardService`.
 
-This allows configuration loading and outcome application to reject unknown card reward IDs.
+This allows configuration loading and outcome application to reject unknown card reward IDs. Wishing Fountain and Dice build their random reward pools from registered `CardService.getAllCards()` definitions; Fusion's Rare selection remains owned by `CardFusionService`.
 
 ### Shared deck
 
-When a shared `PlayerDeck` is supplied, `EncounterGameArea` wraps it with `PlayerDeckAdapter`. Successful card rewards are added to that deck and persist through `RunState`.
+When a shared `PlayerDeck` is supplied, `EncounterGameArea` wraps it with `PlayerDeckAdapter`. Successful normal Event card rewards are added to that deck and persist through `RunState`. Fusion instead uses `CardFusionService` on the same run-scoped deck.
 
-A fallback `InventoryDeckAdapter` remains available for construction paths without a shared deck.
+A fallback `InventoryDeckAdapter` remains available for construction paths without a shared deck. Production map encounters supply the shared deck and `RunState`.
 
 ### Duplicate cards and exact rollback
 
 Duplicate card IDs are permitted by the current deck model.
 
-`PlayerDeckAdapter` records the instance ID and insertion index of the newly added `CardInstance`. Rollback removes only that exact instance, leaving pre-existing cards with the same card ID unchanged.
+`PlayerDeckAdapter` records the instance ID and insertion index of each newly added `CardInstance`. Rollback removes only those exact instances, leaving pre-existing cards with the same card ID unchanged. Fusion selects distinct card **instances**, not necessarily distinct card IDs.
 
-Card rewards produce visible display text. For example, the configured `bandage` reward is shown as:
+For a single card reward, the Chance display produces text such as:
 
 > You receive the Bandage card.
 
@@ -317,20 +373,24 @@ Card rewards produce visible display text. For example, the configured `bandage`
 For Chance encounters:
 
 - invalid choices do not resolve the session;
-- failed outcomes do not become successful resolutions;
+- failed ordinary outcomes do not become successful resolutions;
 - fully rolled-back failures may be retried;
-- a successful choice can be resolved only once;
-- the display disables further choices after success;
-- Continue completes the encounter and forwards the integer node ID;
-- the completion callback is sent once;
-- the controller clears its active encounter before forwarding completion;
+- staged Dice choices keep the session open and apply no stake until a terminal outcome;
+- a successful normal outcome can be resolved only once;
+- the display disables further choices after successful normal resolution;
+- Continue completes a normal outcome and forwards the integer node ID;
+- `fuse` enters delegated state without completing the Event or applying a Chance outcome;
+- successful Fusion or delegated `CardFusionEncounterFlow.leave()` completes the Event via `completeDelegated()`;
+- the completion callback is sent once, and the controller clears its active encounter before forwarding completion;
 - cancellation before completion reports an unsuccessful completion once.
 
-The current Chance display does not expose a dedicated cancel button, although cancellation is supported by the session API.
+Initial Card Fusion `leave` is **not** delegated Leave: it is a normal no-effect choice that needs the display's Continue action to complete. The current Chance display does not expose a dedicated cancel button, although cancellation is supported by the session API.
 
 ## Testing
 
-Sprint 2 tests cover:
+### Historical Sprint 2 verification
+
+Sprint 2 tests covered:
 
 - valid and invalid configuration, numeric boundaries, duplicate IDs, and catalog-aware card validation;
 - weighted selection boundaries, deterministic random behavior, and weight overflow;
@@ -343,23 +403,37 @@ Sprint 2 tests cover:
 - production encounter wiring and exactly-once map progression;
 - compatibility with existing Shop transactions.
 
-The focused Chance, deck, Shop, encounter-flow, and shared-state regression suite recorded **135/135 passing tests** before and after Team 2 integration. Verification used fresh JDK 21 compilation and standalone JUnit execution.
+At that Sprint 2 checkpoint, the focused Chance, deck, Shop, encounter-flow, and shared-state regression suite recorded **135/135 passing tests** before and after Team 2 integration. Verification used fresh JDK 21 compilation and standalone JUnit execution. This is retained as historical evidence and is not the current Sprint 3 catalogue test count.
 
-Gradle did not reach task execution in the Codex sandbox because of the known sandbox loopback initialization error. The environment limitation was recorded separately and was not represented as a successful Gradle run.
+### Sprint 3 verification
+
+Sprint 3 tests additionally cover:
+
+- the exact seven-entry catalogue, weights, choice IDs, and all-event deterministic selection (`ChanceEncounterConfigLoaderTest`, `ChanceEncounterFactoryTest`, `ChanceEncounterSelectorTest`);
+- Wishing Fountain's 50/30/20 boundaries, +20 health, eligible-card selection, no effect, and Leave (`WishingFountainEncounterBehaviourTest`);
+- Dice stage-specific choices, finite Lucky Seven tiers, 10/15/30/60-gold stakes, round-two one/two/three-card rewards, duplicate cards, losses, and terminal-only application (`DiceEncounterBehaviourTest`, `ChanceEncounterDisplayTest`);
+- behaviour routing, delegated session completion, exact-once callbacks, and multi-card outcome rollback (`ChanceEncounterBehaviourFactoryTest`, `ChanceEncounterSessionTest`, `EncounterFlowControllerTest`, `ChanceOutcomeApplierTest`);
+- Card Fusion's owned-instance/rarity rules in the Fusion domain, and the Event bridge's shared deck, retry, unavailable, initial Leave, and delegated Leave paths (`CardFusionServiceTest`, `CardFusionEncounterFlowTest`, `EncounterGameAreaTest`).
+
+Yihan reported **BUILD SUCCESSFUL** for focused Card Fusion/Event integration tests and full `:core:test` after the final Event integration commit. Those are manually run Gradle results; this documentation update does not claim a new Gradle run. An earlier Codex sandbox could not reach Gradle task execution because of a loopback initialization error; it was not represented as a successful sandbox run.
 
 ## Current Limitations and Deferred Work
 
-- **Card Upgrade:** Chance-triggered card upgrading was deferred while the cross-team interaction boundary was still being finalised. Core card rewards do not depend on that deferred integration.
+- **Card Fusion UI:** The backend provides `EncounterGameArea.getCardFusionEncounterFlow()`, but the current `ChanceEncounterDisplay` does not consume it or provide three-card selection, delegated failure/retry, or delegated Leave controls. The Event backend integration is present; player-facing UI integration remains pending.
+- **Fusion availability in the pool:** Card Fusion retains its configured selection weight even after a run has used its one Fusion. The service reports `FUSION_ALREADY_USED`; a delegated player-facing UI must still offer Leave.
+- **Card Upgrade:** Chance-triggered card upgrading was deferred in Sprint 2 while the cross-team interaction boundary was still being finalised and remains outside the current encounter pool. Core card rewards and Fusion integration do not depend on it.
 - **Partial health failure:** If health changed before an exception was observed, earlier card and currency changes are retained because reversing them could conflict with an irreversible health or death event.
 - **Retry after partial failure:** Duplicate-safe retry is guaranteed for fully rolled-back failures, not for `ROLLBACK_FAILED` partial outcomes.
 - **Catalog-less loading:** The loader overload without a card catalog cannot reject unknown but syntactically valid card IDs. Production uses catalog-aware loading.
 - **Cancellation UI:** Cancellation exists in the session API but is not exposed as a dedicated Chance display control.
-- **Card display names:** Reward text is derived from the stable card ID rather than richer Card Library display metadata.
+- **Card display names:** Reward text is derived from the stable card ID rather than richer Card Library display metadata. The current Chance display formats only the first card ID of a multi-card Dice outcome.
 - **Legacy deck fallback:** Persistent rewards use the shared `PlayerDeck`; `InventoryDeckAdapter` remains as a fallback when no shared deck is supplied.
 
 ## Related Issue and Pull Requests
 
-- [Issue #148 — Chance Encounter Expansion & Final Player/Card Integration](https://github.com/UQcsse3200/2026-studio-3/issues/148)
+- [Issue #265 — Team 2 Sprint 3 Special Events, Conditional Rewards and Campfire](https://github.com/UQcsse3200/2026-studio-3/issues/265)
+- [Issue #266 — Event System Refactor & Special Events](https://github.com/UQcsse3200/2026-studio-3/issues/266)
+- [Issue #148 — Chance Encounter Expansion & Final Player/Card Integration (Sprint 2)](https://github.com/UQcsse3200/2026-studio-3/issues/148)
 - [PR #232 — Team 2 Sprint 2 integration into main](https://github.com/UQcsse3200/2026-studio-3/pull/232)
 - [PR #215 — Direct player-health API integration](https://github.com/UQcsse3200/2026-studio-3/pull/215)
 - [PR #216 — Shared player and run-state integration](https://github.com/UQcsse3200/2026-studio-3/pull/216)
@@ -368,4 +442,4 @@ Gradle did not reach task execution in the Codex sandbox because of the known sa
 
 ## AI Assistance Disclosure
 
-AI tools, including Codex, assisted with implementation support, code review, verification troubleshooting, and preparation of the Sprint 2 documentation. Outputs were checked against repository source, tests, and Git history. Full AI-use details, prompts, incorporated outputs, and verification are disclosed in the Sprint 2 Achievement Form.
+AI tools, including Codex, assisted with implementation support, code review, verification troubleshooting, and preparation of the Sprint 2 documentation and this Sprint 3 Wiki update. Outputs were checked against repository source, tests, and Git history. Full Sprint 2 AI-use details, prompts, incorporated outputs, and verification were disclosed in the Sprint 2 Achievement Form. Sprint 3 AI use must be recorded through the corresponding course-required disclosure process; this Wiki page does not replace that formal disclosure.
