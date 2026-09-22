@@ -1,8 +1,8 @@
-Team 7 | Health/Death: stable, Armor/Block: stable, Status Effects: framework stable, turn-wiring pending | Issues: #47
+Team 7 | Health/Death: stable, Armour/Block: stable, Status Effects: framework stable, turn-wiring pending | Issues: #47
 
 ## Overview
 This page describes how other teams interact with the player's combat stats. The
-component is `CombatStatsComponent` — health, max health, death, armor, and status
+component is `CombatStatsComponent` — health, max health, death, armour, and status
 effects all live here for both the player and enemies. Method signatures below are
 stable; you may call your code against them.
 
@@ -29,7 +29,7 @@ Tests / isolated usage — no factory needed
 
 `entity.addComponent(stats);`
 
-`stats.takeDamage(15);`      // health drops, block/armor absorb first
+`stats.takeDamage(15);`      // health drops, block/armour absorb first
 
 `stats.heal(5);`              // heal cannot exceed max health
 
@@ -45,7 +45,7 @@ Tests / isolated usage — no factory needed
 | `int getMaxHealth()` | Max health |
 | `void setHealth(int health)` | Sets health directly, floored at 0, capped at max — prefer `takeDamage`/`heal` unless you have a reason to bypass them |
 | `void heal(int health)` | Adds health, ignores non-positive amounts, capped at max |
-| `void takeDamage(int damage)` | Pipeline: block absorption → armor absorption → health. No longer applies status-effect damage modifiers internally — see Status Effects section. Fires the death event exactly once |
+| `void takeDamage(int damage)` | Pipeline: block absorption → armour absorption → health. No longer applies status-effect damage modifiers internally — see Status Effects section. Fires the death event exactly once |
 | `public Boolean isDead()` | True when health is 0 |
 | `void setMaxHealth(int)` / `void addMaxHealth(int)` | Floored at a minimum of 1 |
 
@@ -53,33 +53,33 @@ Tests / isolated usage — no factory needed
 
 `CombatStatsComponent stats = entity.getComponent(CombatStatsComponent.class);`
 
-`stats.takeDamage(8);`   // a card deals 8 damage — routes through armor/status first
+`stats.takeDamage(8);`   // a card deals 8 damage — routes through armour/status first
 
 `if (stats.isDead()) {
   // handle death
 }`
 
 
-## Armor
-Permanent damage-reduction pool. Unlike Block (see below), Armor persists
-until consumed by incoming damage or explicitly cleared via `clearArmor()`
+## Armour
+Permanent damage-reduction pool. Unlike Block (see below), Armour persists
+until consumed by incoming damage or explicitly cleared via `clearArmour()`
 — it does not reset automatically at any point in the turn cycle.
 
 | Method | Description |
 |---|---|
-| `int getArmor()` | Current armor |
-| `void setArmor(int armor)` | Clamped to a minimum of 0 |
-| `void addArmor(int amount)` | Adds armor, non-positive amounts ignored |
-| `void clearArmor()` | Sets armor to 0 |
+| `int getArmour()` | Current armour |
+| `void setArmour(int armour)` | Clamped to a minimum of 0 |
+| `void addArmour(int amount)` | Adds armour, non-positive amounts ignored |
+| `void clearArmour()` | Sets armour to 0 |
 
 ### Usage
 
-`stats.addArmor(5);`   // a defend card resolves
-// 20 health, 5 armor, takes 8 damage -> armor absorbs 5, remaining 3 reduces health
+`stats.addArmour(5);`   // a defend card resolves
+// 20 health, 5 armour, takes 8 damage -> armour absorbs 5, remaining 3 reduces health
 
 ## Block
 Per-turn damage-reduction pool, matching the "Slay the Spire" style block
-mechanic (Team 6). Unlike Armor, Block is intended to reset to 0 once per
+mechanic (Team 6). Unlike Armour, Block is intended to reset to 0 once per
 turn regardless of whether it was consumed.
 
 | Method | Description |
@@ -96,13 +96,13 @@ turn regardless of whether it was consumed.
 
 ### Damage resolution order
 `takeDamage(int damage)` absorbs incoming damage in this order: block first,
-then any remaining damage is absorbed by armor, then the remainder reduces
+then any remaining damage is absorbed by armour, then the remainder reduces
 health.
 
 `stats.addBlock(3);`
-`stats.addArmor(4);`
+`stats.addArmour(4);`
 `stats.takeDamage(10);`
-// 10 damage -> block absorbs 3, remaining 7 -> armor absorbs 4, remaining 3 -> health -3
+// 10 damage -> block absorbs 3, remaining 7 -> armour absorbs 4, remaining 3 -> health -3
 
 
 ## Status Effects
@@ -164,7 +164,7 @@ controller calls into it, not the reverse.
 | Method | Description |
 |---|---|
 | `void attack(Entity target, int cardDamage)` | Deals cardDamage + baseAttack to the target, scaled by status-effect modifiers, then routed through takeDamage(). No-op if target is null or either entity lacks a CombatStatsComponent|
-| `void defend(int amount)` | Adds amount to the player's armor |
+| `void defend(int amount)` | Adds amount to the player's armour |
 
 ### Usage
 
@@ -173,14 +173,14 @@ controller calls into it, not the reverse.
 `behaviour.attack(enemyEntity, 5);`   // a 5-damage card resolves
 // player baseAttack 5, no status effects -> 10 damage to the enemy
 
-`behaviour.defend(5);`   // a defend card resolves -> player gains 5 armor
+`behaviour.defend(5);`   // a defend card resolves -> player gains 5 armour
 
 ### Damage calculation
 
 `attack()` computes cardDamage + baseAttack, then applies the attacker's
 outgoing modifier (FEEBLE → 0.75×) and the target's incoming modifier
 (VULNERABLE → 1.5×), rounds to the nearest int, and passes the result to
-takeDamage() — so block and armor still absorb as normal.
+takeDamage() — so block and armour still absorb as normal.
 
 `playerStats.applyStatusEffect("FEEBLE", 1, 2);`
 `enemyStats.applyStatusEffect("VULNERABLE", 1, 2);`
@@ -195,7 +195,7 @@ Entities broadcast state changes through the event system. Listen rather than po
 | `updateHealth` | `int` current health | Every health write |
 | `updateMaxHealth` | `int` max health | Every max-health write |
 | `entityIsDead` | none | Health reaches 0 — fires exactly once |
-| `updateArmor` | `int` current armor | Every armor write |
+| `updateArmour` | `int` current armour | Every armour write |
 | `updateBlock` | `int` current block | Every block write |
 | `statusEffectApplied` | `String` effect id | Effect applied |
 | `statusEffectRemoved` | `String` effect id | Effect removed or expired |
