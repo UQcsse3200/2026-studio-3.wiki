@@ -19,6 +19,10 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Corruption Cards and PIERCE Effect](Corruption-Cards-and-PIERCE-Effect)
 * [Card Upgrade System](Card-Upgrade-System)
 
+## Story
+Draft for committee review — not locked canon yet.
+* [Sprint 3 Story Outline](Sprint-3-Story-Outline)
+* [Sprint 3 Lore Source Inventory](Sprint-3-Lore-Source-Inventory)
 
 ## Combat 
 The player manual and high level explanation : [Combat Game Play](https://github.com/UQcsse3200/2026-studio-3/wiki/Combat-Game-Play)
