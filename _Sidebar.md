@@ -83,6 +83,14 @@
 </details>
 
 <details>
+  <summary>Story (Team 6)</summary>
+
+  * [Sprint 3 Story Outline](Sprint-3-Story-Outline)
+  * [Sprint 3 Lore Source Inventory](Sprint-3-Lore-Source-Inventory)
+
+</details>
+
+<details>
   <summary> Level design, battle system, turn order, spawn (Team 3)</summary>
 
   * [Battle System & Game Loop](Team-3-‐-Battle-System-&-Game-Loop)
