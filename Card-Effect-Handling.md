@@ -93,7 +93,7 @@ The following effects are currently supported:
 
 | EffectBehaviour |                                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| `BLOCK`         | Adds armour using `CombatStatsComponent.addArmor()`                                          |
+| `BLOCK`         | Adds armour using `CombatStatsComponent.addArmour()`                                          |
 | `HEAL`          | Immediately heals the player or applies healing as a status effect if a duration is provided |
 | `STRENGTH`      | Applies a Strength status effect                                                             |
 
@@ -201,7 +201,7 @@ For example:
 
 ```text
 DAMAGE  → CombatStatsComponent.takeDamage()
-BLOCK   → CombatStatsComponent.addArmor()
+BLOCK   → CombatStatsComponent.addArmour()
 HEAL    → CombatStatsComponent.heal()
 POISON  → CombatStatsComponent.applyStatusEffect()
 
