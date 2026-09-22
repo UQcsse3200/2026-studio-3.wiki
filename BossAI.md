@@ -146,7 +146,7 @@ The context currently provides:
 | enemyHealth | Boss's current health |
 | enemyMaxHealth | Boss's maximum health |
 | enemyAttack | Boss's current base attack |
-| enemyArmor | Boss's current armour |
+| enemyArmour | Boss's current armour |
 | previousIntent | Intent selected during the previous round |
 | turnNumber | Number of decisions made by this enemy |
 
@@ -204,7 +204,7 @@ targetStats.takeDamage(
 Defend intents add armour:
 
 ```java
-stats.addArmor(
+stats.addArmour(
     currentIntent.getValue()
 );
 ```
