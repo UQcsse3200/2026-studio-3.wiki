@@ -35,7 +35,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Card Effect Resolution](Card-Effect-Resolution)
 * [UX/UI](https://github.com/UQcsse3200/2026-studio-3/wiki/Team-3-%E2%80%90-UX-UI)
 * [Card Cool Down](https://github.com/UQcsse3200/2026-studio-3/wiki/Cool-Down-System)
-*[Encounter Composition — Different Enemies in Every Combat](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-Composition-(Multi%E2%80%90Enemy-Battles))
+* [Encounter Composition — Different Enemies in Every Combat](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-Composition-(Multi%E2%80%90Enemy-Battles))
 
 ## Save / Load System
 * [Save/Load System](Save-Load-System)
