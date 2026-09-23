@@ -15,13 +15,14 @@ Encounters are loaded from validated JSON configuration and selected using confi
 | `ChanceEncounter`, `ChanceChoice`, `ChanceOutcome` | Immutable domain model for encounters and outcomes. Runtime outcomes can contain ordered card rewards. |
 | `ChanceEncounterBehaviourFactory` | Selects fixed ordinary, Wishing Fountain, Dice, or Card Fusion choice behaviour for the selected encounter ID. |
 | `ChanceEncounterBehaviour`, `ChanceBehaviourResult` | Resolve a choice to an outcome, another choice stage, an invalid choice, or a delegated flow. |
-| `EncounterGameArea` | Creates production adapters, selects an encounter, starts its session, and exposes the selected Card Fusion flow to a future player-facing UI. |
+| `EncounterGameArea` | Creates production adapters, selects an encounter, starts its session, and supplies the selected Card Fusion flow to the encounter display. |
 | `EncounterFlowController` | Coordinates Chance and Shop encounters and filters completion callbacks. |
 | `ChanceEncounterSession` | Controls choice resolution, staged choices, delegation, retry, cancellation, and completion. |
 | `ChanceOutcomeApplier` | Applies ordinary health, currency, and card outcomes transactionally. |
 | `CardFusionEncounterFlow` | Bridges a delegated Event session to the existing Card Fusion domain service and completes the Event after success or Leave. |
 | `CardFusionService` | Owns Fusion validation, deck mutation, Rare reward selection, and the once-per-run rule; it is not reimplemented in the Event layer. |
-| `ChanceEncounterDisplay` | Displays normal choices/results and refreshes staged Dice choices. A player-facing delegated Fusion UI is not yet connected. |
+| `ChanceEncounterDisplay` | Displays normal choices/results, refreshes staged Dice choices, and opens the Card Fusion selection view after delegation. |
+| `CardFusionSelectionView` | Shows eligible Common card instances, manages player selection, calls the existing Fusion flow, displays result or failure feedback, and offers delegated Leave. |
 | `ComponentPlayerStateAdapter` | Connects outcomes to the player’s health and inventory components. |
 | `CardServiceCatalogAdapter` | Validates card IDs through the shared `CardService`. |
 | `PlayerDeckAdapter` | Adds rewards to the shared `PlayerDeck` and supports exact rollback. |
@@ -49,6 +50,7 @@ classDiagram
     class CardFusionEncounterFlow
     class CardFusionService
     class ChanceEncounterDisplay
+    class CardFusionSelectionView
     class EncounterFlowController
     class ChanceEncounterSession
     class ChanceOutcomeApplier
@@ -79,7 +81,7 @@ classDiagram
     EncounterGameArea --> ChanceEncounterFactory
     EncounterGameArea --> ChanceEncounterSelector
     EncounterGameArea --> ChanceEncounterBehaviourFactory
-    EncounterGameArea --> ChanceEncounterDisplay
+    EncounterGameArea --> ChanceEncounterDisplay : session and Fusion flow
     EncounterGameArea --> EncounterFlowController
     EncounterGameArea --> CardFusionEncounterFlow : Fusion only
     EncounterGameArea --> RunState : active run
@@ -101,6 +103,8 @@ classDiagram
     ChanceEncounterBehaviour --> ChanceBehaviourResult
 
     ChanceEncounterDisplay --> ChanceEncounterSession
+    ChanceEncounterDisplay --> CardFusionSelectionView : opens after delegation
+    CardFusionSelectionView --> CardFusionEncounterFlow : eligible cards, fuse, leave
     EncounterFlowController --> ChanceEncounterSession : creates
     EncounterFlowController --> ChanceOutcomeApplier
     ChanceEncounterSession --> ChanceEncounter
@@ -300,7 +304,7 @@ sequenceDiagram
     end
 ```
 
-For Card Fusion, `EncounterGameArea` constructs `CardFusionEncounterFlow` only when `card-fusion` is selected and exposes it through **`EncounterGameArea.getCardFusionEncounterFlow()`**. This is the Event backend-to-UI handoff. The UI must resolve the introductory `fuse` choice first; the session then reports `DELEGATED` and waits. The intended UI can call `getEligibleCards()`, `fuse(selectedInstanceIds)`, or `leave()` on that flow. Success or delegated Leave calls `ChanceEncounterSession.completeDelegated()`, which returns the active node through `EncounterFlowController` exactly once. The current `ChanceEncounterDisplay` does not yet consume this flow or present a card-selection UI, so this is a backend integration boundary, not a claim of completed player-facing Fusion interaction.
+For Card Fusion, `EncounterGameArea` creates `CardFusionEncounterFlow` for the selected `card-fusion` session and passes that same flow to `ChanceEncounterDisplay`. The area also exposes it through `EncounterGameArea.getCardFusionEncounterFlow()` for the hosting screen. The introductory `fuse` choice makes the session report `DELEGATED`; the display then opens `CardFusionSelectionView`. That view calls `getEligibleCards()`, collects three distinct `CardInstance.instanceId()` values, and calls `fuse(selectedInstanceIds)` or `leave()` on the flow. It presents the returned success or failure feedback, while `CardFusionService` remains responsible for validating the selection, changing the persistent deck, and recording the once-per-run allowance. Successful Fusion or delegated Leave calls `ChanceEncounterSession.completeDelegated()` and returns through the normal encounter lifecycle. Initial `leave` remains a separate no-effect choice completed through Continue.
 
 ## Outcome Application and Transaction Safety
 
@@ -414,13 +418,13 @@ Sprint 3 tests additionally cover:
 - Dice stage-specific choices, finite Lucky Seven tiers, 10/15/30/60-gold stakes, round-two one/two/three-card rewards, duplicate cards, losses, and terminal-only application (`DiceEncounterBehaviourTest`, `ChanceEncounterDisplayTest`);
 - behaviour routing, delegated session completion, exact-once callbacks, and multi-card outcome rollback (`ChanceEncounterBehaviourFactoryTest`, `ChanceEncounterSessionTest`, `EncounterFlowControllerTest`, `ChanceOutcomeApplierTest`);
 - Card Fusion's owned-instance/rarity rules in the Fusion domain, and the Event bridge's shared deck, retry, unavailable, initial Leave, and delegated Leave paths (`CardFusionServiceTest`, `CardFusionEncounterFlowTest`, `EncounterGameAreaTest`).
+- player-facing Fusion selection by distinct instance ID, duplicate card names, the blocked fourth selection, success feedback and completion, stale-card retry, and already-used feedback followed by delegated Leave (`CardFusionSelectionViewTest`). Other failure reasons and initial Leave are covered by the backend tests above; the tests do not automate the complete real-map UI path.
 
-Yihan reported **BUILD SUCCESSFUL** for focused Card Fusion/Event integration tests and full `:core:test` after the final Event integration commit. Those are manually run Gradle results; this documentation update does not claim a new Gradle run. An earlier Codex sandbox could not reach Gradle task execution because of a loopback initialization error; it was not represented as a successful sandbox run.
+Yihan reported **BUILD SUCCESSFUL** for focused Card Fusion/Event integration tests and full `:core:test` after the Event backend integration commit, before the later UI merge. Those are earlier manually run Gradle results; this documentation update does not claim a new Gradle run. Manual smoke testing confirmed the player-facing Card Fusion flow, Leave paths, and staged Dice interaction operated correctly in the development preview. This limited smoke test does not establish complete real-map or failure-mode coverage. An earlier Codex sandbox could not reach Gradle task execution because of a loopback initialization error; it was not represented as a successful sandbox run.
 
 ## Current Limitations and Deferred Work
 
-- **Card Fusion UI:** The backend provides `EncounterGameArea.getCardFusionEncounterFlow()`, but the current `ChanceEncounterDisplay` does not consume it or provide three-card selection, delegated failure/retry, or delegated Leave controls. The Event backend integration is present; player-facing UI integration remains pending.
-- **Fusion availability in the pool:** Card Fusion retains its configured selection weight even after a run has used its one Fusion. The service reports `FUSION_ALREADY_USED`; a delegated player-facing UI must still offer Leave.
+- **Fusion availability in the pool:** Card Fusion retains its configured selection weight even after a run has used its one Fusion. The service reports `FUSION_ALREADY_USED` when another fusion is attempted; the selection view then disables Fuse and keeps Leave available.
 - **Card Upgrade:** Chance-triggered card upgrading was deferred in Sprint 2 while the cross-team interaction boundary was still being finalised and remains outside the current encounter pool. Core card rewards and Fusion integration do not depend on it.
 - **Partial health failure:** If health changed before an exception was observed, earlier card and currency changes are retained because reversing them could conflict with an irreversible health or death event.
 - **Retry after partial failure:** Duplicate-safe retry is guaranteed for fully rolled-back failures, not for `ROLLBACK_FAILED` partial outcomes.
@@ -433,6 +437,7 @@ Yihan reported **BUILD SUCCESSFUL** for focused Card Fusion/Event integration te
 
 - [Issue #265 — Team 2 Sprint 3 Special Events, Conditional Rewards and Campfire](https://github.com/UQcsse3200/2026-studio-3/issues/265)
 - [Issue #266 — Event System Refactor & Special Events](https://github.com/UQcsse3200/2026-studio-3/issues/266)
+- [PR #318 — Event UI previews, Card Fusion selection, and Mine scene](https://github.com/UQcsse3200/2026-studio-3/pull/318)
 - [Issue #148 — Chance Encounter Expansion & Final Player/Card Integration (Sprint 2)](https://github.com/UQcsse3200/2026-studio-3/issues/148)
 - [PR #232 — Team 2 Sprint 2 integration into main](https://github.com/UQcsse3200/2026-studio-3/pull/232)
 - [PR #215 — Direct player-health API integration](https://github.com/UQcsse3200/2026-studio-3/pull/215)
@@ -442,4 +447,4 @@ Yihan reported **BUILD SUCCESSFUL** for focused Card Fusion/Event integration te
 
 ## AI Assistance Disclosure
 
-AI tools, including Codex, assisted with implementation support, code review, verification troubleshooting, and preparation of the Sprint 2 documentation and this Sprint 3 Wiki update. Outputs were checked against repository source, tests, and Git history. Full Sprint 2 AI-use details, prompts, incorporated outputs, and verification were disclosed in the Sprint 2 Achievement Form. Sprint 3 AI use must be recorded through the corresponding course-required disclosure process; this Wiki page does not replace that formal disclosure.
+AI tools, including Codex, were used for implementation support, code review, verification troubleshooting, and preparation of documentation for this system. AI-generated suggestions and outputs were reviewed against repository source, tests, and Git history before incorporation. Sprint 2 AI-use details were disclosed in the Sprint 2 Achievement Form, and full Sprint 3 AI-use details, including prompts, incorporated outputs, attribution, and verification, are recorded in the team’s Sprint 3 AI Declaration and Achievement Form.
