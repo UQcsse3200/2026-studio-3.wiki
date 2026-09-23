@@ -1,149 +1,176 @@
-Team 7     Issues: #143, #133, #144
- 
-Overview
- 
-This page describes the post-battle reward system: how rewards are generated, displayed to the player, claimed, and applied. The system is split across two owners:
- 
-- **Rewards Logic & Data** (Team 7 / Keira) — `RewardService`, `RewardGenerator`, `RewardOption`, `RewardType`. Decides *what* gets rewarded.
-- **Settlement UI & Process Link** (Team 7 / Celeste) — `RewardDisplay`, plus the `RunState`/`BattleScreen`/`EndBattleScreen` wiring. Decides *how* the reward is shown, claimed, and carried across screens.
-There is no live player entity at the point a reward is claimed — switching screens destroys the player entity. The reward is therefore stashed in `RunState` and only actually applied once the *next* battle's player entity exists. 
- 
-Quick Start
- 
-Real game (from EndBattleScreen)
- 
-```java
-RewardService rewardService = new RewardService();
-ui.addComponent(new RewardDisplay(rewardRecord, rewardService, game.getRunState()));
-```
- 
-Tests / isolated usage — apply an item effect directly, no screen flow needed
- 
-```java
-Entity player = new Entity().addComponent(new EnergyComponent(3));
-player.create();
- 
-new EnergyCrystalEffect().apply(player);   // +1 max energy, fires updateEnergy
-```
- 
-Core Reward API
- 
-| Method | Description |
+# Reward System
+
+**Team 7**  
+**Related work:** #271, #281, #311, #316
+
+## Overview
+
+The reward system creates one gold option and one item option after a battle. The victory screen displays both choices, and the selected reward is written directly to the run-scoped `PlayerRunState` before returning to the map.
+
+The player entity is recreated for each battle. Base values such as health and gold are stored directly in `PlayerRunState`. Item-derived values are reconstructed from the shared `ItemInventory`: every owned item is replayed through `ItemEffectApplier` exactly once when the new player entity is created.
+
+This replaces the previous single-`pendingReward` design. Items now remain active across battle and screen transitions for the whole live run.
+
+## Responsibilities
+
+- **Reward generation:** `RewardService`, `RewardGenerator`, `RewardOption`, and `RewardType` decide which rewards are offered.
+- **Reward presentation and claiming:** `RewardDisplay` renders the victory panel and stores the selected reward in `PlayerRunState`.
+- **Owned-item data:** `ItemInventory` stores all `ItemType` entries, including duplicate copies used for stacking.
+- **Effect application:** `PlayerRunState.applyTo(Entity)` restores base values and dispatches every owned item through `ItemEffectApplier`.
+- **Inventory presentation:** `InventoryPopupComponent` displays item icons, names, quantities, and effect descriptions.
+
+## Reward Generation API
+
+| Method | Behaviour |
 |---|---|
-| `List<RewardOption> RewardService.generateRewardOptions()` | Returns exactly one `GOLD` option and one `ITEM` option. No-arg — not a random count |
-| `void RewardService.claimReward(Entity player, RewardOption selected)` | Applies the chosen option to a live player entity. `GOLD` adds gold via `InventoryComponent`; `ITEM` dispatches to `ItemEffectApplier`; `CARD_UPGRADE` throws `UnsupportedOperationException` (not yet implemented, see Limitations) |
-| `RewardOption RewardGenerator.generateGoldRewardOption()` | Rolls a random gold amount within a fixed range |
-| `RewardOption RewardGenerator.generateItemRewardOption()` | Picks uniformly from `ItemType.values()` |
-| `void ItemEffectApplier.applyItemEffect(ItemType id, Entity player)` | Dispatches to the matching `ItemEffect` implementation |
- 
-Usage
- 
-```java
-RewardService rewardService = new RewardService();
-List<RewardOption> options = rewardService.generateRewardOptions(); // [GOLD, ITEM]
- 
-// later, once a live player entity exists:
-rewardService.claimReward(player, options.get(0));
-```
- 
----
- 
-## Item Categories & Effects
- 
-All items implement the shared `ItemEffect` interface (`void apply(Entity player)`), dispatched by `ItemEffectApplier.applyItemEffect(ItemType, Entity)`. They fall into two functional categories based on what they modify:
- 
-### Category: Combat Resource (affects the next battle's starting stats)
- 
-**`ENERGY_CRYSTAL`**
-- **Effect:** Permanently increases the player's maximum energy by +1.
-- **Implementation:** `EnergyCrystalEffect` calls `energy.setMaxEnergy(energy.getMaxEnergy() + 1)` on the player's `EnergyComponent`.
-- **Stacking:** Yes — each additional crystal adds another +1. No upper cap currently enforced.
-- **When it takes effect:** Only on the *next* battle. Because the player entity is rebuilt from `PlayerConfig` defaults each time a new `BattleScreen` is constructed, this bonus does not persist across more than one battle unless re-applied (see Limitations).
-- **Player-facing feedback:** Fires the `updateEnergy` event so `PlayerStatsDisplay` refreshes the HUD to show the new max energy immediately once applied.
-### Category: Economy (affects gold and shop pricing)
- 
-**`MERCHANTS_FAVOR`**
-- **Effect:** Permanently increases the player's shop discount by +5%, capped at a maximum of 50%.
-- **Implementation:** `MerchantsFavorEffect` calls `inventory.addShopDiscount(0.05f)` on the player's `InventoryComponent`. The cap is enforced inside `InventoryComponent.addShopDiscount()` itself (`Math.min(shopDiscount + amount, 0.5f)`), not in the effect class.
-- **Stacking:** Yes, up to the 50% cap — applying it 10+ times has no further effect once capped.
-- **When it takes effect:** Same "next battle only" caveat as Energy Crystal — the discount lives on `InventoryComponent`, which is rebuilt with the new player entity each battle.
-- **Verification status:** Unit-tested (`MerchantsFavorEffectTest`) and confirmed reachable end-to-end via `claimReward()`. The actual discounted price has **not** been observed in a real purchase yet, because the shop UI isn't wired into the map. Once it is, `ShopService.canPurchaseWithGateway`/`purchaseWithGateway` should apply this via `getShopDiscount()`.
-**`LUCKY_COIN`** *(Keira)*
-- **Effect:** Permanently increases the player's gold bonus multiplier by +0.1 (10%).
-- **Implementation:** `LuckyCoinEffect` calls `inventory.addGoldBonusMultiplier(0.1f)` on the player's `InventoryComponent`.
-- **Stacking:** Yes — each additional coin adds another +0.1. No upper cap currently enforced (unlike `MERCHANTS_FAVOR`, which is capped at 0.5).
-- **When it takes effect:** Same "next battle only" caveat as the other two items — `goldBonusMultiplier` lives on `InventoryComponent`, which is rebuilt with the new player entity each battle.
-- **Note:** `getGoldBonusMultiplier()` is exposed on `InventoryComponent` but nothing currently reads it to actually scale gold rewards or drops — the multiplier is stored but not yet consumed anywhere. Confirm with Keira whether this is expected to hook into `RewardGenerator.generateGoldRewardOption()` (e.g. scaling `GoldReward.getBaseAmount()`) or a different gold-earning path.
-### Item Pool Summary
- 
-| Item | Category | Stacks? | Cap | Live in-game? |
-|---|---|---|---|---|
-| `LUCKY_COIN` | Economy | Yes | None | Effect logic yes; multiplier not yet consumed by anything |
-| `ENERGY_CRYSTAL` | Combat Resource | Yes | None | Yes |
-| `MERCHANTS_FAVOR` | Economy | Yes | 50% discount | Effect logic yes; discount unverified in real purchase (shop not on map yet) |
- 
-All three are drawn with **equal probability** (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called. 
- 
-Settlement Flow (RunState bridge)
- 
-| Step | What happens | Where |
+| `RewardService.generateRewardOptions(float)` | Returns one finalised gold option and one item option. |
+| `RewardGenerator.generateGoldRewardOption(float)` | Rolls 20–30 base gold and applies the supplied Lucky Coin multiplier once. |
+| `RewardGenerator.generateItemRewardOption()` | Selects uniformly from the explicit five-item reward pool. |
+| `RewardService.claimReward(Entity, RewardOption)` | Applies a reward to a live entity for isolated use and tests. The live victory-screen flow writes to `PlayerRunState` instead. |
+| `ItemEffectApplier.applyItemEffect(ItemType, Entity)` | Dispatches an item to its matching `ItemEffect` implementation. |
+
+### Gold calculation
+
+`RewardDisplay.create()` reads the current multiplier from `PlayerRunState.getGoldBonusMultiplier()` and passes it into reward generation:
+
+`finalGold = round(baseGold * (1 + luckyCoinMultiplier))`
+
+The generated `RewardOption.goldAmount` is already final. Claiming adds that value directly to `PlayerRunState`, so the multiplier is not applied a second time.
+
+## Generic Item Inventory
+
+`ItemInventory` is the shared run-scoped collection for all reward items. It supports:
+
+- adding one item;
+- removing one copy;
+- checking whether an item is owned;
+- counting duplicate copies;
+- returning a read-only item list for UI and effect replay.
+
+`PlayerRunState` owns one `ItemInventory`. Gold bonus and shop discount are derived from item counts instead of being independent mutable state:
+
+- Lucky Coin multiplier: `count(LUCKY_COIN) * 0.10`;
+- Merchant's Favor discount: `min(count(MERCHANTS_FAVOR) * 0.10, 0.50)`.
+
+## Item Pool and Effects
+
+| Item | Category | Effect per copy | Stacking |
+|---|---|---|---|
+| `LUCKY_COIN` | Economy | +10% gold from generated post-battle gold rewards | Unlimited |
+| `ENERGY_CRYSTAL` | Combat resource | +1 maximum energy | Unlimited |
+| `MERCHANTS_FAVOR` | Economy | +10% shop discount | Capped at 50% |
+| `IRON_AEGIS` | Defence | +5 Armour at battle start | Unlimited |
+| `WARRIORS_CREST` | Offence | +1 Strength at battle start | Unlimited |
+
+### Lucky Coin
+
+`LuckyCoinEffect` updates the live inventory multiplier when item effects are replayed. Gold generation uses the durable item count through `PlayerRunState.getGoldBonusMultiplier()`. The bonus is included exactly once in the displayed and claimed gold amount.
+
+### Energy Crystal
+
+`EnergyCrystalEffect` increases maximum energy by one for each owned copy. Replaying the effect on every newly created battle entity keeps the bonus active across battles.
+
+### Merchant's Favor
+
+`MerchantsFavorEffect` adds a 10% shop discount for each copy. The effective value is capped at 50%. The map shop reads the real value through the existing player-state gateway.
+
+### Iron Aegis
+
+`IronAegisEffect` adds five Armour to `CombatStatsComponent` when the battle entity is created. Multiple copies add their bonuses independently.
+
+### Warrior's Crest
+
+`WarriorsCrestEffect` adds one Strength at battle start. If Strength already exists, the effect adds to its current value. Card-granted Strength is also additive, so card effects do not overwrite the item bonus.
+
+## Runtime Flow
+
+| Step | Behaviour | Main class |
 |---|---|---|
-| 1. Battle ends | `BattleController` fires `BATTLE_ENDED_EVENT` | `BattleController.enterVictory()` |
-| 2. Screen switches | `BattleActions.onBattleEnd()` calls `game.setScreen(VICTORY)`, constructing `EndBattleScreen` | `BattleActions` |
-| 3. Options shown | `RewardDisplay.create()` calls `generateRewardOptions()` and renders two buttons | `RewardDisplay` |
-| 4. Player claims | `claimOption()` stores the choice in `RunState.pendingReward` — **not applied yet, no live player exists** — then returns to the map | `RewardDisplay` |
-| 5. Next battle starts | `BattleScreen`'s constructor creates the new player entity, reads `RunState.getPendingReward()`, calls `claimReward()`, then clears it | `BattleScreen` |
- 
-Usage
- 
-```java
-// RewardDisplay.claimOption()
-runState.setPendingReward(option);
-entity.getEvents().trigger(REWARD_CLAIMED_EVENT);
-entity.getEvents().trigger(EndBattleDisplay.RETURN_TO_MENU_EVENT);
- 
-// BattleScreen constructor, after the new player entity exists
-RewardOption pendingReward = game.getRunState().getPendingReward();
-if (pendingReward != null) {
-  rewardService.claimReward(player, pendingReward);
-  game.getRunState().clearPendingReward();
-}
-```
- 
-Events
- 
-Reward-side components don't emit their own events — they write directly into existing player components, which broadcast the change. Listen on those instead:
- 
-| Event | Payload | Fired when |
-|---|---|---|
-| `updateEnergy` | current, max energy | `EnergyCrystalEffect` calls `setMaxEnergy()` |
-| `updateGold` | current gold | `GOLD` rewards call `addGold()` |
-| `REWARD_CLAIMED_EVENT` | — | Fired on the settlement UI entity once a reward is claimed |
-| `EndBattleDisplay.RETURN_TO_MENU_EVENT` | — | Fired by `RewardDisplay` immediately after claiming, to return to the map in one click |
- 
-Usage
- 
-```java
-entity.getEvents().addListener("updateEnergy", (Integer current, Integer max) -> refreshHud(current, max));
-```
- 
-Current Limitations
- 
-| Item | Current state |
+| 1. Battle ends | The game opens the victory screen. | `BattleActions` / `EndBattleScreen` |
+| 2. Rewards are generated | Current Lucky Coin multiplier is supplied; one gold and one item option are produced. | `RewardDisplay` / `RewardService` |
+| 3. Options are shown | The themed victory panel displays the correct title, icon, description, and final gold value. | `RewardDisplay` |
+| 4. Reward is claimed | Gold calls `PlayerRunState.addGold()`; an item calls `PlayerRunState.addOwnedItem()`. | `RewardDisplay.claimOption()` |
+| 5. Map resumes | `rewardClaimed` and `RETURN_TO_MENU_EVENT` are emitted. | `RewardDisplay` |
+| 6. A new battle starts | The player factory creates an entity and calls `PlayerRunState.applyTo()` once. | `PlayerFactory` |
+| 7. Effects are rebuilt | Health and gold are restored, derived economy values are reset, and every owned item effect is replayed. | `PlayerRunState` / `ItemEffectApplier` |
+
+### Important invariant
+
+`PlayerRunState.applyTo(Entity)` must run exactly once for each newly created player entity. Calling it twice on the same entity would replay stackable effects twice.
+
+## UI
+
+### Victory reward screen
+
+The victory screen uses a dark metal and gold theme. Each option is rendered as a selectable card with:
+
+- a reward-specific icon;
+- the final generated value or item name;
+- a concise effect description;
+- hover feedback and a centred SELECT label.
+
+Gold uses its own gold-bag icon. Lucky Coin has a separate coin icon. All five item types have dedicated assets.
+
+### Inventory popup
+
+The inventory popup groups duplicate items and displays:
+
+- icon;
+- formatted name;
+- quantity;
+- concise effect text based on the total owned count.
+
+The popup supports both its close button and the ESC key.
+
+## Events
+
+| Event | Purpose |
 |---|---|
-| Cross-battle persistence | Permanent-sounding effects (Energy Crystal, Merchant's Favor) only actually carry into the *next* battle, not the whole run — because the player entity, and therefore `maxEnergy`/`shopDiscount`, is rebuilt from `PlayerConfig` defaults every time a new `BattleScreen` is constructed. This is an accepted design, not a bug — see Open Questions |
-| Merchant's Favor end-to-end verification | `addShopDiscount()` is unit-tested and confirmed reachable from `claimReward()`, but the shop UI isn't wired into the map yet, so the discount has never been observed applied to an actual purchase in-game |
-| Lucky Coin gold bonus | `addGoldBonusMultiplier()` correctly stores the bonus, but nothing currently reads `getGoldBonusMultiplier()` to apply it — the multiplier has no observable effect yet. Needs a decision from Keira on where it should hook in (e.g. scaling gold reward generation) |
- 
-Open Questions
- 
-Should permanent-sounding item effects (Energy Crystal, Merchant's Favor) actually persist across the whole run, not just the next battle?
- 
-Confirmed with the team — the current "next battle only" behaviour is accepted as-is. If this needs to change, it requires a separate persisted list of granted bonuses in `RunState`, reapplied to every newly created player entity, rather than a single `pendingReward` slot.
- 
-Related Pages
- 
-- Energy Component API
-- Combat Stats System
-- Game Screens
-- Event System
+| `updateMoney` | Refreshes gold UI when `InventoryComponent` gold changes. |
+| `updateEnergy` | Refreshes energy UI after maximum/current energy changes. |
+| `rewardClaimed` | Signals that the player selected a reward. |
+| `EndBattleDisplay.RETURN_TO_MENU_EVENT` | Returns from the victory screen to the map. |
+
+## Persistence Scope
+
+### Implemented
+
+Owned items and their effects persist across screen disposal and battle transitions during the current run. Duplicate copies remain in the run-scoped `ItemInventory` and are replayed on each new player entity.
+
+### Pending save/load integration
+
+The save DTO currently stores health, maximum health, gold, and piety, but it does not serialize owned items. Saving, closing the game, and loading therefore loses the item list.
+
+The remaining integration work is to:
+
+1. add owned item identifiers to the player save data with an empty-list default for older saves;
+2. capture the item list when creating a save snapshot;
+3. validate and restore the complete item list during load;
+4. preserve duplicate copies;
+5. test round trips, legacy saves, and invalid item identifiers.
+
+This work must be coordinated with the save-system owner because it changes the shared save schema.
+
+## Validation
+
+Automated coverage includes:
+
+- inventory add/remove/count behaviour;
+- duplicate item stacking;
+- cross-battle effect replay;
+- Lucky Coin gold calculation;
+- Merchant's Favor cap;
+- Iron Aegis Armour stacking;
+- Warrior's Crest Strength stacking and card integration;
+- reward option generation and claiming;
+- inventory formatting and UI-supporting data.
+
+The full automated test suite passes locally. Final manual regression testing remains for the complete reward → inventory → next battle → shop → save/load flow.
+
+## Related Documentation
+
+- [Economy System](/UQcsse3200/2026-studio-3/wiki/Economy-System)
+- [Energy System](/UQcsse3200/2026-studio-3/wiki/Energy-System)
+- [Combat Stats System](/UQcsse3200/2026-studio-3/wiki/Combat%E2%80%90Stats%E2%80%90System)
+- [Game Screens](/UQcsse3200/2026-studio-3/wiki/Game-Screens)
+- [Event System](/UQcsse3200/2026-studio-3/wiki/Events)
