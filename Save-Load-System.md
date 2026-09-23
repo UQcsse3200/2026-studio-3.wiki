@@ -39,6 +39,62 @@ Loading is deliberately two internal steps inside `SaveLoadPanel.onLoad()`: `Sav
 
 ## Architecture
 
+```mermaid
+graph TB
+    subgraph UI["UI"]
+        SaveLoadScreen["SaveLoadScreen"]
+        SaveLoadPanel["SaveLoadPanel<br/>(slot list, Save/Load/Delete)"]
+        PauseMenu["Pause Menu<br/>Save/Load entry (Jayden, Team 4)"]
+    end
+
+    subgraph Core["Save/Load Core (Anran)"]
+        SaveGameService["SaveGameService<br/>saveGame() / loadGame()"]
+        JsonRepo["JsonSaveGameRepository<br/>(atomic write, validated round-trip)"]
+        SaveGameData["SaveGameData<br/>(root DTO: player, deck, map, progress)"]
+    end
+
+    subgraph Snapshot["Game State Snapshot (Manpreet)"]
+        SnapshotProvider["GameStateSnapshotProvider<br/>capture()"]
+    end
+
+    subgraph Restore["Restore Logic (William)"]
+        RestoreService["SaveGameRestoreService<br/>restore()"]
+    end
+
+    subgraph LiveState["Live Run State (not screen-owned Entities)"]
+        RunState["RunState<br/>activeNodeId, encounterSeed"]
+        PlayerRunState["PlayerRunState<br/>health, gold"]
+        PlayerDeck["PlayerDeck<br/>CardInstance list"]
+        MapGraph["MapGraph<br/>nodes, currentNode"]
+        BestiaryService["BestiaryService<br/>discovery progress"]
+    end
+
+    SaveLoadScreen -->|creates| SaveLoadPanel
+    PauseMenu -->|creates| SaveLoadPanel
+    SaveLoadPanel -->|saveGame slotId| SaveGameService
+    SaveLoadPanel -->|loadGame slotId, then restore| SaveGameService
+    SaveLoadPanel -->|restore data| RestoreService
+
+    SaveGameService -->|capture| SnapshotProvider
+    SaveGameService -->|read/write| JsonRepo
+    JsonRepo -->|produces/consumes| SaveGameData
+    SnapshotProvider -->|builds| SaveGameData
+
+    RestoreService -->|validates then applies| SaveGameData
+
+    SnapshotProvider -.reads.-> RunState
+    SnapshotProvider -.reads.-> PlayerRunState
+    SnapshotProvider -.reads.-> PlayerDeck
+    SnapshotProvider -.reads.-> MapGraph
+    SnapshotProvider -.reads.-> BestiaryService
+
+    RestoreService -.writes.-> RunState
+    RestoreService -.writes.-> PlayerRunState
+    RestoreService -.writes.-> PlayerDeck
+    RestoreService -.writes.-> MapGraph
+    RestoreService -.writes.-> BestiaryService
+```
+
 ### Loading
 
 `GameStateSnapshotProvider` and `SaveGameRestoreService` both take `PlayerRunState` (not a screen's `Entity`), `PlayerDeck`, `RunState`, and the game's shared `BestiaryService`. These objects exist independently of whichever screen happens to be showing.
