@@ -72,6 +72,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
 * [Enemy Art Asset Conventions](Enemy-Art-Asset-Conventions)
 * [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
+* [Enemy Memory System](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy_Memory_System)
 * [Enemy Bestiary](Enemy-Bestiary)
 * [Bestiary System](Bestiary-System)
   * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
