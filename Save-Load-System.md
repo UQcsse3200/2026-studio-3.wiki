@@ -83,7 +83,7 @@ A note on `piety`: this field is a snapshot-only mirror of the player's map-prog
 | `CardInstanceSaveData` | `instanceId`, `cardId`, `upgradeLevel` | Mirrors `CardInstance`'s three fields. Duplicate copies of the same card (e.g. two base Strikes, or a base and an upgraded Strike) keep independent identity and upgrade state through a full save/restore — see [Card Instance Persistence](#card-instance-persistence). |
 | `MapSaveData` | `nodes: List<MapNodeSaveData>`, `currentNodeId`, `activeEncounterNodeId` | See the note on the two node-ID fields above. |
 | `MapNodeSaveData` | `nodeId`, `roomType`, `state`, `connectionIds: List<Integer>` | Connections are stored as IDs, not `MapNode` references. |
-| `ProgressSaveData` | `pendingRewardId`, `resumeScreen`, `bestiary: List<BestiaryProgressSaveData>` | Missing Bestiary data in an old save is treated as an empty list. `completedEncounterIds` was removed — see [Cross-Team Notes](#cross-team-notes). |
+| `ProgressSaveData` | `pendingRewardId`, `resumeScreen`, `bestiary: List<BestiaryProgressSaveData>`, `encounterSeed` | Missing Bestiary data in an old save is treated as an empty list. `completedEncounterIds` was removed — see [Cross-Team Notes](#cross-team-notes). `encounterSeed` is nullable, added in #312 — see Cross-Team Notes. |
 | `BestiaryProgressSaveData` | `enemyId`, `unlockState` | Stores only non-locked entries using stable Enemy System IDs. |
 
 ### Why DTOs, Not Live Objects
@@ -133,12 +133,13 @@ Saves are written via libGDX external storage to `DECO2800Game/saves/slot-{id}.j
     "bestiary": [
       { "enemyId": "lesser_shade", "unlockState": "DEFEATED" },
       { "enemyId": "boss_knight", "unlockState": "ENCOUNTERED" }
-    ]
+    ],
+    "encounterSeed": 4821093571834721
   }
 }
 ```
 
-Backward compatibility: saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled.
+Backward compatibility: saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled. Saves created before `encounterSeed` existed simply omit it; restore gives them a fresh seed.
 
 Writes go to a temporary file first, are validated, then atomically replace the real slot file.
 
