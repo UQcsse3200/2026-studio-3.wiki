@@ -76,6 +76,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
 * [Enemy Memory System](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy_Memory_System)
   * [Player Memory](https://github.com/UQcsse3200/2026-studio-3/wiki/PlayerMemory)
+  * [EnemyMemoryComponent](https://github.com/UQcsse3200/2026-studio-3/wiki/EnemyMemoryComponent)
 * [Enemy Bestiary](Enemy-Bestiary)
 * [Encounter-line](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-line%E2%80%90ups)
 * [Bestiary System](Bestiary-System)
