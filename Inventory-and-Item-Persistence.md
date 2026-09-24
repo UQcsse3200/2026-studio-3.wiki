@@ -11,6 +11,8 @@ The feature currently supports:
 - Lucky Coin
 - Energy Crystal
 - Merchant's Favor
+- Iron Aegis
+- Warrior's Crest
 - Persistent item effects between battles
 - Multiple copies of the same item
 - Gold reward bonuses
@@ -255,6 +257,28 @@ discount = Math.min(itemCount * 0.10f, 0.50f);
 
 The map shop reads the discount through the shared player-state gateway. This ensures the shop uses the same persistent run state as the reward and battle systems.
 
+### Iron Aegis
+
+**Effect:** Grants 5 Armour at the start of each battle per copy.
+
+```text
+1 Iron Aegis = +5 starting Armour
+2 Iron Aegis = +10 starting Armour
+```
+
+`IronAegisEffect` applies the bonus to `CombatStatsComponent` when the player entity is created. Duplicate copies stack.
+
+### Warrior's Crest
+
+**Effect:** Grants 1 Strength at the start of each battle per copy.
+
+```text
+1 Warrior's Crest  = +1 starting Strength
+2 Warrior's Crests = +2 starting Strength
+```
+
+`WarriorsCrestEffect` adds to existing Strength instead of replacing it. Card-granted Strength is also additive, so card effects do not overwrite the item bonus.
+
 ---
 
 ## Inventory UI
@@ -325,6 +349,8 @@ inventory-panel.png
 lucky-coin.png
 energy-crystal.png
 merchants-favor.png
+iron-aegis.png
+warriors-crest.png
 ```
 
 ---
@@ -356,26 +382,38 @@ ESC keyboard input
 
 ## Save and Load Considerations
 
-Health and gold are stored as direct persistent values.
+### Live-run persistence
 
-Gold bonus, shop discount and maximum-energy bonuses are derived from the owned items. When a new player entity is created, these effects are reconstructed by replaying the inventory.
-
-This prevents item effects from being double-counted.
+Health, maximum health and gold are stored directly in `PlayerRunState`. Owned items remain in the run-scoped `ItemInventory` while screens and player entities are recreated. Gold bonus, shop discount, maximum-energy, Armour and Strength bonuses are derived by replaying the owned items.
 
 ```text
-Stored values:
+Direct run values:
 - Health
 - Maximum health
 - Gold
 - Owned items
 
-Derived values:
+Derived item values:
 - Gold bonus multiplier
 - Shop discount
-- Maximum energy bonuses
+- Maximum energy
+- Starting Armour
+- Starting Strength
 ```
 
-Any future save schema should preserve the complete owned-item list so these derived effects can be reconstructed after loading.
+### Pending save-file integration
+
+The current save DTO does **not** serialize the owned-item list. Items persist across battles during a live run, but saving, closing the application and loading will lose them.
+
+The remaining save integration must:
+
+1. store item identifiers with an empty-list default for older saves;
+2. preserve duplicate copies and acquisition order;
+3. validate unknown or null item identifiers before changing live state;
+4. restore the complete list before the next player entity is created;
+5. test save/load round trips, legacy saves and invalid item data.
+
+This change affects the shared save schema and must be coordinated with the save-system owner.
 
 ---
 
@@ -454,6 +492,11 @@ The implementation is covered by tests for:
 - Gold reward integration
 - Gold UI update events
 - Shop discount integration
+- Iron Aegis Armour application and stacking
+- Warrior's Crest Strength application and stacking
+- Additive interaction between item Strength and card Strength
+- Five-item reward-pool generation
+- Item-specific inventory and reward UI data
 
 Tests can be run with:
 
@@ -491,7 +534,7 @@ Feature7-Inventory
 The reusable inventory structure, reward integration, Lucky Coin persistence and inventory UI improvements were completed on:
 
 ```text
-feature/inventory-item-pool
+feature/reward-item-pool-expansion
 ```
 
 Changes to shared event names, player-state gateways or item-effect values should be coordinated with the owners of the battle UI and shop systems before merging.
@@ -518,6 +561,11 @@ The following work was completed as part of this Sprint 3 task:
 - [x] Added a battle inventory popup.
 - [x] Added item names, descriptions, quantities and icons.
 - [x] Added dedicated artwork for the supported items.
+- [x] Added Iron Aegis and Warrior's Crest to the reward pool.
+- [x] Implemented stackable Armour and Strength effects.
+- [x] Made card-granted Strength additive with item Strength.
+- [x] Added icons and descriptions for both new items.
+- [x] Redesigned the victory reward screen with item-specific presentation.
 - [x] Added close-button and ESC-key support.
 - [x] Added and updated unit and integration tests.
 - [x] Updated Wiki documentation.
@@ -541,7 +589,7 @@ The following work was completed as part of this Sprint 3 task:
 - All existing items are passive and remain active for the entire run.
 - New item types still require explicit registration in `ItemEffectApplier`.
 - Inventory data must be included in the final save schema to survive a complete application restart.
-- The reward item pool still needs to be expanded with additional Sprint 3 items.
+- Owned items are not yet included in the save-file schema, so they do not survive a complete application restart.
 
 ---
 
@@ -549,16 +597,12 @@ The following work was completed as part of this Sprint 3 task:
 
 Planned follow-up work includes:
 
-- Expanding `ItemType`
-- Adding new item effects
-- Expanding the `RewardGenerator` item pool
+- Saving and loading the complete item inventory
 - Adding item rarity or reward weighting
 - Adding tooltips or longer item descriptions
-- Saving and loading the complete item inventory
-- Adding additional item icons and UI states
 - Adding categories or sorting if the item pool becomes larger
-- Adding tests for each new item
-- Updating the Wiki as the item pool expands
+- Extending the item pool in later sprints
+- Updating tests and documentation as new items are added
 
 ---
 
@@ -567,7 +611,8 @@ Planned follow-up work includes:
 - Team 7 feature issue: #267
 - Gold reward and Lucky Coin integration: #271
 - Inventory UI and item-effect persistence: #281
-- Sprint 3 inventory and item-pool task: add the relevant issue number here
+- Generic item inventory and reward item pool: #311
+- Persistent item inventory integration: #316
 
 ---
 
@@ -575,7 +620,7 @@ Planned follow-up work includes:
 
 ```text
 Feature7-Inventory
-feature/inventory-item-pool
+feature/reward-item-pool-expansion
 ```
 
 ---
