@@ -1,149 +1,25 @@
-Team 7     Issues: #143, #133, #144
- 
-Overview
- 
-This page describes the post-battle reward system: how rewards are generated, displayed to the player, claimed, and applied. The system is split across two owners:
- 
-- **Rewards Logic & Data** (Team 7 / Keira) — `RewardService`, `RewardGenerator`, `RewardOption`, `RewardType`. Decides *what* gets rewarded.
-- **Settlement UI & Process Link** (Team 7 / Celeste) — `RewardDisplay`, plus the `RunState`/`BattleScreen`/`EndBattleScreen` wiring. Decides *how* the reward is shown, claimed, and carried across screens.
-There is no live player entity at the point a reward is claimed — switching screens destroys the player entity. The reward is therefore stashed in `RunState` and only actually applied once the *next* battle's player entity exists. 
- 
-Quick Start
- 
-Real game (from EndBattleScreen)
- 
-```java
-RewardService rewardService = new RewardService();
+<head></head><h1 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Reward System</h1><p style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Team 7 | Issues: #143, #133, #144</p><h2 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Overview</h2><p style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">This page describes the post-battle reward system: how rewards are generated, displayed to the player, claimed, and applied. The system is split across two owners:</p><ul style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><li><strong>Rewards Logic &amp; Data</strong><span class="Apple-converted-space"> </span>(Team 7 / Keira) —<span class="Apple-converted-space"> </span><code>RewardService</code>,<span class="Apple-converted-space"> </span><code>RewardGenerator</code>,<span class="Apple-converted-space"> </span><code>GoldReward</code>,<span class="Apple-converted-space"> </span><code>RewardOption</code>,<span class="Apple-converted-space"> </span><code>RewardType</code>,<span class="Apple-converted-space"> </span><code>ItemEffectApplier</code>. Decides what gets rewarded and how the selected reward is written into<span class="Apple-converted-space"> </span><code>InventoryComponent</code><span class="Apple-converted-space"> </span>/<span class="Apple-converted-space"> </span><code>PlayerRunState</code>.</li><li><strong>Settlement UI &amp; Process Link</strong><span class="Apple-converted-space"> </span>(Team 7 / Celeste) —<span class="Apple-converted-space"> </span><code>RewardDisplay</code>, plus the<span class="Apple-converted-space"> </span><code>PlayerRunState</code>/<code>BattleScreen</code><span class="Apple-converted-space"> </span>wiring. Decides how the reward is shown, claimed, and carried across screens.</li></ul><h2 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Quick Start</h2><p style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><strong>Real game (from<span class="Apple-converted-space"> </span><code>EndBattleScreen</code>)</strong></p><pre style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><code class="language-java">RewardService rewardService = new RewardService();
 ui.addComponent(new RewardDisplay(rewardRecord, rewardService, game.getRunState()));
-```
- 
-Tests / isolated usage — apply an item effect directly, no screen flow needed
- 
-```java
-Entity player = new Entity().addComponent(new EnergyComponent(3));
+</code></pre><p style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><strong>Tests / isolated usage — apply an item effect directly, no screen flow needed</strong></p><pre style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><code class="language-java">Entity player = new Entity().addComponent(new EnergyComponent(3));
 player.create();
- 
+
 new EnergyCrystalEffect().apply(player);   // +1 max energy, fires updateEnergy
-```
- 
-Core Reward API
- 
-| Method | Description |
-|---|---|
-| `List<RewardOption> RewardService.generateRewardOptions()` | Returns exactly one `GOLD` option and one `ITEM` option. No-arg — not a random count |
-| `void RewardService.claimReward(Entity player, RewardOption selected)` | Applies the chosen option to a live player entity. `GOLD` adds gold via `InventoryComponent`; `ITEM` dispatches to `ItemEffectApplier`; `CARD_UPGRADE` throws `UnsupportedOperationException` (not yet implemented, see Limitations) |
-| `RewardOption RewardGenerator.generateGoldRewardOption()` | Rolls a random gold amount within a fixed range |
-| `RewardOption RewardGenerator.generateItemRewardOption()` | Picks uniformly from `ItemType.values()` |
-| `void ItemEffectApplier.applyItemEffect(ItemType id, Entity player)` | Dispatches to the matching `ItemEffect` implementation |
- 
-Usage
- 
-```java
-RewardService rewardService = new RewardService();
-List<RewardOption> options = rewardService.generateRewardOptions(); // [GOLD, ITEM]
- 
-// later, once a live player entity exists:
-rewardService.claimReward(player, options.get(0));
-```
- 
----
- 
-## Item Categories & Effects
- 
-All items implement the shared `ItemEffect` interface (`void apply(Entity player)`), dispatched by `ItemEffectApplier.applyItemEffect(ItemType, Entity)`. They fall into two functional categories based on what they modify:
- 
-### Category: Combat Resource (affects the next battle's starting stats)
- 
-**`ENERGY_CRYSTAL`**
-- **Effect:** Permanently increases the player's maximum energy by +1.
-- **Implementation:** `EnergyCrystalEffect` calls `energy.setMaxEnergy(energy.getMaxEnergy() + 1)` on the player's `EnergyComponent`.
-- **Stacking:** Yes — each additional crystal adds another +1. No upper cap currently enforced.
-- **When it takes effect:** Only on the *next* battle. Because the player entity is rebuilt from `PlayerConfig` defaults each time a new `BattleScreen` is constructed, this bonus does not persist across more than one battle unless re-applied (see Limitations).
-- **Player-facing feedback:** Fires the `updateEnergy` event so `PlayerStatsDisplay` refreshes the HUD to show the new max energy immediately once applied.
-### Category: Economy (affects gold and shop pricing)
- 
-**`MERCHANTS_FAVOR`**
-- **Effect:** Permanently increases the player's shop discount by +5%, capped at a maximum of 50%.
-- **Implementation:** `MerchantsFavorEffect` calls `inventory.addShopDiscount(0.05f)` on the player's `InventoryComponent`. The cap is enforced inside `InventoryComponent.addShopDiscount()` itself (`Math.min(shopDiscount + amount, 0.5f)`), not in the effect class.
-- **Stacking:** Yes, up to the 50% cap — applying it 10+ times has no further effect once capped.
-- **When it takes effect:** Same "next battle only" caveat as Energy Crystal — the discount lives on `InventoryComponent`, which is rebuilt with the new player entity each battle.
-- **Verification status:** Unit-tested (`MerchantsFavorEffectTest`) and confirmed reachable end-to-end via `claimReward()`. The actual discounted price has **not** been observed in a real purchase yet, because the shop UI isn't wired into the map. Once it is, `ShopService.canPurchaseWithGateway`/`purchaseWithGateway` should apply this via `getShopDiscount()`.
-**`LUCKY_COIN`** *(Keira)*
-- **Effect:** Permanently increases the player's gold bonus multiplier by +0.1 (10%).
-- **Implementation:** `LuckyCoinEffect` calls `inventory.addGoldBonusMultiplier(0.1f)` on the player's `InventoryComponent`.
-- **Stacking:** Yes — each additional coin adds another +0.1. No upper cap currently enforced (unlike `MERCHANTS_FAVOR`, which is capped at 0.5).
-- **When it takes effect:** Same "next battle only" caveat as the other two items — `goldBonusMultiplier` lives on `InventoryComponent`, which is rebuilt with the new player entity each battle.
-- **Note:** `getGoldBonusMultiplier()` is exposed on `InventoryComponent` but nothing currently reads it to actually scale gold rewards or drops — the multiplier is stored but not yet consumed anywhere. Confirm with Keira whether this is expected to hook into `RewardGenerator.generateGoldRewardOption()` (e.g. scaling `GoldReward.getBaseAmount()`) or a different gold-earning path.
-### Item Pool Summary
- 
-| Item | Category | Stacks? | Cap | Live in-game? |
-|---|---|---|---|---|
-| `LUCKY_COIN` | Economy | Yes | None | Effect logic yes; multiplier not yet consumed by anything |
-| `ENERGY_CRYSTAL` | Combat Resource | Yes | None | Yes |
-| `MERCHANTS_FAVOR` | Economy | Yes | 50% discount | Effect logic yes; discount unverified in real purchase (shop not on map yet) |
- 
-All three are drawn with **equal probability** (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called. 
- 
-Settlement Flow (RunState bridge)
- 
-| Step | What happens | Where |
-|---|---|---|
-| 1. Battle ends | `BattleController` fires `BATTLE_ENDED_EVENT` | `BattleController.enterVictory()` |
-| 2. Screen switches | `BattleActions.onBattleEnd()` calls `game.setScreen(VICTORY)`, constructing `EndBattleScreen` | `BattleActions` |
-| 3. Options shown | `RewardDisplay.create()` calls `generateRewardOptions()` and renders two buttons | `RewardDisplay` |
-| 4. Player claims | `claimOption()` stores the choice in `RunState.pendingReward` — **not applied yet, no live player exists** — then returns to the map | `RewardDisplay` |
-| 5. Next battle starts | `BattleScreen`'s constructor creates the new player entity, reads `RunState.getPendingReward()`, calls `claimReward()`, then clears it | `BattleScreen` |
- 
-Usage
- 
-```java
-// RewardDisplay.claimOption()
-runState.setPendingReward(option);
-entity.getEvents().trigger(REWARD_CLAIMED_EVENT);
-entity.getEvents().trigger(EndBattleDisplay.RETURN_TO_MENU_EVENT);
- 
-// BattleScreen constructor, after the new player entity exists
-RewardOption pendingReward = game.getRunState().getPendingReward();
-if (pendingReward != null) {
-  rewardService.claimReward(player, pendingReward);
-  game.getRunState().clearPendingReward();
-}
-```
- 
-Events
- 
-Reward-side components don't emit their own events — they write directly into existing player components, which broadcast the change. Listen on those instead:
- 
-| Event | Payload | Fired when |
-|---|---|---|
-| `updateEnergy` | current, max energy | `EnergyCrystalEffect` calls `setMaxEnergy()` |
-| `updateGold` | current gold | `GOLD` rewards call `addGold()` |
-| `REWARD_CLAIMED_EVENT` | — | Fired on the settlem UI entity once a reward is claimed |
-| `EndBattleDisplay.RETURN_TO_MENU_EVENT` | — | Fired by `RewardDisplay` immediately after claiming, to return to the map in one click |
- 
-Usage
- 
-```java
-entity.getEvents().addListener("updateEnergy", (Integer current, Integer max) -> refreshHud(current, max));
-```
- 
-Current Limitations
- 
-| Item | Current state |
-|---|---|
-| Cross-battle persistence | Permanent-sounding effects (Energy Crystal, Merchant's Favor) only actually carry into the *next* battle, not the whole run — because the player entity, and therefore `maxEnergy`/`shopDiscount`, is rebuilt from `PlayerConfig` defaults every time a new `BattleScreen` is constructed. This is an accepted design, not a bug — see Open Questions |
-| Merchant's Favor end-to-end verification | `addShopDiscount()` is unit-tested and confirmed reachable from `claimReward()`, but the shop UI isn't wired into the map yet, so the discount has never been observed applied to an actual purchase in-game |
-| Lucky Coin gold bonus | `addGoldBonusMultiplier()` correctly stores the bonus, but nothing currently reads `getGoldBonusMultiplier()` to apply it — the multiplier has no observable effect yet. Needs a decision from Keira on where it should hook in (e.g. scaling gold reward generation) |
- 
-Open Questions
- 
-Should permanent-sounding item effects (Energy Crystal, Merchant's Favor) actually persist across the whole run, not just the next battle?
- 
-Confirmed with the team — the current "next battle only" behaviour is accepted as-is. If this needs to change, it requires a separate persisted list of granted bonuses in `RunState`, reapplied to every newly created player entity, rather than a single `pendingReward` slot.
- 
-Related Pages
- 
-- Energy Component API
-- Combat Stats System
-- Game Screens
-- Event System
+</code></pre><p style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><strong>Tests / isolated usage — reward claiming without a screen flow</strong></p><pre style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><code class="language-java">Entity player = new Entity();
+player.addComponent(new InventoryComponent(0));
+
+RewardService rewardService = new RewardService(new RewardGenerator(new Random(1)));
+RewardOption option = new RewardOption(RewardType.GOLD);
+option.goldAmount = 25;
+
+rewardService.claimReward(player, option);
+</code></pre><h2 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Core Reward API</h2>
+Method | Description
+-- | --
+List<RewardOption> RewardService.generateRewardOptions() | Returns exactly one GOLD option and one ITEM option. No-arg — not a random count
+void RewardService.claimReward(Entity player, RewardOption selected) | Applies the chosen option to a live player entity. GOLD adds gold (with bonus applied) via InventoryComponent; ITEM dispatches to ItemEffectApplier
+RewardOption RewardGenerator.generateGoldRewardOption() | Rolls a random gold amount within a fixed range (20–30, seeded and reproducible)
+RewardOption RewardGenerator.generateItemRewardOption() | Picks uniformly from ItemType.values()
+int GoldReward.calculateFinalGold(Entity player, int baseAmount) | Computes baseAmount * (1 + goldBonusMultiplier), reading the player's bonus state
+void ItemEffectApplier.applyItemEffect(ItemType id, Entity player) | Dispatches to the matching ItemEffect implementation
+
+<h2 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Open Questions</h2><ul style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><li>Is<span class="Apple-converted-space"> </span><code>goldBonusMultiplier</code><span class="Apple-converted-space"> </span>correctly wired to<span class="Apple-converted-space"> </span><code>RewardGenerator.generateGoldRewardOption()</code>, or does it only affect<span class="Apple-converted-space"> </span><code>GoldReward.calculateFinalGold()</code><span class="Apple-converted-space"> </span>on claim? (Confirm the exact hook point with Keira.)</li></ul><h2 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Contact &amp; Location</h2><ul style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><li><strong>Branch</strong>:<span class="Apple-converted-space"> </span><code>Feature7-Inventory</code></li><li><strong>Contact</strong>: Keira0206 (Logic &amp; Data), Celeste116 (Settlement UI, Shop UI integration)</li></ul><h2 style="font-style: normal; font-variant-caps: normal; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);">Related Pages</h2><ul style="font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration-line: none; text-decoration-thickness: auto; text-decoration-style: solid; caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0);"><li>Economy System</li><li>Energy System</li><li>Game Screens</li><li>Event System</li></ul>
