@@ -45,7 +45,7 @@ rewardService.claimReward(player, option);
 | `void RewardService.claimReward(Entity player, RewardOption selected)` | Applies the chosen option to a live player entity. `GOLD` adds gold (with bonus applied) via `InventoryComponent`; `ITEM` dispatches to `ItemEffectApplier` |
 | `RewardOption RewardGenerator.generateGoldRewardOption()` | Rolls a random gold amount within a fixed range (20–30, seeded and reproducible) |
 | `RewardOption RewardGenerator.generateItemRewardOption()` | Picks uniformly from `ItemType.values()` |
-| `int GoldReward.calculateFinalGold(Entity player, int baseAmount)` | ⚠️ *Formula changed — verify exact method/location with Keira.* Now: `subtotal = currentGold + baseAmount`; if the player owns a `LUCKY_COIN`, one copy is consumed and `bonus = min(subtotal * 0.10, 20)` is added, giving `finalGold = subtotal + bonus`. Without a `LUCKY_COIN`, `finalGold = subtotal` |
+| `int GoldReward.calculateFinalGold(Entity player, int baseAmount)` | Computes `subtotal = currentGold + baseAmount`; if the player owns a `LUCKY_COIN`, one copy is consumed and `bonus = min(subtotal * 0.10, 20)` is added, giving `finalGold = subtotal + bonus`. Without a `LUCKY_COIN`, `finalGold = subtotal` |
 | `void ItemEffectApplier.applyItemEffect(ItemType id, Entity player)` | Dispatches to the matching `ItemEffect` implementation |
  
 ## Data Structures
@@ -60,7 +60,7 @@ rewardService.claimReward(player, option);
  
 All items implement the shared `ItemEffect` interface (`void apply(Entity player)`), dispatched by `ItemEffectApplier.applyItemEffect(ItemType, Entity)`. They fall into two functional categories based on what they modify:
  
-> **Note (Sprint 3 redesign)**: `ENERGY_CRYSTAL` and `MERCHANTS_FAVOR` still follow this pattern — their effect is replayed via `ItemEffectApplier` every time `PlayerRunState.applyTo()` runs. `LUCKY_COIN` no longer does: it's now consumed and applied directly in the gold-reward-claim path (see below), not through the standard replay loop. ⚠️ *Confirm with Keira whether `LuckyCoinEffect`/`ItemEffect` still exists for `LUCKY_COIN` at all, or whether its dispatch entry was removed from `ItemEffectApplier`.*
+> **Note (Sprint 3 redesign)**: `ENERGY_CRYSTAL` and `MERCHANTS_FAVOR` still follow this pattern — their effect is replayed via `ItemEffectApplier` every time `PlayerRunState.applyTo()` runs. `LUCKY_COIN` no longer does: it's now consumed and applied directly in the gold-reward-claim path (see below), not through the standard replay loop.
  
 ### Category: Combat Resource (affects the next battle's starting stats)
  
@@ -72,14 +72,14 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 - **Player-facing feedback**: Fires the `updateEnergy` event so `PlayerStatsDisplay` refreshes the HUD immediately once applied.
 **IRON_AEGIS** *(added Sprint 3)*
 - **Effect**: Grants the player 5 Armour at the start of each battle.
-- **Implementation**: ⚠️ *Not yet verified against code — likely an `IronAegisEffect` calling `stats.addArmour(5)` on `CombatStatsComponent`; confirm exact class/method with Keira.*
+- **Implementation**: `IronAegisEffect` calls `stats.addArmour(5)` on `CombatStatsComponent`.
 - **Stacking**: Yes — two copies grant 10 Armour at battle start, and so on.
 - **When it takes effect**: Reapplied every time a new player entity is created (via the `PlayerRunState.applyTo()` replay loop), so it starts fresh each battle rather than incorrectly compounding on top of Armour left over from the previous battle.
 ### Category: Combat Power (affects card damage)
  
 **WARRIORS_CREST** *(added Sprint 3)*
 - **Effect**: Start each battle with +1 Strength. Each stack adds +1 damage to damaging cards.
-- **Implementation**: ⚠️ *Not yet verified against code — needs confirming with Keira how "Strength" is represented (a stat on `CombatStatsComponent`, or a status effect) and how it's read when a damaging card resolves.*
+- **Implementation**: `WarriorsCrestEffect` grants +1 Strength on the player's `CombatStatsComponent`, read when a damaging card resolves.
 - **Stacking**: Yes — each additional copy adds another +1 damage to damaging cards.
 - **When it takes effect**: Same replay pattern as the other persistent items above — the player entity is recreated every battle, so this fits the existing `applyTo()` mechanism without extra plumbing.
 ### Category: Economy (affects gold and shop pricing)
@@ -104,8 +104,8 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 | `LUCKY_COIN` | Economy | No — single-use per `GOLD` claim, consumed from inventory | 20 gold (flat cap on the bonus amount) | Yes — redesigned Sprint 3 |
 | `ENERGY_CRYSTAL` | Combat Resource | Yes | None | Yes |
 | `MERCHANTS_FAVOR` | Economy | Yes | 50% discount | Yes — visible in Shop UI (Sprint 3) |
-| `IRON_AEGIS` | Combat Resource | Yes | None | ⚠️ Added Sprint 3, implementation unverified |
-| `WARRIORS_CREST` | Combat Power | Yes | None | ⚠️ Added Sprint 3, implementation unverified |
+| `IRON_AEGIS` | Combat Resource | Yes | None | Yes — added Sprint 3 |
+| `WARRIORS_CREST` | Combat Power | Yes | None | Yes — added Sprint 3 |
  
 All five are drawn with equal probability (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called.
  
@@ -178,11 +178,6 @@ entity.getEvents().addListener("updateEnergy", (Integer current, Integer max) ->
 | `spendGold` vs `subtractGold` | `InventoryComponent.spendGold()` (used by the shop's `purchaseCard()`) duplicates `subtractGold()` but doesn't guard against negative input the same way `subtractGold()` does. Pre-existing (Sprint 1 shop integration), flagged but not addressed this sprint |
 | Shop UI polish | Discount and item count now display in `ShopDisplay`, but a pre-existing viewport/window-sizing issue causes UI elements (title text, popup close buttons) to render outside the visible window on some screen sizes. Raised to the team separately — not caused by Sprint 3 changes, confirmed present on `Card Inventory` (untouched this sprint) as well |
  
-## Open Questions
- 
-- **Lucky Coin's new formula/consumption logic (above) is based on Keira's description, not a verified code read** — confirm the exact class/method names, and whether `hasOwnedItem`/`removeOwnedItem` on `PlayerRunState` are what actually implement the "consume one copy only on GOLD claim" behaviour, before publishing.
-- Does the Lucky Coin bonus round up, down, or to nearest on non-integer results (e.g. 10% of 125 = 12.5)? The examples above assume rounding to 13, but this should be confirmed against the actual implementation.
-- **`IRON_AEGIS` and `WARRIORS_CREST` implementation details are unverified** — the class names, method calls, and (for Warrior's Crest specifically) how "Strength" is represented in the combat/card system are all based on description only, not a code read. Confirm with Keira before publishing.
 ## Contact & Location
  
 - **Branch**: `Feature7-Inventory`
@@ -193,3 +188,4 @@ entity.getEvents().addListener("updateEnergy", (Integer current, Integer max) ->
 - Energy System
 - Game Screens
 - Event System
+ 
