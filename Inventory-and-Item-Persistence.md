@@ -4,7 +4,7 @@
 
 This feature introduces a reusable inventory structure for storing the items owned by the player during a run.
 
-Previously, reward items were applied as temporary effects through a single pending reward value. This meant that item effects could be lost when the current player entity or battle screen was disposed. The new implementation stores all owned items in the shared run state and reapplies their effects whenever a new player entity is created.
+Previously, reward items were applied as temporary effects through a single pending reward value. This meant that item effects could be lost when the current player entity or battle screen was disposed. The new implementation stores all owned items in the shared run state. Persistent passive effects are replayed whenever a new player entity is created, while active combat items remain in the inventory until the player chooses to use them.
 
 The feature currently supports:
 
@@ -29,7 +29,7 @@ The main goals of this Sprint 3 work are:
 1. Introduce a reusable inventory data structure.
 2. Persist owned items for the duration of a run.
 3. Support multiple copies of the same item.
-4. Reapply item effects whenever the player entity is recreated.
+4. Reapply persistent passive effects whenever the player entity is recreated.
 5. Connect Lucky Coin to the gold reward system.
 6. Connect Merchant's Favor to the shop system.
 7. Display the player's items through the battle inventory UI.
@@ -71,7 +71,7 @@ When the player claims an item reward, the selected `ItemType` is added to the p
 
 ### ItemEffectApplier
 
-`ItemEffectApplier` maps an `ItemType` to its gameplay effect and applies that effect to a newly created player entity.
+`ItemEffectApplier` maps each `ItemType` to its gameplay effect. Persistent passive items are applied during player creation, while battle consumables call the same effect mapping only after a valid player-turn use action.
 
 ---
 
@@ -131,13 +131,15 @@ This restores:
 - Current health
 - Maximum health
 - Gold
-- Owned item effects
+- Persistent passive item effects
 
 Each owned item is passed through `ItemEffectApplier`:
 
 ```java
-for (ItemType item : ownedItems) {
-  ItemEffectApplier.applyItemEffect(item, player);
+for (ItemType item : itemInventory.getItems()) {
+  if (item != ItemType.LUCKY_COIN && !item.isBattleConsumable()) {
+    ItemEffectApplier.applyItemEffect(item, player);
+  }
 }
 ```
 
@@ -155,18 +157,16 @@ Rewards can be either gold or items.
 
 When a gold reward is claimed:
 
-1. The current Lucky Coin multiplier is read.
-2. The final gold amount is calculated.
-3. The result is added directly to `PlayerRunState`.
-4. The updated amount persists when the player changes screens.
+1. The base reward is added to the player's current gold to form a subtotal.
+2. If at least one Lucky Coin is owned, one copy is consumed.
+3. The Lucky Coin bonus is 10% of the subtotal, rounded to the nearest integer and capped at 20 gold.
+4. The subtotal and bonus are stored directly in `PlayerRunState`.
+5. The reward card previews the base reward, Lucky Coin bonus and final total before selection.
 
 ```text
-Base reward
-    +
-Lucky Coin bonus
-    |
-    v
-PlayerRunState gold
+subtotal = currentGold + baseReward
+luckyBonus = min(round(subtotal × 10%), 20)
+finalGold = subtotal + luckyBonus
 ```
 
 ### Item Rewards
@@ -175,8 +175,9 @@ When an item reward is claimed:
 
 1. The selected `ItemType` is added to `ItemInventory`.
 2. The item remains owned for the rest of the run.
-3. Its effect is reapplied whenever a new player entity is created.
-4. The inventory popup displays the updated item count.
+3. Persistent passive effects are replayed whenever a new player entity is created.
+4. Active battle items remain stored until the player uses them during a valid player turn.
+5. The inventory popup displays the updated item count and action state.
 
 The persistent inventory replaces the earlier single-item `pendingReward` approach for durable item ownership.
 
@@ -206,23 +207,20 @@ Using one shared event name prevents the stored gold value and the displayed val
 
 ### Lucky Coin
 
-**Effect:** Increases gold received from rewards by 10% per copy.
+**Effect:** A reward consumable that is used only when the player selects a gold reward.
 
-```text
-1 Lucky Coin  = +10% gold rewards
-2 Lucky Coins = +20% gold rewards
-3 Lucky Coins = +30% gold rewards
-```
-
-Lucky Coin affects future gold rewards and persists between battles.
-
-The final reward is calculated once:
+- Selecting an item reward does not consume Lucky Coin.
+- A gold claim consumes at most one Lucky Coin.
+- Multiple copies are used across separate future gold claims rather than stacking on one claim.
+- The bonus is 10% of `currentGold + baseReward`, capped at +20 gold.
 
 ```java
-finalGold = Math.round(baseGold * (1 + goldBonusMultiplier));
+int subtotal = currentGold + baseReward;
+int luckyBonus = Math.min(Math.round(subtotal * 0.10f), 20);
+int finalGold = subtotal + luckyBonus;
 ```
 
-The bonus must not be applied again when the gold value is restored to a new player entity.
+The reward card displays the calculated gain and resulting total before the player selects it.
 
 ### Energy Crystal
 
@@ -259,25 +257,22 @@ The map shop reads the discount through the shared player-state gateway. This en
 
 ### Iron Aegis
 
-**Effect:** Grants 5 Armour at the start of each battle per copy.
+**Effect:** A player-turn combat consumable that grants +5 Armour when used.
 
-```text
-1 Iron Aegis = +5 starting Armour
-2 Iron Aegis = +10 starting Armour
-```
-
-`IronAegisEffect` applies the bonus to `CombatStatsComponent` when the player entity is created. Duplicate copies stack.
+- It remains in the inventory until the player presses **USE**.
+- It cannot be used during the enemy turn.
+- One successful use removes one copy from the inventory.
+- A pixel-style notification confirms **IRON AEGIS USED — +5 ARMOUR**.
 
 ### Warrior's Crest
 
-**Effect:** Grants 1 Strength at the start of each battle per copy.
+**Effect:** A player-turn combat consumable that grants +1 Strength for the current battle when used.
 
-```text
-1 Warrior's Crest  = +1 starting Strength
-2 Warrior's Crests = +2 starting Strength
-```
-
-`WarriorsCrestEffect` adds to existing Strength instead of replacing it. Card-granted Strength is also additive, so card effects do not overwrite the item bonus.
+- It remains in the inventory until the player presses **USE**.
+- It cannot be used during the enemy turn.
+- One successful use removes one copy from the inventory.
+- The effect adds to existing Strength rather than replacing it.
+- A pixel-style notification confirms **WARRIOR'S CREST USED — +1 STRENGTH**.
 
 ---
 
@@ -290,8 +285,9 @@ Each item entry contains:
 - Item icon
 - Formatted item name
 - Number of copies owned
-- Current stacked effect
-- A quantity badge
+- Short effect description
+- Quantity displayed beside the item name
+- A right-side action state: `USE`, `PASSIVE`, or `ON GOLD`
 
 The popup also displays:
 
@@ -308,14 +304,20 @@ INVENTORY
 
 5 Items | 3 Types
 
-Lucky Coin                         x2
-+20% Gold Rewards
+Lucky Coin x2                         ON GOLD
++10% Total Gold on claim | Max +20
 
-Energy Crystal                     x1
+Energy Crystal x1                       PASSIVE
 +1 Max Energy
 
-Merchant's Favor                   x2
-+20% Shop Discount | Max 50%
+Merchant's Favor x2                     PASSIVE
++10% Shop Discount | Max 50%
+
+Iron Aegis x2                               USE
++5 Armour when used
+
+Warrior's Crest x1                         USE
++1 Strength when used
 ```
 
 The UI reads directly from `PlayerRunState` whenever it opens, ensuring it does not display stale inventory information.
@@ -384,7 +386,7 @@ ESC keyboard input
 
 ### Live-run persistence
 
-Health, maximum health and gold are stored directly in `PlayerRunState`. Owned items remain in the run-scoped `ItemInventory` while screens and player entities are recreated. Gold bonus, shop discount, maximum-energy, Armour and Strength bonuses are derived by replaying the owned items.
+Health, maximum health and gold are stored directly in `PlayerRunState`. Owned items remain in the run-scoped `ItemInventory` while screens and player entities are recreated. Maximum-energy and shop-discount effects are rebuilt from passive items. Lucky Coin is evaluated during a gold claim, while Iron Aegis and Warrior's Crest apply only when actively used.
 
 ```text
 Direct run values:
@@ -394,11 +396,11 @@ Direct run values:
 - Owned items
 
 Derived item values:
-- Gold bonus multiplier
+- Lucky Coin claim bonus
 - Shop discount
 - Maximum energy
-- Starting Armour
-- Starting Strength
+- Armour granted by an active Iron Aegis use
+- Strength granted by an active Warrior's Crest use
 ```
 
 ### Pending save-file integration
@@ -535,6 +537,7 @@ The reusable inventory structure, reward integration, Lucky Coin persistence and
 
 ```text
 feature/reward-item-pool-expansion
+Animation&item&cardupgrade
 ```
 
 Changes to shared event names, player-state gateways or item-effect values should be coordinated with the owners of the battle UI and shop systems before merging.
@@ -546,31 +549,22 @@ Changes to shared event names, player-state gateways or item-effect values shoul
 The following work was completed as part of this Sprint 3 task:
 
 - [x] Fixed gold UI updates by standardising the `updateMoney` event.
-- [x] Connected gold rewards to `PlayerRunState`.
-- [x] Added the reusable `ItemInventory` structure.
-- [x] Added item add, remove, count and query operations.
+- [x] Connected gold rewards and item ownership to `PlayerRunState`.
+- [x] Added the reusable `ItemInventory` structure with add, remove, count and immutable query operations.
 - [x] Added support for duplicate and stackable items.
-- [x] Reapplied owned item effects when a new player entity is created.
-- [x] Connected Lucky Coin to gold reward calculation.
-- [x] Persisted Lucky Coin across battles.
-- [x] Integrated Energy Crystal with the shared inventory.
-- [x] Integrated Merchant's Favor with the shared inventory.
-- [x] Connected Merchant's Favor to the shop discount system.
-- [x] Applied a 10% discount per Merchant's Favor.
-- [x] Applied a maximum shop discount of 50%.
-- [x] Added a battle inventory popup.
-- [x] Added item names, descriptions, quantities and icons.
-- [x] Added dedicated artwork for the supported items.
+- [x] Reapplied persistent passive effects once when a new player entity is created.
+- [x] Implemented Lucky Coin claim preview, +10% subtotal calculation, +20 cap and one-copy consumption.
+- [x] Integrated Energy Crystal and Merchant's Favor as persistent passive items.
+- [x] Connected Merchant's Favor to the shop system with a 10% per-copy discount and 50% cap.
 - [x] Added Iron Aegis and Warrior's Crest to the reward pool.
-- [x] Implemented stackable Armour and Strength effects.
-- [x] Made card-granted Strength additive with item Strength.
-- [x] Added icons and descriptions for both new items.
-- [x] Redesigned the victory reward screen with item-specific presentation.
+- [x] Added player-turn `USE` actions and one-copy consumption for both combat items.
+- [x] Added +5 Armour and +1 current-battle Strength effects with pixel-style feedback.
+- [x] Added a themed battle inventory popup with icons, quantities, descriptions and action states.
+- [x] Redesigned the victory reward screen with item-specific presentation and real Lucky Coin totals.
 - [x] Added close-button and ESC-key support.
 - [x] Added and updated unit and integration tests.
+- [x] Ran the complete test suite, Spotless check and desktop compilation successfully.
 - [x] Updated Wiki documentation.
-
----
 
 ## Dependencies
 
@@ -584,9 +578,9 @@ The following work was completed as part of this Sprint 3 task:
 
 ## Current Limitations
 
-- The inventory currently displays items but does not allow the player to equip, consume or discard them.
+- Iron Aegis and Warrior's Crest can be consumed during the player turn; other items cannot be manually discarded.
 - Item order is based on acquisition order rather than category or rarity.
-- All existing items are passive and remain active for the entire run.
+- Energy Crystal and Merchant's Favor are persistent passives; Lucky Coin is consumed on a gold claim.
 - New item types still require explicit registration in `ItemEffectApplier`.
 - Owned items are not yet included in the save-file schema, so they do not survive a complete application restart.
 
@@ -620,6 +614,7 @@ Planned follow-up work includes:
 ```text
 Feature7-Inventory
 feature/reward-item-pool-expansion
+Animation&item&cardupgrade
 ```
 
 ---
