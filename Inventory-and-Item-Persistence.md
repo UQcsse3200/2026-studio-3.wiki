@@ -174,7 +174,7 @@ finalGold = subtotal + luckyBonus
 When an item reward is claimed:
 
 1. The selected `ItemType` is added to `ItemInventory`.
-2. The item remains owned for the rest of the run.
+2. Passive items remain owned for the run; consumable items remain owned until they are used.
 3. Persistent passive effects are replayed whenever a new player entity is created.
 4. Active battle items remain stored until the player uses them during a valid player turn.
 5. The inventory popup displays the updated item count and action state.
