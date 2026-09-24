@@ -45,7 +45,7 @@ rewardService.claimReward(player, option);
 | `void RewardService.claimReward(Entity player, RewardOption selected)` | Applies the chosen option to a live player entity. `GOLD` adds gold (with bonus applied) via `InventoryComponent`; `ITEM` dispatches to `ItemEffectApplier` |
 | `RewardOption RewardGenerator.generateGoldRewardOption()` | Rolls a random gold amount within a fixed range (20–30, seeded and reproducible) |
 | `RewardOption RewardGenerator.generateItemRewardOption()` | Picks uniformly from `ItemType.values()` |
-| `int GoldReward.calculateFinalGold(Entity player, int baseAmount)` | Computes `baseAmount * (1 + goldBonusMultiplier)`, reading the player's bonus state |
+| `int GoldReward.calculateFinalGold(Entity player, int baseAmount)` | ⚠️ *Formula changed — verify exact method/location with Keira.* Now: `subtotal = currentGold + baseAmount`; if the player owns a `LUCKY_COIN`, one copy is consumed and `bonus = min(subtotal * 0.10, 20)` is added, giving `finalGold = subtotal + bonus`. Without a `LUCKY_COIN`, `finalGold = subtotal` |
 | `void ItemEffectApplier.applyItemEffect(ItemType id, Entity player)` | Dispatches to the matching `ItemEffect` implementation |
  
 ## Data Structures
@@ -59,6 +59,8 @@ rewardService.claimReward(player, option);
 ## Item Categories & Effects
  
 All items implement the shared `ItemEffect` interface (`void apply(Entity player)`), dispatched by `ItemEffectApplier.applyItemEffect(ItemType, Entity)`. They fall into two functional categories based on what they modify:
+ 
+> **Note (Sprint 3 redesign)**: `ENERGY_CRYSTAL` and `MERCHANTS_FAVOR` still follow this pattern — their effect is replayed via `ItemEffectApplier` every time `PlayerRunState.applyTo()` runs. `LUCKY_COIN` no longer does: it's now consumed and applied directly in the gold-reward-claim path (see below), not through the standard replay loop. ⚠️ *Confirm with Keira whether `LuckyCoinEffect`/`ItemEffect` still exists for `LUCKY_COIN` at all, or whether its dispatch entry was removed from `ItemEffectApplier`.*
  
 ### Category: Combat Resource (affects the next battle's starting stats)
  
@@ -76,15 +78,18 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 - **Stacking**: Yes, up to the 50% cap.
 - **Verification status**: Unit-tested (`MerchantsFavorEffectTest`), confirmed reachable end-to-end via `claimReward()`, **and confirmed working in the live Shop UI** — the discounted price and item count are now both displayed in `ShopDisplay` (Sprint 3).
 **LUCKY_COIN**
-- **Effect**: Permanently increases the player's gold bonus multiplier by +0.1 (10%) per copy.
-- **Implementation**: `LuckyCoinEffect` calls `inventory.addGoldBonusMultiplier(0.1f)`.
-- **Stacking**: Yes — each additional coin adds another +0.1. No upper cap currently enforced (unlike `MERCHANTS_FAVOR`, which is capped at 0.5).
-- **Bonus application**: `goldBonusMultiplier` is read and applied by `calculateFinalGold()` on every `GOLD` claim — the bonus is consumed, not just stored.
+- **Effect (redesigned)**: No longer a permanent stacking multiplier. Instead, it is a **consumable, one-time bonus applied only when a `GOLD` reward is claimed**: `subtotal = currentGold + baseGoldReward`; `bonus = min(subtotal * 0.10, 20)`; `finalGold = subtotal + bonus`.
+  - Example: current gold 50, base reward 25 → subtotal 75 → bonus 8 (10% of 75) → final 83.
+  - Example: current gold 100, base reward 25 → subtotal 125 → bonus 13 (rounded) → final 138.
+  - Example: current gold 200, base reward 25 → subtotal 225 → bonus 20 (capped, since 10% of 225 = 22.5 > 20) → final 245.
+- **Consumption**: One copy of `LUCKY_COIN` is removed from `PlayerRunState`'s owned items **only when the player chooses the `GOLD` reward**. Choosing the `ITEM` reward instead does **not** consume it.
+- **Stacking**: At most **one** Lucky Coin is used per claim, even if the player owns several — they don't combine into a bigger bonus on a single claim.
+- **Persistence**: Unlike `ENERGY_CRYSTAL`/`MERCHANTS_FAVOR`, Lucky Coin does **not** auto-apply when entering a battle (it isn't replayed via `applyTo()`). It only ever does anything at the moment a `GOLD` reward is claimed, and only consumes one copy at that moment.
 ## Item Pool Summary
  
 | Item | Category | Stacks? | Cap | Live in-game? |
 |---|---|---|---|---|
-| `LUCKY_COIN` | Economy | Yes | None | Yes — consumed by gold reward generation |
+| `LUCKY_COIN` | Economy | No — single-use per `GOLD` claim, consumed from inventory | 20 gold (flat cap on the bonus amount) | Yes — redesigned Sprint 3 |
 | `ENERGY_CRYSTAL` | Combat Resource | Yes | None | Yes |
 | `MERCHANTS_FAVOR` | Economy | Yes | 50% discount | Yes — visible in Shop UI (Sprint 3) |
  
@@ -161,7 +166,8 @@ entity.getEvents().addListener("updateEnergy", (Integer current, Integer max) ->
  
 ## Open Questions
  
-- Is `goldBonusMultiplier` correctly wired to `RewardGenerator.generateGoldRewardOption()`, or does it only affect `GoldReward.calculateFinalGold()` on claim? (Confirm the exact hook point with Keira.)
+- **Lucky Coin's new formula/consumption logic (above) is based on Keira's description, not a verified code read** — confirm the exact class/method names, and whether `hasOwnedItem`/`removeOwnedItem` on `PlayerRunState` are what actually implement the "consume one copy only on GOLD claim" behaviour, before publishing.
+- Does the Lucky Coin bonus round up, down, or to nearest on non-integer results (e.g. 10% of 125 = 12.5)? The examples above assume rounding to 13, but this should be confirmed against the actual implementation.
 ## Contact & Location
  
 - **Branch**: `Feature7-Inventory`
