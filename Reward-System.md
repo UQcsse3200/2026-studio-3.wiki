@@ -54,7 +54,7 @@ rewardService.claimReward(player, option);
 |---|---|
 | `RewardOption` | `type` (`GOLD` / `ITEM`), `goldAmount` (`GOLD` only), `itemId` (`ITEM` only) |
 | `RewardType` | `GOLD`, `ITEM` — `CARD_UPGRADE` was **removed**; card/relic rewards confirmed out of scope this sprint (Team 6's card pool isn't ready, confirmed #134) |
-| `ItemType` | `LUCKY_COIN`, `ENERGY_CRYSTAL`, `MERCHANTS_FAVOR` — drawn with equal probability |
+| `ItemType` | `LUCKY_COIN`, `ENERGY_CRYSTAL`, `MERCHANTS_FAVOR`, `IRON_AEGIS`, `WARRIORS_CREST` — drawn with equal probability *(pool expanded to 5 in Sprint 3)* |
  
 ## Item Categories & Effects
  
@@ -70,6 +70,18 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 - **Stacking**: Yes — each additional crystal adds another +1. No upper cap currently enforced.
 - **When it takes effect**: Persists across the whole run via `PlayerRunState.ownedItems`, replayed on every new player entity.
 - **Player-facing feedback**: Fires the `updateEnergy` event so `PlayerStatsDisplay` refreshes the HUD immediately once applied.
+**IRON_AEGIS** *(added Sprint 3)*
+- **Effect**: Grants the player 5 Armour at the start of each battle.
+- **Implementation**: ⚠️ *Not yet verified against code — likely an `IronAegisEffect` calling `stats.addArmour(5)` on `CombatStatsComponent`; confirm exact class/method with Keira.*
+- **Stacking**: Yes — two copies grant 10 Armour at battle start, and so on.
+- **When it takes effect**: Reapplied every time a new player entity is created (via the `PlayerRunState.applyTo()` replay loop), so it starts fresh each battle rather than incorrectly compounding on top of Armour left over from the previous battle.
+### Category: Combat Power (affects card damage)
+ 
+**WARRIORS_CREST** *(added Sprint 3)*
+- **Effect**: Start each battle with +1 Strength. Each stack adds +1 damage to damaging cards.
+- **Implementation**: ⚠️ *Not yet verified against code — needs confirming with Keira how "Strength" is represented (a stat on `CombatStatsComponent`, or a status effect) and how it's read when a damaging card resolves.*
+- **Stacking**: Yes — each additional copy adds another +1 damage to damaging cards.
+- **When it takes effect**: Same replay pattern as the other persistent items above — the player entity is recreated every battle, so this fits the existing `applyTo()` mechanism without extra plumbing.
 ### Category: Economy (affects gold and shop pricing)
  
 **MERCHANTS_FAVOR**
@@ -92,8 +104,10 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 | `LUCKY_COIN` | Economy | No — single-use per `GOLD` claim, consumed from inventory | 20 gold (flat cap on the bonus amount) | Yes — redesigned Sprint 3 |
 | `ENERGY_CRYSTAL` | Combat Resource | Yes | None | Yes |
 | `MERCHANTS_FAVOR` | Economy | Yes | 50% discount | Yes — visible in Shop UI (Sprint 3) |
+| `IRON_AEGIS` | Combat Resource | Yes | None | ⚠️ Added Sprint 3, implementation unverified |
+| `WARRIORS_CREST` | Combat Power | Yes | None | ⚠️ Added Sprint 3, implementation unverified |
  
-All three are drawn with equal probability (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called.
+All five are drawn with equal probability (uniform random pick from `ItemType.values()`) whenever `RewardGenerator.generateItemRewardOption()` is called.
  
 ## Gold Generation Details
  
@@ -168,6 +182,7 @@ entity.getEvents().addListener("updateEnergy", (Integer current, Integer max) ->
  
 - **Lucky Coin's new formula/consumption logic (above) is based on Keira's description, not a verified code read** — confirm the exact class/method names, and whether `hasOwnedItem`/`removeOwnedItem` on `PlayerRunState` are what actually implement the "consume one copy only on GOLD claim" behaviour, before publishing.
 - Does the Lucky Coin bonus round up, down, or to nearest on non-integer results (e.g. 10% of 125 = 12.5)? The examples above assume rounding to 13, but this should be confirmed against the actual implementation.
+- **`IRON_AEGIS` and `WARRIORS_CREST` implementation details are unverified** — the class names, method calls, and (for Warrior's Crest specifically) how "Strength" is represented in the combat/card system are all based on description only, not a code read. Confirm with Keira before publishing.
 ## Contact & Location
  
 - **Branch**: `Feature7-Inventory`
