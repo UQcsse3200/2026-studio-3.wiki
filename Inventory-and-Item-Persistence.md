@@ -94,11 +94,11 @@ Example:
 ```java
 ItemInventory inventory = new ItemInventory();
 
-inventory.add(ItemType.LUCKY_COIN);
-inventory.add(ItemType.LUCKY_COIN);
-inventory.add(ItemType.ENERGY_CRYSTAL);
+inventory.addItem(ItemType.LUCKY_COIN);
+inventory.addItem(ItemType.LUCKY_COIN);
+inventory.addItem(ItemType.ENERGY_CRYSTAL);
 
-int luckyCoins = inventory.count(ItemType.LUCKY_COIN);
+int luckyCoins = inventory.getItemCount(ItemType.LUCKY_COIN);
 // luckyCoins == 2
 ```
 
@@ -588,7 +588,6 @@ The following work was completed as part of this Sprint 3 task:
 - Item order is based on acquisition order rather than category or rarity.
 - All existing items are passive and remain active for the entire run.
 - New item types still require explicit registration in `ItemEffectApplier`.
-- Inventory data must be included in the final save schema to survive a complete application restart.
 - Owned items are not yet included in the save-file schema, so they do not survive a complete application restart.
 
 ---
