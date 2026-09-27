@@ -1,18 +1,18 @@
 # Sprint 3 Lore Source Inventory
 
-Authors: Ziqin Sun (Member 4) + hezhenyu (Member 1)  
-Status: **Draft for committee review — do not treat as locked story canon**  
-Last checked: 22 Sep 2026 against `origin/main` and the GitHub Wiki
+**Authors:** Ziqin Sun (Member 4) + hezhenyu (Member 1)
+**Status:** Reference — the confirmed story lives on [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story)
+**Last checked:** 22 Sep 2026 against `origin/main` and the GitHub Wiki
 
-> This page separates existing implementation, design-only material, and new Sprint 3 story proposals.
->
-> New material must not be treated as final story canon until approved by the committee.
+This page records what is actually in the build and in existing documentation, so story and card text can be written without contradicting it.
+
+> **Note on history.** An earlier draft of this page proposed a story set in an "Astral Archives" with a failed Eclipse Ritual. That draft was superseded: the design committee had already agreed a story at the start of semester, recorded in the Design Committee Notes. Section E records what changed and why.
 
 ## How to Read This Page
 
 - **EXISTING** — already present in game configuration, UI, or published Wiki documentation. These should not be contradicted without committee approval.
-- **DESIGN-ONLY** — documented in design material but not currently used by the live build. These may be adopted, renamed, mapped, or removed.
-- **NEW** — created for the Sprint 3 story. These require committee approval before being used as final card lore or cutscene content.
+- **DESIGN-ONLY** — documented in design material but not currently used by the live build.
+- **SUPERSEDED** — proposed at some point, but no longer canon.
 
 ## A. Existing
 
@@ -29,7 +29,7 @@ Last checked: 22 Sep 2026 against `origin/main` and the GitHub Wiki
 
 ### A2. Existing Archive References
 
-The current card content and Team 6 documentation already frame the setting around an archive or ruined archive environment.
+The current card content and Team 6 documentation frame the setting around an archive or ruined archive environment. This wording predates the confirmed story and is being replaced — see section E.
 
 Examples include:
 
@@ -56,7 +56,7 @@ Examples include:
 
 The five named schools refer to the 20 Round 2 cards.
 
-The six Sprint 1 cards are the baseline set and are **not** currently treated as a sixth story school.
+The six Sprint 1 cards are the baseline set and are **not** treated as a sixth school.
 
 | Set | Cards |
 | --- | --- |
@@ -81,6 +81,8 @@ Current `cards.json` descriptions are primarily gameplay rules text rather than 
 
 Card Discovery lore text does not currently exist.
 
+**Card ids are load-bearing.** They are referenced by `chanceEncounters.json`, save data, the shop allow-list and card discovery. Renaming a card changes its `name` and `description` only; ids stay as they are.
+
 ### A4. Live Enemy Roster
 
 Sources:
@@ -98,15 +100,13 @@ Sources:
 | `void_knight` | Void Knight | ELITE | Fallen warrior; much more dangerous below half HP |
 | `boss_knight` | Boss Knight | BOSS | The final guardian of the ruins |
 
-These names and roles are the current live implementation baseline.
-
-The story preserves them; no rename or mechanical change is proposed.
+These names and roles are the current live implementation baseline. Enemy identity is Team 1's; Team 6 writes around these names rather than proposing changes to them.
 
 ### A5. Chance Encounters
 
 Source: `chanceEncounters.json`
 
-Current examples include:
+Current entries:
 
 - Shrine
 - Healing spring
@@ -115,98 +115,90 @@ Current examples include:
 - Flooded crossing
 - Abandoned mine
 - Roadside riddle
+- Corrupted alchemist
 
-These are mechanically implemented but currently use generic adventure flavour rather than archive-specific story content.
+These are mechanically implemented but currently use generic adventure flavour. Sprint 3 will rewrite this text so each encounter has a story reason for the player being there.
 
-For Sprint 3, they remain unchanged unless a later story reskin is approved.
+### A6. Run Structure
+
+- The generated map has one start row and ten encounter rows, with exactly one boss node (`MapGenerationConfig.java`, `NodePoolGenerator.java`).
+- `enemies.json` contains six enemies, one of which is tier BOSS.
+- There is no act or chapter concept in the code, and defeating the boss does not end the run — the player is returned to the completed map.
+
+A single playthrough therefore contains one boss. Any story written for Sprint 3 has to work within one act.
 
 ## B. Design-Only Material
 
 Source: Enemy System Design Document Wiki
 
-The following terms already appear in design documentation but are not currently the live enemy configuration:
+The following terms appear in design documentation but are not the live enemy configuration:
 
 - **Astral Archives**
 - **Eclipse Ritual**
 - **Fallen Archivist**
 
-The Fallen Archivist concept describes the former deepest guardian of the Astral Archives, who mastered both knightly combat and archive-core magic before becoming fused with the core after the failed ritual.
-
-An older four-enemy proposal also included:
+That document describes the Fallen Archivist as the former deepest guardian of the Astral Archives, fused with the archive core after the failed ritual. It also proposes four enemies:
 
 - Blade Disciple
 - Arcane Apprentice
 - Abyss Hound
 - Fallen Archivist
 
-These names are **not** currently used in `enemies.json`.
+None of these are in `enemies.json`. The live six-enemy roster is different.
 
-The live six-enemy roster is different.
+`Eclipse Decree` was previously designed as a Forbidden card but removed before the final Round 2 set.
 
-`Eclipse Decree` was also previously designed as a Forbidden card but removed before the final Round 2 card set.
+**This material is superseded — see section E.** The mechanical half of that document (Intent cycles, physical vs magical attacks, enemy synergies, boss phases) is design work that remains useful even though its setting does not.
 
-Therefore, the word **Eclipse** appears in previous design history but is not currently a shipped mechanic.
+## C. Gaps Identified
 
-## C. Current Story Gaps
-
-These are the gaps the Sprint 3 story was written to fill. Section E shows how each one is answered.
-
-The game and Wiki did not previously define:
+These were the gaps found when the inventory was written. Section E records where each one now stands.
 
 - the player's identity
-- why the player enters the archive
-- why the player must reach the core
-- what the Eclipse Ritual was
-- who performed the ritual
-- why the ritual failed
-- what "Pantheons" in the title refers to
-- whether Boss Knight and Fallen Archivist are the same being
+- why the player enters
+- why the player must reach the final encounter
+- what the title refers to
+- whether Boss Knight has a story identity
 - per-card background stories
 - Card Discovery unlock text
-- Opening cutscene text
-- pre-boss cutscene text
-- Victory cutscene text
-- Defeat cutscene text
-- why the five Round 2 card schools can all appear in the same run
+- opening, pre-boss, victory and defeat text
+- why the five card schools can all appear in one run
 
-## D. Conflicts to Resolve
+## D. Conflicts Found
 
-These conflicts are stated explicitly rather than hidden:
+Recorded as found, not hidden:
 
-1. The live boss is named **Boss Knight**, while the design document uses **Fallen Archivist**.
-2. The live normal enemies are Lesser Shade, Bone Crawler and Dark Acolyte, while the design document contains Blade Disciple and Arcane Apprentice.
-3. The game title is **The Fall of Pantheons**, while most Team 6 flavour currently focuses on a single ruined archive.
-4. Chance encounters currently resemble a generic journey, while the combat and card flavour increasingly suggest a single archive crawl.
+1. The live boss is named **Boss Knight**, while the Enemy System Design Document uses **Fallen Archivist**.
+2. The live normal enemies are Lesser Shade, Bone Crawler and Dark Acolyte, while that document lists Blade Disciple and Arcane Apprentice.
+3. The game title is **The Fall of Pantheons**, while most Team 6 flavour describes a single ruined archive.
+4. Chance encounters read as a generic journey, while combat and card flavour suggest a single location.
+5. The committee story was not on the wiki at all. Anyone looking for it found the Enemy System Design Document instead, which is where most of the archive flavour originated.
 
-## E. How These Gaps Are Now Addressed
+## E. Current Status
 
-The gaps in section C are answered by the proposed story on the [Sprint 3 Story Outline](Sprint-3-Story-Outline) page.
+The confirmed story is on [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story): the player is an angel, the gods have been corrupted by a villain, and the player purifies them rather than destroying them.
 
-| Gap | Proposed answer (Story Outline §2) |
+**Superseded.** The Astral Archives / Eclipse Ritual / Fallen Archivist material in section B, and a time-loop story proposal that previously occupied this section, are not canon. Do not write card lore or encounter text against them.
+
+**Still accurate.** Sections A1–A6 remain a correct record of the build: UI labels, card ids and schools, the live enemy roster, the chance encounter list, and the run structure.
+
+**Where the gaps now stand:**
+
+| Gap | Status |
 | --- | --- |
-| Player identity | The head archivist who performed the Eclipse Ritual, waking with no memory each loop |
-| Why the player enters / must reach the core | They believe they must finish the ritual and bring the pantheon back |
-| What the Eclipse Ritual was | An attempt to turn time back to before the pantheon fell |
-| Who performed it, and why it failed | The head archivist; instead of rewinding, time folded at the core and the archive began to repeat |
-| What "Pantheons" refers to | The fallen pantheon whose knowledge the archive holds |
-| Boss Knight vs Fallen Archivist | The same being: the player's own future self. `boss_knight` stays as the config ID; Fallen Archivist is a story title only |
-| Why five schools appear in one run | They are techniques learned in earlier loops and recovered from the archive's records |
-| Cutscene text | Draft captions in Story Outline §6 |
-| Per-card lore and Card Discovery text | Not yet written; held until the story is approved |
+| Player identity | Answered — a lesser angel, sent to cleanse the fallen gods |
+| Why the player enters | Answered — to reach and purify the god of that sanctum |
+| What the title refers to | Answered — the pantheon that fell to corruption |
+| Why five schools appear in one run | Answered — they are what the fallen sanctum left behind |
+| Which god this act features | Open — the committee's decision, not Team 6's |
+| Boss and enemy names | Open — Team 1's decision |
+| Per-card lore | To be written once card renaming is done |
+| Opening / victory text | Open — no team currently owns story presentation |
 
-Conflicts in section D are handled as follows:
-
-1. **Boss naming** — story title only, no ID or sprite change.
-2. **Enemy naming** — live names kept; the design-document roster is not adopted.
-3. **Title vs archive flavour** — the title refers to the fall the archive was built to remember, and the Eclipse was an attempt to undo it.
-4. **Chance encounters** — left unchanged for Sprint 3; a reskin can be considered later.
+**Archive wording in the build.** The card text quoted in A2 predates the confirmed story and is being rewritten as part of card renaming. The UI headings CARD ARCHIVE and ENEMY ARCHIVE are not Team 6's to change.
 
 ## Feedback
 
-Comments on the story itself belong on the [Sprint 3 Story Outline](Sprint-3-Story-Outline) page.
+If anything on this page is wrong or out of date — a source, a card id, an enemy description — tell Team 6 so the inventory stays accurate.
 
-If anything on this page is wrong or out of date — a source, a card ID, an enemy description — please tell Team 6 so the inventory stays accurate.
-
-Related page:
-
-- [Sprint 3 Story Outline](Sprint-3-Story-Outline)
+Related page: [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story)
