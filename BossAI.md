@@ -1,12 +1,13 @@
-# Boss AI System
-
 ## 1. Overview
+BossAI implements the decision-making behaviour of the Boss Knight.
 
-`BossAI` implements the decision-making behaviour of the Boss Knight.
+🚧 Roadmap — not yet implemented
+
+Memory: cross-session player memory, letting the Boss react to past player behaviour. Currently designed, planned for this week. Not present in bossai yet.It will coming soon in this week.
 
 Unlike normal enemies that follow a short deterministic cycle, the Boss combines several decision systems:
 
-```text
+text
 Health-based phase state machine
         +
 Phase-specific action weights
@@ -18,18 +19,19 @@ Player-memory reactions
 Behaviour constraints
         +
 Weighted random selection
-```
-
 The Boss can currently choose between four moves:
 
-- `ATTACK`;
-- `DEFEND`;
-- `SILENCE`;
-- `DAMAGE_ON_CARD_PLAY`.
+ATTACK;
 
-The AI does not directly modify health, armour or status effects. It returns an `EnemyIntent`, which is later executed by `EnemyBehaviourComponent`.
+DEFEND;
 
----
+SILENCE;
+
+DAMAGE_ON_CARD_PLAY.
+
+The AI does not directly modify health, armour or status effects. It returns an EnemyIntent, which is later executed by EnemyBehaviourComponent.
+
+
 
 ## 2. File Locations
 
