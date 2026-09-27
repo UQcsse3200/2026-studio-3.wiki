@@ -20,8 +20,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Upgrade System](Card-Upgrade-System)
 
 ## Story
-Draft for committee review — not locked canon yet.
-* [Sprint 3 Story Outline](Sprint-3-Story-Outline)
+* [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story)
 * [Sprint 3 Lore Source Inventory](Sprint-3-Lore-Source-Inventory)
 
 ## Combat 
