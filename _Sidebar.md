@@ -65,6 +65,7 @@
   * [Encounter Resolution and Cross-System Integration](Encounter-Resolution-and-Cross-System-Integration)
   * [Chance and Shop Encounter UI](Chance-and-Shop-Encounter-UI)
   * [Encounter Acceptance Test Plan](Encounter-Acceptance-Test-Plan)
+  * [Campfire and Elite Conditional Rewards](Campfire-and-Elite-Conditional-Rewards)
 </details>
 
 <details>
