@@ -43,7 +43,7 @@
 <p>The toughest non-boss enemy in the game. It turns breaking its shield from a reward into a trap — you strip the armour, feel like you are finally hitting the enemy itself, and instead eat a double-damage hit while it puts the shield straight back up next turn.</p>
 <hr>
 <h2>🔴 Boss</h2>
-<h3>Boss Knight</h3>
+<h3>Vitium</h3>
 <img width="865" height="680" alt="image" src="https://github.com/user-attachments/assets/3f1f3df8-4bb7-4ed2-8735-25ba6b21389b" />
 <p>❤️ 150 ｜ ⚔️ 14 ｜ 🛡️ 8</p>
 <p>The only enemy that does not follow a fixed routine. Its behaviour is driven by two layers, <strong>phase</strong> and <strong>pressure</strong>, and each turn it picks one action from a weighted random draw.</p>
