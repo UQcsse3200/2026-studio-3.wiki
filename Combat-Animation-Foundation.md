@@ -17,9 +17,9 @@ Listens to the battle system's existing card-effect events. When a card resolves
 <h3 dir="ltr">3. Rendering styles — one file per style</h3>
 <p dir="ltr">Each style is its own independent component file. If your effect fits one of these, reuse it (just register your own parameters — colour, size, duration — in your own registration file). <strong>Before building a new rendering style, check this table first and post in the group chat</strong> — don't build a new one without checking, so we don't end up with two components doing the same thing.</p>
 <div dir="ltr">
-Style | File | Good for
--- | -- | --
-Icon Scale & Fade | EffectVisualComponent.java | A single icon that grows and fades — most status/buff effects (shield for Block, heart for Heal, etc.)
+| Style | File | Good for |
+|---|---|---|
+| Icon Scale & Fade | `EffectVisualComponent.java` | A single icon that grows and fades — most status/buff effects (shield for Block, heart for Heal, etc.) |
 
 </div>
 <p dir="ltr">More styles will be added to this table as they're built — if what you need isn't here yet, that's expected; just check with the group before starting one.</p>
