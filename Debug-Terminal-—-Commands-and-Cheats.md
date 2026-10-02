@@ -12,7 +12,7 @@ Press **F1** on either the map or in battle to toggle the terminal open. Type a 
 
 Commands are just `Map<String, Command>` entries on a `Terminal` component — see `Terminal.addCommand(name, command)`. Adding a new one means implementing `Command.action(ArrayList<String> args)` and registering it where the terminal is created (`BattleScreen.createUI()` or `MapScreen.createUi()`).
 
-The terminal accepts letters, digits, spaces and underscores as input — underscores matter since several enum-based arguments (like `ItemType` names below) use them.
+The terminal accepts letters, digits, spaces, underscores, and hyphens as input — both matter since enum-based arguments (like `ItemType` names below) use underscores, and some newer string-ID arguments (like Chance encounter IDs) use hyphens.
 
 ## Architecture
 
@@ -38,6 +38,8 @@ graph TB
         UnlockCmd["UnlockNodeCommand<br/>'unlocknode &lt;id&gt;'"]
         ListCmd["ListNodesCommand<br/>'listnodes'"]
         GotoCmd["GotoCommand<br/>'goto &lt;floor&gt; &lt;roomtype&gt;'"]
+        DiscoverCmd["DiscoverAllCardsCommand<br/>'discoverallcards'"]
+        StartEventCmd["StartEventCommand<br/>'start-event &lt;eventId&gt;'<br/>(pending Team 2 merge)"]
     end
 
     subgraph GameSystems["Real game systems (cheats reuse, not fake)"]
@@ -47,6 +49,8 @@ graph TB
         ItemApplier["ItemEffectApplier<br/>applyItemEffect()"]
         MapGraph["MapGraph<br/>connectNodes(), node state"]
         MapSelection["MapSelectionController<br/>onNodeClicked()"]
+        CardDiscovery["CardDiscoveryService<br/>recordSeenAll()"]
+        GdxGameStart["GdxGame<br/>startEvent(eventId)"]
     end
 
     BattleScreen -->|creates & attaches| Terminal
@@ -68,6 +72,8 @@ graph TB
     MapScreen -.registers.-> UnlockCmd
     MapScreen -.registers.-> ListCmd
     MapScreen -.registers.-> GotoCmd
+    MapScreen -.registers.-> DiscoverCmd
+    MapScreen -.registers.-> StartEventCmd
 
     SkipCmd --> BattleController
     GoldCmd --> Inventory
@@ -77,6 +83,9 @@ graph TB
     ListCmd --> MapGraph
     GotoCmd --> MapGraph
     GotoCmd --> MapSelection
+    DiscoverCmd --> CardDiscovery
+    StartEventCmd --> MapGraph
+    StartEventCmd --> GdxGameStart
 ```
 
 ## Available commands
@@ -93,7 +102,9 @@ graph TB
 ### Map screen
 - `unlocknode <id>` — unlocks a specific node (`LOCKED → AVAILABLE`) **and** connects it to the player's current node. Flipping state alone isn't enough: `MapGraph.moveToNode()` also requires the target to be a real graph connection of the current node, not just `AVAILABLE`, otherwise the node visually reacts to a click but nothing happens.
 - `listnodes` — logs every node's id, floor (height), room type, and state to the console/log output (not the in-game terminal display, which only shows the current typed input).
-- `goto <floor> <roomtype>` — jumps directly to a node matching a given floor and room type (e.g. `goto 3 combat`, `goto 5 elite`), going through the real click entry point (`MapSelectionController.onNodeClicked()`) rather than faking a screen transition — so the actual production encounter-selection logic runs exactly as it would from a real click. Skips nodes that are already `COMPLETED` or the player's current position, so repeated calls on the same floor/type find a fresh match instead of silently failing on an already-visited node.
+- `goto <floor> <roomtype>` — jumps directly to a node matching a given floor and room type (e.g. `goto 3 combat`, `goto 5 elite`, `goto 2 campfire`), going through the real click entry point (`MapSelectionController.onNodeClicked()`) rather than faking a screen transition — so the actual production encounter-selection logic runs exactly as it would from a real click. Skips nodes that are already `COMPLETED` or the player's current position, so repeated calls on the same floor/type find a fresh match instead of silently failing on an already-visited node. Works for every `RoomType` that exists on the current map, including Campfire and Elite — no per-room-type command was ever needed, since this just finds and clicks a matching node generically.
+- `discoverallcards` — reveals every card in the library, marking each as `SEEN` via `CardDiscoveryService.recordSeenAll()`. Requested by Team 6 (Ray) to test the new card discovery UI without playing through a full run to naturally encounter every card (shop and chance encounters are currently the only discovery routes). Note: this only changes `CardDiscoveryService` state — to see the result, navigate to Main Menu → Library → Card Library afterward (the terminal isn't reachable from those screens).
+- `start-event <eventId>` *(built, not yet on `main`)* — jumps into a specific Chance encounter by ID (e.g. `start-event wishing-fountain`), bypassing the normal random `ChanceEncounterSelector` output while still using the real production Event lifecycle (active `RunState`, persistent `PlayerDeck`, normal completion flow). Deliberately bypasses `MapSelectionController.onNodeClicked()` (unlike `goto`) and calls `MapGraph.moveToNode()`/`RunState.enterEncounter()` directly instead, since the normal click path immediately opens the random `EncounterScreen` before a specific event could be forced — `GdxGame.startEvent(eventId)` needs to run in its place. Built and verified live against Team 2's `Feature-2-Sprint3` branch (correctly launched `wishing-fountain` and `dice-game` as distinct, specific events); currently sits on its own branch (`feature/start-event-command-v2`) since it depends on `GdxGame.startEvent(String)`, which only exists on Team 2's branch so far — will be rebased and opened as a PR once that hook merges into `main`.
 
 ### Node ID overlay
 
@@ -102,6 +113,7 @@ Since map layouts (and node IDs/floors) regenerate on every new run, there's no 
 ## Bug fixes made along the way
 
 - **Underscore input dropped**: `KeyboardTerminalInputComponent` originally only accepted letters, digits and space, silently dropping underscores. This meant `ItemType` names like `ENERGY_CRYSTAL` couldn't actually be typed. Fixed by widening the accepted character set.
+- **Hyphen input dropped**: found while building `start-event` — hyphens weren't in the accepted character set either, so Chance encounter IDs like `wishing-fountain` and `card-fusion` couldn't be typed. Fixed the same way, widening the character set further.
 - **Terminal text hidden behind the hand**: `TerminalDisplay`'s label could render behind newly-dealt hand cards — same root cause as the earlier `CardEffectDebugDisplay` z-order issue, since the hand gets rebuilt on the same stage every time a card is played. Fixed with `label.toFront()` on every draw while the terminal is open.
 - **Terminal text unreadable**: originally rendered in the skin's default black, invisible against the map/battle backgrounds. Now explicitly white.
 - **Map nodes visually frozen after a state change without a screen transition**: `MapNodeActor.checkNodeState()` only ever ran once, at construction — it "worked" only by coincidence, since every real state change previously came bundled with a full screen rebuild (entering then returning from an encounter). `goto`/`unlocknode` mutate node state directly, with no screen transition, which exposed this: nodes wouldn't visually update at all. Fixed with an `act()` override that re-checks state every frame, and by resetting to baseline styling before applying each state's specific styling (the original switch only ever added dimming/enlarging, never restored it).
@@ -109,6 +121,6 @@ Since map layouts (and node IDs/floors) regenerate on every new run, there's no 
 ## Known limitations / follow-ups
 
 - Cheats are currently only wired into `BattleScreen` and `MapScreen` — not the shop/event encounter screen.
-- No precise deck-manipulation commands yet (`give-card <id>` requested by Team 2, not yet built).
-- `start-event <id>` (jump directly to a specific Chance encounter, requested by Team 2) is blocked on Team 2 adding a hook to `ChanceEncounterSelector`/`EncounterGameArea` to allow forcing a specific encounter by ID — currently only random selection exists.
+- No precise deck-manipulation commands yet (`give-card <id>` requested by Team 2, not yet built — no blocker, `PlayerDeck.addCard(String cardId)` already exists for it).
+- `start-event <eventId>` is built and verified but not merged into `main` yet — see above. No code changes expected once Team 2's hook lands, just a rebase.
 - `listnodes` output goes to console, not the in-game terminal — could be improved to print inline if that becomes annoying during testing.
