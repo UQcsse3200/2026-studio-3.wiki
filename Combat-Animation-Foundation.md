@@ -30,6 +30,8 @@ Each style is its own independent component file. If your effect fits one of the
 | Style | File | Good for |
 |---|---|---|
 | Icon Scale & Fade | `EffectVisualComponent.java` | A single icon that grows and fades — most status/buff effects (shield for Block, heart for Heal, etc.) |
+| Burst / Particles | `EffectBurstComponent.java` | Several small particles fly outward and fade — used for Damage (round dots) and Sunder (jagged spinning shards with a downward drop). Shape and gravity are per-effect parameters, not hardcoded — see the owning registration file for how to configure a new combination. |
+| Path / Slash | `EffectProjectileComponent.java` | A slim shape travels from an offset point, through the target, to another offset point, fading as it goes — used for Pierce. Direction, reach and travel speed are constructor parameters, tuned per-effect in the registration file rather than in this component. |
 
 More styles will be added to this table as they're built — if what you need isn't here yet, that's expected; just check with the group before starting one.
 
