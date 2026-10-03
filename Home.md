@@ -22,6 +22,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 
 ## Story
 * [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story)
+* [Story Narration Screen](Story-Narration-Screen)
 * [Sprint 3 Lore Source Inventory](Sprint-3-Lore-Source-Inventory)
 
 ## Combat 
