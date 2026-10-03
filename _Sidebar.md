@@ -88,6 +88,7 @@
   <summary>Story (Team 6)</summary>
 
   * [The Fall of the Pantheon Story](The-Fall-of-the-Pantheon-Story)
+  * [Story Narration Screen](Story-Narration-Screen)
   * [Sprint 3 Story Outline](Sprint-3-Story-Outline)
   * [Sprint 3 Lore Source Inventory](Sprint-3-Lore-Source-Inventory)
 
