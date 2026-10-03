@@ -18,6 +18,9 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Card Art Specification](Card-Art-Specification)
 * [Corruption Cards and PIERCE Effect](Corruption-Cards-and-PIERCE-Effect)
 * [Card Upgrade System](Card-Upgrade-System)
+* [Card Library API](Card-Library-API)
+* [Card Discovery and Library Lore](Card-Discovery-and-Library-Lore)
+* [Initial Cards](Initial-Cards)
 
 ## Story
 * [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story)
