@@ -1,78 +1,9 @@
-# Table of Contents
-[Home](./)
-
-## Game Engine
-[Getting Started](Getting-Started)
-
-<details>
-  <summary>Entities and Components</summary>
-
-  * [Entity Component System (ECS)](Entity-Component-System-(ECS))
-  * [Entities](Entities)
-  * [Components](Components)
-  * [Configuring Entities](Configuring-Entities)
-  * [Events](Event-System)
-</details>
-
-[Service Locator](Service-Locator)
-
-[Loading Resources](Loading-Resources)
-
-[Logging](Logging)
-
-[Unit Testing](Unit-Testing)
-
-[Debug Terminal](Debug-Terminal)
-  * [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats)
-
-<details>
-  <summary>Input Handling</summary>
-
-  * [Input Handling Overview](Input-Handling-Overview)
-  * [Using the Input System](Using-the-Input-System)
-</details>
-
-[UI](UI)
-
-[Animations](Animations)
-
-[Audio](Audio)
-
-[AI](AI)
-
-[Physics](Physics)
-
-<details>
-  <summary>Game Screens and Areas</summary>
-
-  * [Game Screens](Game-Screens)
-  * [Game Area](Game-Areas)
-</details>
-
-
-[Terrain](Terrain)
-
-[Concurrency & Threading](Concurrency-&-Threading)
-
-[Settings](Settings)
-
-<details>
-  <summary>Encounters</summary>
-
-  * [Non-Battle Encounter Framework](Non-Battle-Encounter-Framework)
-  * [Shop Encounter System](Shop-Encounter-System)
-  * [Chance Encounter System](Chance-Encounter-System)
-  * [Encounter Resolution and Cross-System Integration](Encounter-Resolution-and-Cross-System-Integration)
-  * [Chance and Shop Encounter UI](Chance-and-Shop-Encounter-UI)
-  * [Encounter Acceptance Test Plan](Encounter-Acceptance-Test-Plan)
-  * [Campfire and Elite Conditional Rewards](Campfire-and-Elite-Conditional-Rewards)
-</details>
-
 <details>
   <summary>Cards (Team 6)</summary>
 
   * [Card Data Model](Card-Data-Model)
   * [Card Library API](Card-Library-API)
+  * [Card Discovery and Library Lore](Card-Discovery-and-Library-Lore)
   * [Initial Cards](Initial-Cards)
   * [Survival Cards](Survival-Cards)
   * [Card System Diagrams](Card-System-Diagrams)
@@ -80,39 +11,14 @@
   * [Round 2 Master Card List](Round-2-Master-Card-List)
   * [Card Design and Naming Standards](Card-Design-and-Naming-Standards)
   * [Card Art Specification](Card-Art-Specification)
-  * [Card Library API](Card-Library-API)
-  * [Card Discovery and Library Lore](Card-Discovery-and-Library-Lore)
-  * [Initial Cards](Initial-Cards)
 
 </details>
 
 <details>
   <summary>Story (Team 6)</summary>
 
+  * [The Fall of the Pantheon Story](The-Fall-of-the-Pantheon-Story)
   * [Sprint 3 Story Outline](Sprint-3-Story-Outline)
   * [Sprint 3 Lore Source Inventory](Sprint-3-Lore-Source-Inventory)
 
 </details>
-
-<details>
-  <summary> Level design, battle system, turn order, spawn (Team 3)</summary>
-
-  * [Battle System & Game Loop](Team-3-‐-Battle-System-&-Game-Loop)
-  * [UI/UX](Team-3-‐-UX-UI)
-</details>
-
-<details>
-  <summary>Cards, Save/Load & Bestiary (Team 5)</summary>
-
-  * [Player & Battle Deck](Player-and-Battle-Deck)
-  * [Card Effect Resolution](Card-Effect-Resolution)
-  * [Save/Load System](Save-Load-System)
-  * [Enemy Bestiary](Enemy-Bestiary)
-  * [Bestiary System](Bestiary-System)
-    * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
-  * [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats)
-</details>
-
-## Troubleshooting
-
-[MacOS Setup Guide](MacOS-Setup-Guide)
