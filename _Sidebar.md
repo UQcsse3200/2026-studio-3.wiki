@@ -80,6 +80,9 @@
   * [Round 2 Master Card List](Round-2-Master-Card-List)
   * [Card Design and Naming Standards](Card-Design-and-Naming-Standards)
   * [Card Art Specification](Card-Art-Specification)
+  * [Card Library API](Card-Library-API)
+  * [Card Discovery and Library Lore](Card-Discovery-and-Library-Lore)
+  * [Initial Cards](Initial-Cards)
 
 </details>
 
