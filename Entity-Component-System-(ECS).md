@@ -35,6 +35,59 @@ public static Entity createPlayer() {
 ```
 We can reuse the same texture render component that we used for the tree, but also add player-specific components to control movement, give the player an inventory, and give them combat capabilities (e.g. health and attack damage).
 
+## Example: Status Effect Visualisation
+
+The combat system uses ECS components to store, update and display status-effect information.
+
+Enemy intents are represented by `EnemyIntent` objects. An intent contains:
+
+- its general type, such as attack, defend or debuff;
+- the specific effect it applies;
+- the effect value;
+- the number of turns the effect lasts.
+
+### Enemy Intent Display
+
+`EnemyIntentDisplay` is a render component attached to an enemy entity. It listens for the enemy's `intentChanged` event and draws the selected intent above that enemy.
+
+Debuff intents use effect-specific icons where available:
+
+| Effect | Icon |
+| --- | --- |
+| Silence | `images/enemies/intents/silence.png` |
+| Damage on card play | `images/enemies/intents/damage_on_card_play.png` |
+| Taunt | `images/enemies/intents/taunt.png` |
+| Unknown or unspecified debuff | `images/enemies/intents/debuff.png` |
+
+Icon paths are selected through:
+
+```java
+IntentIcons.pathFor(IntentType type, IntentEffectType effectType)
+Only debuff intents are split by effect type. Attack, defend, buff and unknown intents continue to use their normal type-based icons. If the effect type is null, the generic debuff icon is used.
+All icon paths must also be included in IntentIcons.all(), because EnemyFactory.loadAssets() uses this list to preload the textures.
+When an intent has a positive duration, EnemyIntentDisplay draws the remaining number of turns next to its icon. Intents with a duration of zero or less do not display a duration number.
+For example, a Silence icon followed by 2 means that the enemy intends to apply Silence for two turns.
+Player Status Data
+Active status effects are stored by the player's CombatStatsComponent.
+Presentation code can obtain a read-only snapshot of the active effects through the battle controller:
+Map<String, Integer> statuses =
+    battleController.getPlayerStatusEffectDurations();
+The map contains each status-effect type and its remaining duration. For example:
+SILENCE -> 2
+DAMAGE_ON_CARD_PLAY -> 1
+The returned map is immutable and detached from the component's internal collection. UI code can read it but cannot use it to modify the player's combat state.
+If the player has no active statuses, or does not have a CombatStatsComponent, an empty map is returned instead of null.
+Status Duration and Card Play
+Silence and damage-on-card-play durations are reduced at the end of the player's turn.
+A rejected card-play attempt does not reduce the status duration. When a player attempts to play a card while silenced:
+- the request is rejected;
+- energy is not spent;
+- the card remains in the hand;
+- card effects are not resolved;
+- damage-on-card-play is not triggered;
+- a battle-log message explains why the card was rejected.
+Card-play integration uses the card's instanceId, allowing individual copies of the same card definition to be tracked correctly.
+
 # Read Next
 * [How to use entities](./Entities)
 * [How to use components](./Components)
