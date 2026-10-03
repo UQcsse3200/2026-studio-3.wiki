@@ -37,56 +37,130 @@ We can reuse the same texture render component that we used for the tree, but al
 
 ## Example: Status Effect Visualisation
 
-The combat system uses ECS components to store, update and display status-effect information.
+Status effects use several components and data objects to separate combat logic from rendering.
 
-Enemy intents are represented by `EnemyIntent` objects. An intent contains:
+An enemy's planned action is represented by an `EnemyIntent`. It records:
 
-- its general type, such as attack, defend or debuff;
-- the specific effect it applies;
+- the general intent type, such as `ATTACK`, `DEFEND` or `DEBUFF`;
+- the specific status effect, if any;
 - the effect value;
-- the number of turns the effect lasts.
+- the effect duration.
 
-### Enemy Intent Display
+### Enemy Intent Icons
 
-`EnemyIntentDisplay` is a render component attached to an enemy entity. It listens for the enemy's `intentChanged` event and draws the selected intent above that enemy.
+`EnemyIntentDisplay` is a render component attached to an enemy entity. It listens for the enemy's `intentChanged` event and draws the current intent above that enemy.
 
-Debuff intents use effect-specific icons where available:
+`IntentIcons` selects the appropriate texture for each intent:
 
-| Effect | Icon |
+```java
+IntentIcons.pathFor(IntentType type, IntentEffectType effectType)
+```
+
+Debuffs can use effect-specific icons:
+
+| Effect | Icon path |
 | --- | --- |
 | Silence | `images/enemies/intents/silence.png` |
 | Damage on card play | `images/enemies/intents/damage_on_card_play.png` |
 | Taunt | `images/enemies/intents/taunt.png` |
-| Unknown or unspecified debuff | `images/enemies/intents/debuff.png` |
+| Generic or unspecified debuff | `images/enemies/intents/debuff.png` |
 
-Icon paths are selected through:
+Only `DEBUFF` intents are separated by effect type. Other intent types continue to use their standard icons.
+
+If the effect type is `null`, the generic debuff icon is used.
+
+All icon paths must be returned by:
 
 ```java
-IntentIcons.pathFor(IntentType type, IntentEffectType effectType)
-Only debuff intents are split by effect type. Attack, defend, buff and unknown intents continue to use their normal type-based icons. If the effect type is null, the generic debuff icon is used.
-All icon paths must also be included in IntentIcons.all(), because EnemyFactory.loadAssets() uses this list to preload the textures.
-When an intent has a positive duration, EnemyIntentDisplay draws the remaining number of turns next to its icon. Intents with a duration of zero or less do not display a duration number.
-For example, a Silence icon followed by 2 means that the enemy intends to apply Silence for two turns.
-Player Status Data
-Active status effects are stored by the player's CombatStatsComponent.
-Presentation code can obtain a read-only snapshot of the active effects through the battle controller:
-Map<String, Integer> statuses =
-    battleController.getPlayerStatusEffectDurations();
-The map contains each status-effect type and its remaining duration. For example:
+IntentIcons.all()
+```
+
+`EnemyFactory.loadAssets()` uses this collection to preload intent textures before they are displayed.
+
+### Intent Duration
+
+When an enemy intent has a positive duration, `EnemyIntentDisplay` draws the number of turns beside the intent icon.
+
+For example:
+
+```text
+[Silence icon] 2
+```
+
+This means the enemy intends to apply Silence for two turns.
+
+Intents with a duration of zero or less do not display a duration number.
+
+The duration is provided by:
+
+```java
+EnemyIntent.getDuration()
+```
+
+### Player Status Query
+
+The player's active status effects are stored in `CombatStatsComponent`.
+
+`CombatStatsComponent` provides an immutable snapshot of the current effects:
+
+```java
+Map<String, Integer> getStatusEffectDurations()
+```
+
+`BattleController` exposes this information to UI and integration code:
+
+```java
+Map<String, Integer> getPlayerStatusEffectDurations()
+```
+
+The returned map associates each status-effect type with its remaining duration. For example:
+
+```text
 SILENCE -> 2
 DAMAGE_ON_CARD_PLAY -> 1
-The returned map is immutable and detached from the component's internal collection. UI code can read it but cannot use it to modify the player's combat state.
-If the player has no active statuses, or does not have a CombatStatsComponent, an empty map is returned instead of null.
-Status Duration and Card Play
+```
+
+The returned map is read-only and detached from the internal status-effect collection. External code cannot use it to modify the player's combat state.
+
+If the player has no active effects, or does not have a `CombatStatsComponent`, the method returns an empty map rather than `null`.
+
+A positive value represents the number of turns remaining. A value of zero or less represents an effect without a finite duration.
+
+### Status Expiration
+
 Silence and damage-on-card-play durations are reduced at the end of the player's turn.
-A rejected card-play attempt does not reduce the status duration. When a player attempts to play a card while silenced:
-- the request is rejected;
+
+Attempting to play a card does not reduce a status effect's duration. For example, repeatedly attempting to play cards while silenced does not cause Silence to expire early.
+
+When an effect expires, it is removed from `CombatStatsComponent` and no longer appears in the player status snapshot.
+
+### Card-Play Integration
+
+`Team3CardPlayAdapter` checks whether the player is silenced before submitting a card-play request.
+
+When the player is silenced:
+
+- the card-play request is rejected;
 - energy is not spent;
-- the card remains in the hand;
+- the card remains in the player's hand;
+- the card is not moved to the discard pile;
 - card effects are not resolved;
 - damage-on-card-play is not triggered;
 - a battle-log message explains why the card was rejected.
-Card-play integration uses the card's instanceId, allowing individual copies of the same card definition to be tracked correctly.
+
+Card-play integration uses each card's `instanceId` rather than its definition-level `cardId`. This allows individual copies of the same card to be tracked independently.
+
+### UI Integration
+
+The player status query provides the data required for a persistent status row beneath the player's health and energy display.
+
+A UI component can iterate over the returned map to display:
+
+- one icon for each active status effect;
+- the number of turns remaining;
+- no duration number for effects without a finite duration.
+
+The status row should refresh when effects are applied, reduced or removed.
 
 # Read Next
 * [How to use entities](./Entities)
