@@ -1,5 +1,3 @@
-# Dynamic Card Faces and Post-Battle Card Rewards
-
 This page describes reusable card faces, rarity frames, their screen integration and the
 post-battle Card reward flow. It supplements the
 [Card System documentation](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-System),
