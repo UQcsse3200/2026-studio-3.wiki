@@ -9,7 +9,7 @@ When a card is played, a short visual plays on the target based on the resolved 
 
 This split means rendering logic is shared and rarely changes, while each person's own design choices live in their own file with no risk of conflicts.
 
-## 2. Core files (shared foundation — do not edit directly; ask before adding a new one)
+## 2. Core files
 
 **`EffectVisualStyle.java`**
 
