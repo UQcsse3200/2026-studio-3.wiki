@@ -100,3 +100,5 @@ Unit tests for the Map Graph System are located in:
 MapGraphTest
 
 Current tests cover node-state retrieval, encounter completion behaviour, invalid node handling, and initial current-node state.
+
+Note for testing, Nodes have a method setHeight(Integer height) which is to ensure the nodes lie on seperate heights when testing involves completing an encounter. This is done because as a node is completed, the adjacent nodes are set to locked which would change the state of nodes unexpectedly in tests. However in normal gameplay it has no issue. If a test is failing because the states are wrong, it's likely due to this. Simply ensure the nodes are on different heights.
