@@ -62,11 +62,13 @@ source/core/src/test/com/csse3200/game/components/battle/EffectVisualRegistryTes
 
 **Status:** `Feature7-Inventory` is merged into the team branch (PR #344, then later commits up to `25a1f052`). The Item Library is in an open PR into `Feature-5` and will be merged after this branch reaches main.
 
-**Test files:**
-- source/core/src/test/com/csse3200/game/maps/PlayerRunStateTest.java
-- source/core/src/test/com/csse3200/game/encounters/integration/IntegratedShopTransactionGatewayTest.java
-- source/core/src/test/com/csse3200/game/rewards/EnergyCrystalEffectTest.java
-- source/core/src/test/com/csse3200/game/rewards/MerchantsFavorEffectTest.java
-- source/core/src/test/com/csse3200/game/rewards/RewardGeneratorTest.java
-- source/core/src/test/com/csse3200/game/rewards/ItemFormattingTest.java
-- source/core/src/test/com/csse3200/game/screens/ItemLibraryScreenTest.java
+**Test files:
+```
+source/core/src/test/com/csse3200/game/maps/PlayerRunStateTest.java
+source/core/src/test/com/csse3200/game/encounters/integration/IntegratedShopTransactionGatewayTest.java
+source/core/src/test/com/csse3200/game/rewards/EnergyCrystalEffectTest.java
+source/core/src/test/com/csse3200/game/rewards/MerchantsFavorEffectTest.java
+source/core/src/test/com/csse3200/game/rewards/RewardGeneratorTest.java
+source/core/src/test/com/csse3200/game/rewards/ItemFormattingTest.java
+source/core/src/test/com/csse3200/game/screens/ItemLibraryScreenTest.java
+```
