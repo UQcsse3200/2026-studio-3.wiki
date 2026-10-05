@@ -10,21 +10,27 @@
 <h2>⚪ Normal Enemies</h2>
 
 <h3>Lesser Shade</h3>
-<img width="414" height="375" alt="image" src="https://github.com/user-attachments/assets/2f06ea7d-5161-4a4e-99dd-0e155025e311" />
+
+<img width="737" height="360" alt="136dc51dd9d3f2d4ee5facf6282cda81" src="https://github.com/user-attachments/assets/82197e64-9391-4e96-8b91-3600e791718f" />
+
 <p>❤️ 24 ｜ ⚔️ 6 ｜ 🛡️ 0</p>
 <p><em>Lesser Shades once carried messages between the halls of the sanctum. The corruption scattered the words they carried, and now they cannot tell which order is true. One moment they attack, the next they hide.</em></p>
 <p>The most basic minion. Every turn it flips a coin between attacking and defending, with attacks slightly more likely.</p>
 <p>No armour and a small health pool make it the easiest enemy to deal with. The only nuisance is that it is unpredictable — you line up a burst and it happens to defend, you play it safe and it swings at you.</p>
 
 <h3>Bone Crawler</h3>
-<img width="398" height="368" alt="image" src="https://github.com/user-attachments/assets/d2d19e6c-a500-4d7d-94ec-40b96e785609" />
+
+<img width="737" height="354" alt="5ca4d883a56678088f05bd6a4f1db8ec" src="https://github.com/user-attachments/assets/5cf52b00-e04a-42a6-8d6a-cd0bc4c10998" />
+
 <p>❤️ 30 ｜ ⚔️ 5 ｜ 🛡️ 2</p>
 <p><em>Bone Crawlers were set to tend the sanctum's ossuary and keep the bones of the faithful safe. Fallen, they wear those bones as armour and guard them from everyone. A Bone Crawler stays behind its plates for as long as it can, and strikes only when the shell is thick enough.</em></p>
 <p>A four-turn cycle: <strong>defend, attack, defend, defend</strong>.</p>
 <p>It spends most of its time defending, gaining 5 armour each time on top of the 2 armour it starts with. At 5 attack it is barely a threat to your health, but the armour stacks up layer by layer and becomes very hard to punch through if the fight drags on.</p>
 
 <h3>Dark Acolyte</h3>
-<img width="367" height="354" alt="image" src="https://github.com/user-attachments/assets/c41143a8-2935-446a-b703-0f36f1d2ba0c" />
+
+<img width="717" height="377" alt="e858c077d1e1c213e6694e3353c8cdf5" src="https://github.com/user-attachments/assets/a35b84e0-05ef-4ef8-83ee-71daecac40c0" />
+
 <p>❤️ 34 ｜ ⚔️ 7 ｜ 🛡️ 1</p>
 <p><em>The acolytes kept the sanctum's rites. This one still reads the old hymns from its book, but every word now feeds the corruption. It watches you closely, and each ward it raises is stored and poured into its next spell.</em></p>
 <p>A two-turn cycle: <strong>banks armour on odd turns, attacks on even turns</strong>.</p>
@@ -37,7 +43,9 @@
 <h2>🟣 Elite Enemies</h2>
 
 <h3>Riven Knight</h3>
-<img width="440" height="404" alt="image" src="https://github.com/user-attachments/assets/3a95ee10-ef6e-49c3-8c23-98eac28564b8" />
+
+<img width="736" height="443" alt="0d3e37499b95a30c91e90e65c573cea8" src="https://github.com/user-attachments/assets/77fd4867-4ce0-4394-952b-15014dddb472" />
+
 <p>❤️ 40 ｜ ⚔️ 16 ｜ 🛡️ 0</p>
 <p><em>Once a knight of the god's host, sworn to bring wars to an end. The corruption turned that oath inside out: now the fight is all it wants, and it has cast off its armour to have more of it. Its plate is riven with cracks it will not mend, and the light in them turns red when it is badly wounded — that is when it is most dangerous.</em></p>
 <p>Enrages at low health. Once its health drops <strong>below half</strong> it enters an enraged state, and from then on every attack deals <strong>double damage</strong> — 16 becomes 32. The enrage never wears off; once it triggers it lasts until the knight dies.</p>
@@ -45,7 +53,9 @@
 <p><strong>It also punishes a careless opening.</strong> Go three turns without gaining any block and it enrages immediately, at full health — you do not get to race it down before the double damage starts.</p>
 
 <h3>Tomb Guardian</h3>
-<img width="555" height="375" alt="image" src="https://github.com/user-attachments/assets/59fc9853-1d9b-4d61-80fe-1c3a92774351" />
+
+<img width="738" height="436" alt="16eb558c6b92b128475105f92f408862" src="https://github.com/user-attachments/assets/986e43f2-8da7-4f86-b027-c76143661cb8" />
+
 <p>❤️ 72 ｜ ⚔️ 10 ｜ 🛡️ 5</p>
 <p><em>The Tomb Guardian swore an oath to keep vigil over the sealed tombs. It still keeps that oath, long after it has forgotten why. It draws every attack towards itself, and when its shield breaks, it answers in kind.</em></p>
 <p>Breaks and retaliates. A three-stage cycle:</p>
