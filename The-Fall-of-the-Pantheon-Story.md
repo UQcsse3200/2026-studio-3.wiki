@@ -54,13 +54,43 @@ The five Round 2 card schools are what the player recovers from a fallen sanctum
 | Ruin Survival | Craft improvised by those who lived in an abandoned sanctum |
 | Forbidden Rituals | Oaths and rites an angel is not supposed to swear |
 
-The six Sprint 1 starter cards are basic technique the player already had before entering.
+The six Sprint 1 starter cards (`strike`, `defend`, `poison_dagger`, `expose`, `inner_focus`, `bandage`) belong to no school. They are basic technique the player already had before entering.
+
+### Guardian Arts
+
+Guardian Arts are disciplines of protection, restraint, and sacred defence. Their wards and counterstrokes were made to hold a line without needless destruction. The lesser angel uses them to endure the power of the fallen and to open a path toward their release.
+
+**Cards:** `warding_sweep`, `sentinels_rebuke`, `wardens_judgement`, `unseal_the_breach`
+
+### Astral Magic
+
+Astral Magic draws on celestial forces that remain even as the pantheon falls into corruption. Its stars, rifts, wards, and restoring light offer the angel a way to command heavenly power without depending on any one fallen god.
+
+**Cards:** `starfall`, `rift_lance`, `astral_ward`, `resurrection`
+
+### Corrupted Alchemy
+
+Corrupted Alchemy turns traces of corruption into controlled weapons. Poison and weakness are dangerous even in careful hands, but the lesser angel uses them without yielding to them, turning the stain against the forces that spread it.
+
+**Cards:** `poison_flask`, `poison_blade`, `poison_cloud`, `poison_mark`
+
+### Ruin Survival
+
+Ruin Survival is the practical craft of enduring a world damaged by corrupted powers. With simple blessings, shelter, healing, and purification, the lesser angel survives where greater divine strength alone is not enough.
+
+**Cards:** `makeshift_shelter`, `rubble_barricade`, `emergency_salve`, `purify`
+
+### Forbidden Rituals
+
+Forbidden Rituals use pacts, blood, sigils, and oaths to bind dangerous power. The lesser angel turns to these rites only when safer means are not enough, using their strength without forgetting that the purpose is release rather than domination.
+
+**Cards:** `sealed_pact`, `blood_price`, `doom_sigil`, `iron_oath`
 
 ---
 
 ## Writing Guidance
 
-For anyone writing card names, descriptions or encounter text.
+For anyone writing card names, descriptions, lore or encounter text.
 
 **Do**
 
@@ -79,6 +109,13 @@ For anyone writing card names, descriptions or encounter text.
 - Change a card's `name` and `description` only. Never change its `id` — ids are referenced by `chanceEncounters.json`, save data, the shop allow-list and card discovery.
 - Keep the card's school recognisable from its new name.
 
+**Card lore**
+
+- One or two short sentences of background only, separate from the gameplay description.
+- Grave, restrained, religious or mythical in tone, and mythology-neutral.
+- Consistent with what the card does, without repeating its rules or numbers.
+- No specific gods and no new canon beyond this page.
+
 ---
 
 ## What This Page Does Not Decide
@@ -88,7 +125,6 @@ Owned elsewhere:
 - Which god this act features, and from which mythology — the committee
 - Boss and enemy names and descriptions — Team 1
 - Whether card art is reworked — pending
-- Whether opening and post-boss narration is built, and by whom — currently unassigned
 
 ---
 
@@ -97,4 +133,5 @@ Owned elsewhere:
 Worth knowing before writing anything that assumes structure:
 
 - A playthrough contains one boss. There is no act or chapter concept in the code.
-- Defeating the boss does not end the run; the player is returned to the completed map. There is currently no victory state for a closing scene to play at.
+- Narration plays at four points: opening (new run), pre-boss (entering the boss node), victory and defeat. Scripts live in `narration.json`, so changing the words needs no code change.
+- Defeating the boss now ends the run and plays the victory narration (#367). This is on `feature/sprint3-cards-and-story` and reaches `main` with #379.
