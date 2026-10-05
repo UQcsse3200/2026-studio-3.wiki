@@ -53,6 +53,6 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 
 | Effect | Style | Look | Demo |
 |---|---|---|---|
-| **Damage** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Round orange-red dots scatter outward and fade |  |
-| **Pierce** | Path / Slash (`EffectProjectileComponent`) | A slim white blade slashes through the target, fading as it travels |  |
-| **Sunder** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Grey jagged shards spin, fly out, then fall like broken armour |  |
+| **Damage** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Round orange-red dots scatter outward and fade |https://github.com/user-attachments/assets/786a0bad-f518-4b41-82dd-eb7cddf9b5ad|
+| **Pierce** | Path / Slash (`EffectProjectileComponent`) | A slim white blade slashes through the target, fading as it travels |https://github.com/user-attachments/assets/dfb22738-7afb-4567-9ab0-7ed336862161|
+| **Sunder** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Grey jagged shards spin, fly out, then fall like broken armour |https://github.com/user-attachments/assets/63055585-bf5d-4f69-b895-204820d33ef3|
