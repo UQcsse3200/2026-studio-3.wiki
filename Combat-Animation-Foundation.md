@@ -48,3 +48,11 @@ public final class YourEffectVisuals {
 ```
 
 Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegistry)` next to the existing registration calls — nothing else to change.
+
+## 5. Offensive effect visuals (Damage, Pierce, Sunder)
+
+| Effect | Style | Look | Demo |
+|---|---|---|---|
+| **Damage** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Round orange-red dots scatter outward and fade |  |
+| **Pierce** | Path / Slash (`EffectProjectileComponent`) | A slim white blade slashes through the target, fading as it travels |  |
+| **Sunder** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Grey jagged shards spin, fly out, then fall like broken armour |  |
