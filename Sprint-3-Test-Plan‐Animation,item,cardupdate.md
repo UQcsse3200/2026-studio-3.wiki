@@ -127,3 +127,45 @@ source/core/src/test/com/csse3200/game/rewards/ItemFormattingTest.java
 source/core/src/test/com/csse3200/game/ui/PopupDisplayTest.java
 source/core/src/test/com/csse3200/game/screens/ItemLibraryScreenTest.java
 ```
+
+## Enemy Status Effects & Enemy Attack Animations
+
+**What was tested:**
+
+| Component | Behaviour covered |
+|---|---|
+| `EnemyStatusEffectVisuals` | Poison, Vulnerable and Feeble use distinct four-frame textures; registration preserves other effects' styles |
+| `EnemyStatusEffectVisualComponent` | Application playback and fade; persistent animation loops; centred single effects and elliptical two-/three-status orbits; positioning on tall and short enemies at different scales |
+| `BattleAnimationCoordinator` | Correct targets and effect ordering for Poison Dagger, Expose and Sentinel's Rebuke; repeated applications do not duplicate persistent visuals; removal, cleanse, death and screen disposal clean up effects |
+| `EnemyAnimationController` | Attack frames and fallback lunge; return to the original position without drift; interruption and listener cleanup; completion callback runs once after attack frames and movement finish |
+| Battle-loop integration | Enemies attack sequentially without repeated damage; longer animations delay the next enemy; lethal attacks finish before defeat and prevent further enemy attacks |
+
+**Live verification checks:**
+
+| Area | Expected result |
+|---|---|
+| Card targeting | Status cards can be dragged onto eligible enemies and display effects on the correct targets |
+| Status presentation | Each effect remains recognisable alone and in combinations; animations follow enemies during movement and scaling |
+| Status cleanup | Persistent visuals disappear when the corresponding status expires, is removed, or the enemy dies |
+| Enemy attacks | Each enemy moves forward and returns before the next attack; repeated turns cause no position drift |
+
+**Test coverage:** 49 automated test methods across three files: 14 visual-component tests, 8 status-integration tests and 27 enemy-animation-controller tests.
+
+Run from `source`:
+
+```bash
+./gradlew core:test \
+  --tests "*EnemyStatusEffectVisualComponentTest" \
+  --tests "*EnemyStatusVisualIntegrationTest" \
+  --tests "*EnemyAnimationControllerTest"
+```
+
+**Sufficiency:** Automated tests cover frame selection, positioning, target routing, cleanup and attack-completion callbacks. Live checks cover readability, drag targeting and animation timing. Gameplay damage and duration rules remain owned by their respective systems.
+Status: Implementation and tests are present on Animation&item&cardupgrade at 1e228b21. Test execution and live-check results require confirmation for the final merged version.
+
+**Test files:**
+```
+source/core/src/test/com/csse3200/game/components/battle/EnemyStatusEffectVisualComponentTest.java
+source/core/src/test/com/csse3200/game/components/battle/EnemyStatusVisualIntegrationTest.java
+source/core/src/test/com/csse3200/game/components/enemy/EnemyAnimationControllerTest.java
+```
