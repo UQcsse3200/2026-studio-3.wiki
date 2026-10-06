@@ -134,10 +134,10 @@ source/core/src/test/com/csse3200/game/screens/ItemLibraryScreenTest.java
 
 | Component | Behaviour covered |
 |---|---|
-| `EnemyStatusEffectVisuals` | Poison, Vulnerable and Feeble use distinct four-frame textures; registration preserves other effects' styles |
-| `EnemyStatusEffectVisualComponent` | Application playback and fade; persistent animation loops; centred single effects and elliptical two-/three-status orbits; positioning on tall and short enemies at different scales |
-| `BattleAnimationCoordinator` | Correct targets and effect ordering for Poison Dagger, Expose and Sentinel's Rebuke; repeated applications do not duplicate persistent visuals; removal, cleanse, death and screen disposal clean up effects |
-| `EnemyAnimationController` | Attack frames and fallback lunge; return to the original position without drift; interruption and listener cleanup; completion callback runs once after attack frames and movement finish |
+| EnemyStatusEffectVisuals | Poison, Vulnerable and Feeble use distinct four-frame textures; registration preserves other effects' styles |
+| EnemyStatusEffectVisualComponent | Application playback and fade; persistent animation loops; centred single effects and elliptical two-/three-status orbits; positioning on tall and short enemies at different scales |
+| BattleAnimationCoordinator | Correct targets and effect ordering for Poison Dagger, Expose and Sentinel's Rebuke; repeated applications do not duplicate persistent visuals; removal, cleanse, death and screen disposal clean up effects |
+| EnemyAnimationController | Attack frames and fallback lunge; return to the original position without drift; interruption and listener cleanup; completion callback runs once after attack frames and movement finish |
 | Battle-loop integration | Enemies attack sequentially without repeated damage; longer animations delay the next enemy; lethal attacks finish before defeat and prevent further enemy attacks |
 
 **Live verification checks:**
