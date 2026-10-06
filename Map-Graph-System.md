@@ -85,6 +85,10 @@ creates a bidirectional connection between two existing nodes.
 
 These connections are used when determining which nodes can be reached from the player's current position.
 
+## Setting height manually for Nodes
+
+MapNode now has a method `setHeight(Integer height)` which is needed for any unit testing of map graph since a small sample of nodes result in all nodes being placed in layer 0. This is an issue as after an encounter success any previously available node in that same layer are set to locked. 
+
 ## Relevant Classes
 
 * `MapGraph` - stores the graph and manages progression state.
