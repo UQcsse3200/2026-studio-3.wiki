@@ -1,74 +1,77 @@
+
+
+# Boss AI System
+
 ## 1. Overview
-BossAI implements the decision-making behaviour of the Boss Knight.
 
-🚧 Roadmap — not yet implemented
+`BossAI` controls the decision-making behaviour of the Boss enemy, `Vitium`.
 
-Memory: cross-session player memory, letting the Boss react to past player behaviour. Currently designed, planned for this week. Not present in bossai yet.It will coming soon in this week.
+Unlike ordinary enemies that rely on short action cycles, the Boss combines several decision layers:
 
-Unlike normal enemies that follow a short deterministic cycle, the Boss combines several decision systems:
-
-text
+```text
 Health-based phase state machine
         +
 Phase-specific action weights
         +
 Global battle pressure
         +
-Player-memory reactions
+Player-memory reaction
         +
 Behaviour constraints
         +
 Weighted random selection
-The Boss can currently choose between four moves:
+```
 
-ATTACK;
+The Boss currently supports four actions:
 
-DEFEND;
+| Boss move | Result |
+|---|---|
+| `ATTACK` | Deals the Boss's current attack value as damage |
+| `DEFEND` | Grants armour, with stronger defence in later phases |
+| `SILENCE` | Prevents the player from playing cards temporarily |
+| `DAMAGE_ON_CARD_PLAY` | Damages the player whenever a card is played |
 
-SILENCE;
+`BossAI` only decides which action should be used. It does not directly change health, armour or status effects. Instead, it returns an `EnemyIntent`, which is executed by `EnemyBehaviourComponent`.
 
-DAMAGE_ON_CARD_PLAY.
-
-The AI does not directly modify health, armour or status effects. It returns an EnemyIntent, which is later executed by EnemyBehaviourComponent.
-
-
+---
 
 ## 2. File Locations
 
-Implementation:
+### Implementation
 
 ```text
 source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/BossAI.java
 ```
 
-Tests:
+### Tests
 
 ```text
 source/core/src/test/com/csse3200/game/components/enemy/EnemyAI/BossAITest.java
 ```
 
-Factory:
+### Related classes
 
 ```text
-source/core/src/main/com/csse3200/game/components/enemy/EnemyAI/EnemyAIFactory.java
-```
-
-Enemy configuration:
-
-```text
-source/core/assets/configs/enemies.json
+EnemyAI.java
+EnemyAIContext.java
+EnemyAIFactory.java
+EnemyBehaviourComponent.java
+EnemyIntent.java
+IntentEffectType.java
+PlayerMemory.java
+EnemyMemoryComponent.java
 ```
 
 ---
 
 ## 3. Boss Configuration
 
-The Boss is connected to `BossAI` through its configuration:
+The Boss is defined in `configs/enemies.json`:
 
 ```json
 {
   "id": "boss_knight",
-  "name": "Boss Knight",
+  "name": "Vitium",
   "health": 150,
   "baseAttack": 14,
   "armour": 8,
@@ -78,25 +81,24 @@ The Boss is connected to `BossAI` through its configuration:
 }
 ```
 
-`EnemyFactory` creates an `EnemyBehaviourComponent` using:
+The important field for AI selection is:
 
-```java
-new EnemyBehaviourComponent(config.behaviour)
+```json
+"behaviour": "boss"
 ```
 
-The behaviour ID is sent to `EnemyAIFactory`:
-
-```java
-EnemyAIFactory.create("boss")
-```
-
-The factory returns a new instance:
+`EnemyAIFactory` maps this behaviour identifier to a new `BossAI` instance:
 
 ```java
 case BOSS -> new BossAI();
 ```
 
-Each Boss entity owns a separate `BossAI` instance and therefore maintains independent phase, cooldown and action-history state.
+Every Boss entity therefore owns an independent AI instance with its own:
+
+- Phase;
+- Previous move;
+- Consecutive attack counter;
+- Debuff cooldown.
 
 ---
 
@@ -104,20 +106,28 @@ Each Boss entity owns a separate `BossAI` instance and therefore maintains indep
 
 ```mermaid
 flowchart LR
-    Config["enemies.json<br/>behaviour: boss"] --> Factory["EnemyFactory"]
-    Factory --> Behaviour["EnemyBehaviourComponent"]
+    Config["enemies.json"] --> EnemyFactory["EnemyFactory"]
+    EnemyFactory --> Behaviour["EnemyBehaviourComponent"]
     Behaviour --> AIFactory["EnemyAIFactory"]
-    AIFactory --> BossAI["BossAI"]
+    AIFactory --> Boss["BossAI"]
 
-    PlayerStats["Player Combat State"] --> Context["EnemyAIContext"]
-    EnemyStats["Boss Combat State"] --> Context
-    Memory["PlayerMemory"] --> Context
+    PlayerActions["Player actions"] --> Tracker["PlayerTrackerComponent"]
+    Tracker --> MemoryComponent["EnemyMemoryComponent"]
+    MemoryComponent --> Snapshot["PlayerMemory snapshot"]
 
-    Context --> BossAI
-    BossAI --> Intent["EnemyIntent"]
+    PlayerStats["Player combat stats"] --> Context["EnemyAIContext"]
+    BossStats["Boss combat stats"] --> Context
+    Snapshot --> Context
+
+    Context --> Boss
+    Boss --> Intent["EnemyIntent"]
     Intent --> Behaviour
-    Behaviour --> Combat["CombatStatsComponent"]
+    Behaviour --> Stats["CombatStatsComponent"]
 ```
+
+The Boss does not directly access the player entity or the memory component.
+
+Instead, it receives a read-only snapshot through `EnemyAIContext`.
 
 ---
 
@@ -127,7 +137,7 @@ flowchart LR
 classDiagram
     class EnemyAI {
         <<interface>>
-        +decide(EnemyAIContext context) EnemyIntent
+        +decide(context) EnemyIntent
     }
 
     class BossAI {
@@ -136,29 +146,19 @@ classDiagram
         -BossMove previousMove
         -int consecutiveAttacks
         -int debuffCooldownRemaining
-
         +BossAI()
-        ~BossAI(Random random)
-        +decide(EnemyAIContext context) EnemyIntent
-
-        -updatePhase(EnemyAIContext context)
+        ~BossAI(random)
+        +decide(context) EnemyIntent
+        -shouldPrioritiseSilence(context) boolean
+        -updatePhase(context)
         -tickDebuffCooldown()
-        -calculatePressure(EnemyAIContext context) PressureLevel
-        -getBaseWeights(BossPhase phase) EnumMap
-        -applyPressure(EnumMap weights, PressureLevel pressure)
-        -applyPlayerMemory(EnumMap weights, EnemyAIContext context)
-        -applyConstraints(EnumMap weights, EnemyAIContext context)
-        -selectWeightedMove(EnumMap weights) BossMove
-        -createIntent(BossMove move, EnemyAIContext context) EnemyIntent
-        -getDefendAmount(BossPhase phase) int
-        -recordMove(BossMove move)
-        -adjustWeight(EnumMap weights, BossMove move, int adjustment)
-        -ensureAvailableMove(EnumMap weights)
-
-        +getCurrentPhase() BossPhase
-        +getPreviousMove() BossMove
-        +getConsecutiveAttacks() int
-        +getDebuffCooldownRemaining() int
+        -calculatePressure(context) PressureLevel
+        -getBaseWeights(phase)
+        -applyPressure(weights, pressure)
+        -applyConstraints(weights, context)
+        -selectWeightedMove(weights) BossMove
+        -createIntent(move, context) EnemyIntent
+        -recordMove(move)
     }
 
     class EnemyAIContext {
@@ -170,7 +170,6 @@ classDiagram
         -EnemyIntent previousIntent
         -int turnNumber
         -PlayerMemory playerMemory
-
         +getPlayerHealth() int
         +getEnemyHealthRatio() float
         +getEnemyAttack() int
@@ -194,10 +193,9 @@ classDiagram
         -int value
         -IntentEffectType effectType
         -int duration
-
-        +attack(int damage) EnemyIntent
-        +defend(int armour) EnemyIntent
-        +debuff(IntentEffectType type, int value, int duration) EnemyIntent
+        +attack(damage) EnemyIntent
+        +defend(armour) EnemyIntent
+        +debuff(effectType, value, duration) EnemyIntent
     }
 
     class BossPhase {
@@ -224,7 +222,7 @@ classDiagram
         CRITICAL
     }
 
-    EnemyAI <|.. BossAI
+    BossAI ..|> EnemyAI : implements
     BossAI --> EnemyAIContext : reads
     BossAI --> EnemyIntent : creates
     BossAI --> BossPhase : maintains
@@ -237,31 +235,23 @@ classDiagram
 
 ## 6. Internal State
 
-`BossAI` maintains four mutable state values:
+Each `BossAI` instance maintains four mutable state values:
 
 ```java
-private BossPhase currentPhase =
-    BossPhase.PHASE_ONE;
-
+private BossPhase currentPhase = BossPhase.PHASE_ONE;
 private BossMove previousMove;
-
 private int consecutiveAttacks;
-
 private int debuffCooldownRemaining;
 ```
 
-### State Responsibilities
-
-| Field | Purpose |
+| Field | Responsibility |
 |---|---|
-| `currentPhase` | Stores the highest Boss phase reached |
-| `previousMove` | Records the most recently selected move |
+| `currentPhase` | Stores the highest phase reached by the Boss |
+| `previousMove` | Records the action selected during the previous decision |
 | `consecutiveAttacks` | Counts uninterrupted attack actions |
-| `debuffCooldownRemaining` | Prevents repeated Debuff applications |
+| `debuffCooldownRemaining` | Prevents repeated applications of Boss Debuffs |
 
-These values belong to the individual Boss AI instance.
-
-They are not static and are not shared between different Boss entities.
+These fields are instance fields rather than static fields. Multiple Boss instances therefore do not share decision state.
 
 ---
 
@@ -273,29 +263,34 @@ Every call to:
 BossAI.decide(context)
 ```
 
-performs the following steps:
+performs the following process:
 
 ```mermaid
 flowchart TD
-    A["decide(context)"] --> B{"context is null?"}
+    Start["decide(context)"] --> NullCheck{"Is context null?"}
 
-    B -- "Yes" --> C["Throw NullPointerException"]
-    B -- "No" --> D["Update Boss phase"]
+    NullCheck -->|Yes| Error["Throw NullPointerException"]
+    NullCheck -->|No| Phase["Update Boss phase"]
 
-    D --> E["Tick Debuff cooldown"]
-    E --> F["Calculate global pressure"]
-    F --> G["Create phase base-weight table"]
-    G --> H["Apply pressure adjustment"]
-    H --> I["Apply PlayerMemory adjustment"]
-    I --> J["Apply behaviour constraints"]
-    J --> K["Ensure at least one move is available"]
-    K --> L["Select weighted move"]
-    L --> M["Record selected move"]
-    M --> N["Convert move to EnemyIntent"]
-    N --> O["Return EnemyIntent"]
+    Phase --> Cooldown["Tick Debuff cooldown"]
+    Cooldown --> Pressure["Calculate battle pressure"]
+    Pressure --> BaseWeights["Create phase weight table"]
+    BaseWeights --> PressureWeights["Apply pressure adjustments"]
+    PressureWeights --> Constraints["Apply behaviour constraints"]
+
+    Constraints --> MemoryCheck{"At least 4 cards last turn and cooldown ready?"}
+
+    MemoryCheck -->|Yes| Silence["Select SILENCE"]
+    MemoryCheck -->|No| Weighted["Perform weighted selection"]
+
+    Silence --> Record["Record selected move"]
+    Weighted --> Record
+
+    Record --> Convert["Convert move into EnemyIntent"]
+    Convert --> Return["Return EnemyIntent"]
 ```
 
-Equivalent structure:
+Equivalent implementation structure:
 
 ```java
 updatePhase(context);
@@ -308,24 +303,26 @@ EnumMap<BossMove, Integer> weights =
     getBaseWeights(currentPhase);
 
 applyPressure(weights, pressure);
-applyPlayerMemory(weights, context);
 applyConstraints(weights, context);
 
-BossMove selectedMove =
-    selectWeightedMove(weights);
+BossMove selectedMove;
+
+if (shouldPrioritiseSilence(context)) {
+  selectedMove = BossMove.SILENCE;
+} else {
+  selectedMove = selectWeightedMove(weights);
+}
 
 recordMove(selectedMove);
 
 return createIntent(selectedMove, context);
 ```
 
-The order is important. In particular, `applyConstraints()` runs after the Player Memory adjustment so that the Debuff cooldown can still disable `SILENCE`.
-
 ---
 
-# Boss Phase System
+## Phase System
 
-## 8. Boss Phases
+### 8. Boss Phases
 
 The Boss has three health-based phases:
 
@@ -337,15 +334,13 @@ public enum BossPhase {
 }
 ```
 
-### Phase Thresholds
-
-| Phase | Boss health ratio |
+| Phase | Health condition |
 |---|---:|
-| `PHASE_ONE` | Above 65% |
-| `PHASE_TWO` | 30% < health ≤ 65% |
-| `ENRAGED` | Health ≤ 30% |
+| `PHASE_ONE` | Health above 65% |
+| `PHASE_TWO` | Health above 30% and at or below 65% |
+| `ENRAGED` | Health at or below 30% |
 
-Implementation:
+Phase calculation:
 
 ```java
 if (healthRatio <= 0.30f) {
@@ -359,41 +354,26 @@ if (healthRatio <= 0.30f) {
 
 ---
 
-## 9. Phase State Diagram
+### 9. Phase State Diagram
 
 ```mermaid
 stateDiagram-v2
     [*] --> PHASE_ONE
 
-    PHASE_ONE --> PHASE_TWO: Health ratio <= 65%
-    PHASE_ONE --> ENRAGED: Health ratio <= 30%
+    PHASE_ONE --> PHASE_TWO: Health at or below 65 percent
+    PHASE_ONE --> ENRAGED: Health at or below 30 percent
+    PHASE_TWO --> ENRAGED: Health at or below 30 percent
 
-    PHASE_TWO --> ENRAGED: Health ratio <= 30%
-
-    PHASE_TWO --> PHASE_TWO: Boss heals above 65%
-    ENRAGED --> ENRAGED: Boss heals above 30%
-
-    note right of PHASE_TWO
-        Phase transitions are irreversible.
-        Healing cannot return the Boss
-        to PHASE_ONE.
-    end note
-
-    note right of ENRAGED
-        Once enraged, the Boss remains
-        enraged for the rest of combat.
-    end note
+    PHASE_TWO --> PHASE_TWO: Boss is healed
+    ENRAGED --> ENRAGED: Boss is healed
 ```
 
----
+Phase transitions are irreversible.
 
-## 10. Irreversible Phase Progression
-
-The Boss only updates its phase when the desired phase is later than the current phase:
+The Boss only changes phase when the desired phase is later than the current phase:
 
 ```java
-if (desiredPhase.ordinal()
-    > currentPhase.ordinal()) {
+if (desiredPhase.ordinal() > currentPhase.ordinal()) {
   currentPhase = desiredPhase;
 }
 ```
@@ -401,52 +381,26 @@ if (desiredPhase.ordinal()
 Valid transitions:
 
 ```text
-PHASE_ONE → PHASE_TWO
-PHASE_ONE → ENRAGED
-PHASE_TWO → ENRAGED
+PHASE_ONE -> PHASE_TWO
+PHASE_ONE -> ENRAGED
+PHASE_TWO -> ENRAGED
 ```
 
-Invalid backward transitions:
+Invalid transitions:
 
 ```text
-PHASE_TWO → PHASE_ONE
-ENRAGED → PHASE_TWO
-ENRAGED → PHASE_ONE
+PHASE_TWO -> PHASE_ONE
+ENRAGED -> PHASE_TWO
+ENRAGED -> PHASE_ONE
 ```
 
-This prevents healing from reducing the Boss’s difficulty after a later phase has already been reached.
+Healing the Boss cannot reduce its difficulty after a later phase has been reached.
 
 ---
 
-# Weighted Action System
+## Weighted Action System
 
-## 11. Boss Moves
-
-```java
-public enum BossMove {
-  ATTACK,
-  DEFEND,
-  SILENCE,
-  DAMAGE_ON_CARD_PLAY
-}
-```
-
-`SILENCE` and `DAMAGE_ON_CARD_PLAY` are classified as Debuffs:
-
-```java
-boolean isDebuff() {
-  return this == SILENCE
-      || this == DAMAGE_ON_CARD_PLAY;
-}
-```
-
----
-
-## 12. Base Phase Weights
-
-Each phase starts with a separate action-weight table.
-
-### Phase One
+### 10. Phase One Weights
 
 | Move | Weight |
 |---|---:|
@@ -455,9 +409,13 @@ Each phase starts with a separate action-weight table.
 | `SILENCE` | 0 |
 | `DAMAGE_ON_CARD_PLAY` | 0 |
 
-Phase One is defensive and normally does not use Debuffs.
+Phase One is normally defensive and does not randomly select Debuffs.
 
-### Phase Two
+However, the memory-driven SILENCE response may still activate if the player used at least four cards during the previous turn.
+
+---
+
+### 11. Phase Two Weights
 
 | Move | Weight |
 |---|---:|
@@ -466,9 +424,11 @@ Phase One is defensive and normally does not use Debuffs.
 | `SILENCE` | 20 |
 | `DAMAGE_ON_CARD_PLAY` | 10 |
 
-Phase Two becomes more aggressive and introduces Debuffs.
+Phase Two becomes more aggressive and introduces both Debuff actions.
 
-### Enraged
+---
+
+### 12. Enraged Weights
 
 | Move | Weight |
 |---|---:|
@@ -477,61 +437,80 @@ Phase Two becomes more aggressive and introduces Debuffs.
 | `SILENCE` | 15 |
 | `DAMAGE_ON_CARD_PLAY` | 25 |
 
-The Enraged phase strongly favours attacking and increases the chance of punishing card usage.
+The Enraged phase strongly favours attacking and increases the likelihood of punishing repeated card usage.
 
 ---
 
-## 13. Phase Weight Comparison
+### 13. Weight Selection
 
-```mermaid
-xychart-beta
-    title "Boss Base Action Weights"
-    x-axis ["P1 Attack", "P1 Defend", "P1 Silence", "P1 Card Punish", "P2 Attack", "P2 Defend", "P2 Silence", "P2 Card Punish", "Enraged Attack", "Enraged Defend", "Enraged Silence", "Enraged Card Punish"]
-    y-axis "Weight" 0 --> 100
-    bar [45, 55, 0, 0, 65, 35, 20, 10, 90, 10, 15, 25]
+The final action weights are added together:
+
+```java
+int totalWeight =
+    weights.values()
+        .stream()
+        .mapToInt(Integer::intValue)
+        .sum();
 ```
 
-These values are initial weights. Pressure, memory and constraints may modify them before action selection.
+A random value is selected inside the total range:
+
+```java
+int roll = random.nextInt(totalWeight);
+```
+
+The value is then consumed in enum order until the selected range is reached.
+
+```mermaid
+flowchart LR
+    Roll["Random roll"] --> Attack["ATTACK range"]
+    Attack --> Defend["DEFEND range"]
+    Defend --> Silence["SILENCE range"]
+    Silence --> CardDamage["DAMAGE_ON_CARD_PLAY range"]
+```
+
+A higher weight gives an action a larger section of the random range.
 
 ---
 
-# Global Pressure System
+## Global Pressure System
 
-## 14. Pressure Overview
+### 14. Pressure Inputs
 
-Global pressure represents the urgency and aggression of the Boss.
+The pressure system represents the urgency of the battle.
 
 Pressure is calculated from:
 
-- Combat duration;
-- Boss health lost;
-- Player health relative to Boss attack.
+- Number of battle turns;
+- Percentage of Boss health lost;
+- Player health relative to the Boss's attack.
 
-The calculated score is converted into:
+```mermaid
+flowchart TD
+    Turn["Battle duration"] --> Total["Pressure score"]
+    BossHealth["Boss health lost"] --> Total
+    PlayerHealth["Player health"] --> Total
 
-```java
-public enum PressureLevel {
-  LOW,
-  MEDIUM,
-  HIGH,
-  CRITICAL
-}
+    Total --> Level{"Classify pressure"}
+
+    Level --> Low["LOW"]
+    Level --> Medium["MEDIUM"]
+    Level --> High["HIGH"]
+    Level --> Critical["CRITICAL"]
 ```
 
 ---
 
-## 15. Turn-Based Pressure
+### 15. Turn Pressure
 
-Longer battles gradually increase pressure:
+Longer battles make the Boss more aggressive:
 
 ```java
 pressure +=
     Math.min(
         30,
-        Math.max(0, turnNumber - 1) * 3);
+        Math.max(0, context.getTurnNumber() - 1) * 3);
 ```
-
-### Examples
 
 | Turn | Added pressure |
 |---:|---:|
@@ -540,26 +519,23 @@ pressure +=
 | 3 | 6 |
 | 5 | 12 |
 | 8 | 21 |
-| 11 | 30 |
-| 15 | 30 |
+| 11 or later | 30 |
 
-The contribution is capped at 30.
+The turn contribution cannot exceed 30.
 
 ---
 
-## 16. Boss Health Pressure
+### 16. Boss Health Pressure
 
 Pressure increases as the Boss loses health:
 
 ```java
 pressure +=
     Math.round(
-        (1f - enemyHealthRatio) * 40f);
+        (1f - context.getEnemyHealthRatio()) * 40f);
 ```
 
-### Examples
-
-| Boss remaining health | Added pressure |
+| Remaining Boss health | Added pressure |
 |---:|---:|
 | 100% | 0 |
 | 75% | 10 |
@@ -570,15 +546,17 @@ pressure +=
 
 ---
 
-## 17. Player Health Pressure
+### 17. Player Health Pressure
 
-The Boss becomes more aggressive when the player is close to being defeated.
+The Boss becomes more aggressive when it is close to defeating the player:
 
 ```java
-if (playerHealth > 0) {
-  if (playerHealth <= enemyAttack) {
+if (context.getPlayerHealth() > 0) {
+  if (context.getPlayerHealth()
+      <= context.getEnemyAttack()) {
     pressure += 30;
-  } else if (playerHealth <= enemyAttack * 2) {
+  } else if (context.getPlayerHealth()
+      <= context.getEnemyAttack() * 2) {
     pressure += 15;
   }
 }
@@ -586,104 +564,80 @@ if (playerHealth > 0) {
 
 | Player condition | Added pressure |
 |---|---:|
-| Health greater than two attacks | 0 |
-| Health within two attacks | 15 |
-| Health within one attack | 30 |
-
-A player health value of zero is treated as unavailable or already resolved and does not add pressure.
+| More than two attacks from defeat | 0 |
+| Within two attacks of defeat | 15 |
+| Within one attack of defeat | 30 |
 
 ---
 
-## 18. Pressure Calculation UML
+### 18. Pressure Levels
 
-```mermaid
-flowchart TD
-    A["pressure = 0"] --> B["Add turn pressure<br/>min(30, (turn - 1) × 3)"]
-
-    B --> C["Add lost-health pressure<br/>(1 - health ratio) × 40"]
-
-    C --> D{"playerHealth > 0?"}
-
-    D -- "No" --> H["Classify total"]
-    D -- "Yes" --> E{"playerHealth <= enemyAttack?"}
-
-    E -- "Yes" --> F["Add 30"]
-    E -- "No" --> G{"playerHealth <= enemyAttack × 2?"}
-
-    G -- "Yes" --> I["Add 15"]
-    G -- "No" --> H
-
-    F --> H
-    I --> H
-
-    H --> J{"pressure >= 70?"}
-    J -- "Yes" --> K["CRITICAL"]
-    J -- "No" --> L{"pressure >= 45?"}
-
-    L -- "Yes" --> M["HIGH"]
-    L -- "No" --> N{"pressure >= 20?"}
-
-    N -- "Yes" --> O["MEDIUM"]
-    N -- "No" --> P["LOW"]
-```
-
----
-
-## 19. Pressure Thresholds
-
-| Pressure score | Level |
+| Score | Pressure level |
 |---:|---|
 | 0–19 | `LOW` |
 | 20–44 | `MEDIUM` |
 | 45–69 | `HIGH` |
-| 70+ | `CRITICAL` |
+| 70 or more | `CRITICAL` |
+
+```mermaid
+flowchart TD
+    Score["Calculated pressure"] --> CriticalCheck{"Score at least 70?"}
+    CriticalCheck -->|Yes| Critical["CRITICAL"]
+    CriticalCheck -->|No| HighCheck{"Score at least 45?"}
+
+    HighCheck -->|Yes| High["HIGH"]
+    HighCheck -->|No| MediumCheck{"Score at least 20?"}
+
+    MediumCheck -->|Yes| Medium["MEDIUM"]
+    MediumCheck -->|No| Low["LOW"]
+```
 
 ---
 
-## 20. Pressure Weight Adjustments
+### 19. Pressure Adjustments
 
-### Low Pressure
+| Pressure | Attack adjustment | Defence adjustment |
+|---|---:|---:|
+| `LOW` | -10 | +10 |
+| `MEDIUM` | 0 | 0 |
+| `HIGH` | +15 | -15 |
+| `CRITICAL` | +25 | -25 |
 
-```text
-ATTACK −10
-DEFEND +10
-```
+Pressure only changes `ATTACK` and `DEFEND`.
 
-The Boss behaves more defensively.
-
-### Medium Pressure
-
-```text
-No change
-```
-
-The phase’s original weight table is used.
-
-### High Pressure
-
-```text
-ATTACK +15
-DEFEND −15
-```
-
-The Boss becomes more aggressive.
-
-### Critical Pressure
-
-```text
-ATTACK +25
-DEFEND −25
-```
-
-The Boss strongly prioritises attacking.
-
-Debuff weights are not modified by pressure. This prevents rising pressure from turning the Boss into a permanent Debuff loop.
+It does not increase Debuff weights. This prevents high pressure from turning the Boss into a continuous Debuff loop.
 
 ---
 
-# Player Memory Behaviour
+## Player Memory Integration
 
-## 21. Memory-Driven SILENCE Priority
+### 20. Memory Data Flow
+
+The Boss reads the player's previous-turn card count through the Enemy Memory System:
+
+```mermaid
+sequenceDiagram
+    participant Player
+    participant Tracker as PlayerTrackerComponent
+    participant Memory as EnemyMemoryComponent
+    participant Behaviour as EnemyBehaviourComponent
+    participant Context as EnemyAIContext
+    participant Boss as BossAI
+
+    Player->>Tracker: Successfully plays cards
+    Tracker->>Memory: Record card information
+    Tracker->>Memory: Settle completed player turn
+    Memory-->>Behaviour: PlayerMemory snapshot
+    Behaviour->>Context: Create context with snapshot
+    Context-->>Boss: cardsPlayedLastTurn
+    Boss->>Boss: Evaluate SILENCE reaction
+```
+
+The AI receives immutable memory data and cannot modify the memory component.
+
+---
+
+### 21. Memory-Driven SILENCE
 
 The Boss reads:
 
@@ -693,135 +647,251 @@ context
     .cardsPlayedLastTurn();
 ```
 
-When the player played at least four cards during the previous completed turn:
+The trigger condition is:
+
+```text
+cardsPlayedLastTurn >= 4
+AND
+debuffCooldownRemaining == 0
+```
+
+Implementation:
+
+```java
+private boolean shouldPrioritiseSilence(
+    EnemyAIContext context) {
+  return debuffCooldownRemaining == 0
+      && context
+          .getPlayerMemory()
+          .cardsPlayedLastTurn()
+          >= SILENCE_CARD_THRESHOLD;
+}
+```
+
+The threshold is stored centrally:
+
+```java
+private static final int SILENCE_CARD_THRESHOLD = 4;
+```
+
+---
+
+### 22. Why SILENCE Is Directly Prioritised
+
+The memory response does not merely increase the `SILENCE` weight.
+
+When the trigger condition is satisfied, the Boss selects `SILENCE` before weighted random selection:
+
+```java
+if (shouldPrioritiseSilence(context)) {
+  selectedMove = BossMove.SILENCE;
+} else {
+  selectedMove = selectWeightedMove(weights);
+}
+```
+
+This makes the response:
+
+- Deterministic;
+- Easy for the player to learn;
+- Easy to test;
+- Independent of random rolls;
+- Clearly connected to the player's previous behaviour.
+
+The regular weighted system remains active whenever the memory trigger is not satisfied.
+
+---
+
+### 23. Memory Decision Diagram
+
+```mermaid
+flowchart TD
+    Start["Read PlayerMemory"] --> Count["Read cardsPlayedLastTurn"]
+
+    Count --> Threshold{"At least 4 cards?"}
+
+    Threshold -->|No| Random["Use weighted selection"]
+    Threshold -->|Yes| Cooldown{"Debuff cooldown ready?"}
+
+    Cooldown -->|Yes| Silence["Select SILENCE"]
+    Cooldown -->|No| Random
+
+    Silence --> Record["Start shared Debuff cooldown"]
+    Random --> Result["Return selected move"]
+    Record --> Result
+```
+
+---
+
+### 24. Phase One Exception
+
+Phase One has a base `SILENCE` weight of zero.
+
+Therefore, Phase One cannot randomly select `SILENCE`.
+
+However, the memory response is an intentional exception:
+
+```text
+Phase One
++
+At least four cards played last turn
++
+Debuff cooldown ready
+=
+SILENCE
+```
+
+This allows the Boss to react to excessive card usage even during the early stage of the encounter.
+
+Without the memory trigger, Phase One retains its original attack-and-defend behaviour.
+
+---
+
+### 25. Backwards Compatibility
+
+The original seven-argument `EnemyAIContext` constructor remains available.
+
+When no memory is provided, it uses:
+
+```java
+PlayerMemory.empty()
+```
+
+This produces:
+
+```text
+attackCardsPlayed = 0
+skillCardsPlayed = 0
+consecutiveTurnsWithoutBlock = 0
+cardsPlayedLastTurn = 0
+```
+
+Therefore:
 
 ```text
 cardsPlayedLastTurn >= 4
 ```
 
-the Boss raises the `SILENCE` weight.
+is false, and the Boss retains its original weighted behaviour.
 
-Suggested constants:
+Existing AI classes and older tests do not need to provide player memory.
+
+---
+
+## Debuff System
+
+### 26. SILENCE
+
+`SILENCE` creates the following intent:
 
 ```java
-private static final int HIGH_CARD_PLAY_THRESHOLD = 4;
-
-private static final int PRIORITISED_SILENCE_WEIGHT = 100;
+EnemyIntent.debuff(
+    IntentEffectType.SILENCE,
+    1,
+    2);
 ```
 
-Memory adjustment:
+| Property | Value |
+|---|---:|
+| Effect | `SILENCE` |
+| Value | 1 |
+| Duration | 2 player turns |
+
+The effect prevents the player from playing cards while active.
+
+---
+
+### 27. Damage on Card Play
+
+`DAMAGE_ON_CARD_PLAY` creates:
 
 ```java
-private void applyPlayerMemory(
-    EnumMap<BossMove, Integer> weights,
-    EnemyAIContext context) {
+EnemyIntent.debuff(
+    IntentEffectType.DAMAGE_ON_CARD_PLAY,
+    3,
+    3);
+```
 
-  if (context
-      .getPlayerMemory()
-      .cardsPlayedLastTurn()
-      >= HIGH_CARD_PLAY_THRESHOLD) {
+| Property | Value |
+|---|---:|
+| Effect | `DAMAGE_ON_CARD_PLAY` |
+| Damage per card | 3 |
+| Duration | 3 player turns |
 
-    int currentSilenceWeight =
-        weights.getOrDefault(
-            BossMove.SILENCE,
-            0);
+While active, the player loses health whenever a card is played.
 
-    weights.put(
-        BossMove.SILENCE,
-        Math.max(
-            currentSilenceWeight,
-            PRIORITISED_SILENCE_WEIGHT));
+---
+
+### 28. Shared Debuff Cooldown
+
+Both Boss Debuffs share one cooldown:
+
+```text
+SILENCE
+DAMAGE_ON_CARD_PLAY
+```
+
+After either Debuff is selected:
+
+```java
+debuffCooldownRemaining =
+    DEBUFF_COOLDOWN_TURNS;
+```
+
+The configured cooldown is:
+
+```java
+private static final int DEBUFF_COOLDOWN_TURNS = 3;
+```
+
+While the cooldown is active, all Debuff weights are set to zero:
+
+```java
+if (debuffCooldownRemaining > 0) {
+  for (BossMove move : BossMove.values()) {
+    if (move.isDebuff()) {
+      weights.put(move, 0);
+    }
   }
 }
 ```
 
-This makes `SILENCE` a high-priority move without directly forcing it.
+The memory-trigger condition also checks the same cooldown. Therefore, player memory cannot bypass it.
 
 ---
 
-## 22. Memory Behaviour UML
+### 29. Cooldown State Diagram
 
 ```mermaid
-flowchart TD
-    A["Read PlayerMemory"] --> B["cardsPlayedLastTurn()"]
+stateDiagram-v2
+    [*] --> READY
 
-    B --> C{"cardsPlayedLastTurn >= 4?"}
+    READY --> COOLDOWN_3: Debuff selected
+    COOLDOWN_3 --> COOLDOWN_2: Next decision
+    COOLDOWN_2 --> COOLDOWN_1: Next decision
+    COOLDOWN_1 --> READY: Next decision
 
-    C -- "No" --> D["Keep phase SILENCE weight"]
-    C -- "Yes" --> E["Raise SILENCE weight to at least 100"]
-
-    D --> F["Continue to constraints"]
-    E --> F
-
-    F --> G{"Debuff cooldown active?"}
-
-    G -- "Yes" --> H["Set SILENCE weight to 0"]
-    G -- "No" --> I["Keep prioritised SILENCE weight"]
-
-    H --> J["Weighted selection"]
-    I --> J
+    READY --> READY: Attack or defend
+    COOLDOWN_3 --> COOLDOWN_3: Debuffs unavailable
+    COOLDOWN_2 --> COOLDOWN_2: Debuffs unavailable
 ```
 
-The cooldown check occurs after the Memory adjustment.
+Example:
 
-Therefore, Player Memory cannot bypass the Debuff cooldown.
+| Decision | Cooldown before selection | Result |
+|---:|---:|---|
+| 1 | 0 | Debuff selected; cooldown becomes 3 |
+| 2 | 2 after ticking | Debuffs unavailable |
+| 3 | 1 after ticking | Debuffs unavailable |
+| 4 | 0 after ticking | Debuffs available again |
 
 ---
 
-## 23. Example Memory Weight Calculation
+## Behaviour Constraints
 
-Assume the Boss is in Phase Two:
+### 30. High-Armour Constraint
 
-```text
-ATTACK = 65
-DEFEND = 35
-SILENCE = 20
-DAMAGE_ON_CARD_PLAY = 10
-```
-
-The player used five cards last turn:
-
-```text
-cardsPlayedLastTurn = 5
-```
-
-After the Memory adjustment:
-
-```text
-ATTACK = 65
-DEFEND = 35
-SILENCE = 100
-DAMAGE_ON_CARD_PLAY = 10
-```
-
-If the Debuff cooldown is inactive, SILENCE remains prioritised.
-
-If the Debuff cooldown is active:
-
-```text
-ATTACK = 65
-DEFEND = 35
-SILENCE = 0
-DAMAGE_ON_CARD_PLAY = 0
-```
-
-The Boss must select a non-Debuff action.
-
----
-
-# Behaviour Constraints
-
-## 24. High-Armour Constraint
-
-The Boss does not continue defending after reaching substantial armour.
-
-Threshold:
-
-```java
-private static final int HIGH_ARMOUR_THRESHOLD = 8;
-```
-
-Rule:
+The Boss does not defend when it already has substantial armour:
 
 ```java
 if (context.getEnemyArmour()
@@ -830,13 +900,19 @@ if (context.getEnemyArmour()
 }
 ```
 
-This prevents ineffective repeated defence.
+Threshold:
+
+```java
+private static final int HIGH_ARMOUR_THRESHOLD = 8;
+```
+
+This prevents the Boss from wasting turns repeatedly adding armour.
 
 ---
 
-## 25. Repeated Defence Constraint
+### 31. Repeated Defence Constraint
 
-If the previous move was `DEFEND`, the next defence weight is reduced to one quarter:
+If the previous action was `DEFEND`, the next defence weight is divided by four:
 
 ```java
 if (previousMove == BossMove.DEFEND) {
@@ -851,25 +927,16 @@ if (previousMove == BossMove.DEFEND) {
 }
 ```
 
-Example:
-
-```text
-DEFEND weight before constraint = 40
-DEFEND weight after constraint = 10
-```
-
-The action remains possible but becomes much less likely.
+Defending remains possible, but becomes significantly less likely.
 
 ---
 
-## 26. Consecutive Attack Constraint
+### 32. Consecutive Attack Constraint
 
-The AI records consecutive attacks.
-
-After at least two uninterrupted attacks:
+After two or more consecutive attacks:
 
 ```text
-ATTACK −20
+ATTACK -20
 DEFEND +20
 ```
 
@@ -889,299 +956,79 @@ if (consecutiveAttacks >= 2) {
 }
 ```
 
-This encourages variation without completely forbidding another attack.
+This encourages action variation without completely forbidding another attack.
 
 ---
 
-## 27. Debuff Cooldown Constraint
+### 33. Safe Weight Handling
 
-After selecting either:
-
-```text
-SILENCE
-DAMAGE_ON_CARD_PLAY
-```
-
-the cooldown is set:
+Weight adjustments are clamped to zero:
 
 ```java
-debuffCooldownRemaining =
-    DEBUFF_COOLDOWN_TURNS;
+weights.put(
+    move,
+    Math.max(0, currentWeight + adjustment));
 ```
 
-While the cooldown is active, every Debuff receives zero weight:
+Negative action weights are therefore impossible.
+
+After applying constraints, the Boss confirms that at least one move remains available:
 
 ```java
-if (debuffCooldownRemaining > 0) {
-  for (BossMove move : BossMove.values()) {
-    if (move.isDebuff()) {
-      weights.put(move, 0);
-    }
-  }
+if (!hasAvailableMove) {
+  weights.put(BossMove.ATTACK, 1);
 }
 ```
 
-This applies even when Player Memory prioritises `SILENCE`.
+If every weight becomes zero, `ATTACK` becomes the safe fallback.
 
 ---
 
-## 28. Cooldown State Diagram
+## Intent Creation and Execution
 
-```mermaid
-stateDiagram-v2
-    [*] --> Ready
-
-    Ready --> Cooldown3: Select SILENCE
-    Ready --> Cooldown3: Select DAMAGE_ON_CARD_PLAY
-
-    Cooldown3 --> Cooldown2: Next decide()
-    Cooldown2 --> Cooldown1: Next decide()
-    Cooldown1 --> Ready: Next decide()
-
-    Cooldown3 --> Cooldown3: Debuff weights are zero
-    Cooldown2 --> Cooldown2: Debuff weights are zero
-
-    note right of Ready
-        SILENCE and DAMAGE_ON_CARD_PLAY
-        may receive positive weights.
-    end note
-
-    note right of Cooldown2
-        PlayerMemory cannot override
-        the cooldown restriction.
-    end note
-```
-
-A Debuff selected on the first decision becomes eligible again on the fourth decision in the sequence.
-
----
-
-## 29. Safe Weight Adjustment
-
-Weight adjustments cannot produce negative values:
-
-```java
-private void adjustWeight(
-    EnumMap<BossMove, Integer> weights,
-    BossMove move,
-    int adjustment) {
-
-  int currentWeight =
-      weights.getOrDefault(move, 0);
-
-  weights.put(
-      move,
-      Math.max(
-          0,
-          currentWeight + adjustment));
-}
-```
-
-For example:
-
-```text
-Current DEFEND weight = 10
-Adjustment = −25
-Final DEFEND weight = 0
-```
-
-It will never become `-15`.
-
----
-
-## 30. No-Action Safety Fallback
-
-After all constraints are applied, the AI verifies that at least one action still has a positive weight.
-
-```java
-boolean hasAvailableMove =
-    weights.values()
-        .stream()
-        .anyMatch(weight -> weight > 0);
-```
-
-If all weights are zero:
-
-```java
-weights.put(BossMove.ATTACK, 1);
-```
-
-This guarantees that the Boss always returns an actionable intent.
-
----
-
-## 31. Constraint Pipeline UML
-
-```mermaid
-flowchart TD
-    A["Weights after pressure and memory"] --> B{"Boss armour >= 8?"}
-
-    B -- "Yes" --> C["DEFEND = 0"]
-    B -- "No" --> D["Keep DEFEND weight"]
-
-    C --> E{"Previous move was DEFEND?"}
-    D --> E
-
-    E -- "Yes" --> F["DEFEND = DEFEND / 4"]
-    E -- "No" --> G["Keep weight"]
-
-    F --> H{"Consecutive attacks >= 2?"}
-    G --> H
-
-    H -- "Yes" --> I["ATTACK −20<br/>DEFEND +20"]
-    H -- "No" --> J["Keep weights"]
-
-    I --> K{"Debuff cooldown active?"}
-    J --> K
-
-    K -- "Yes" --> L["SILENCE = 0<br/>DAMAGE_ON_CARD_PLAY = 0"]
-    K -- "No" --> M["Keep Debuff weights"]
-
-    L --> N{"Any positive weight?"}
-    M --> N
-
-    N -- "No" --> O["ATTACK = 1"]
-    N -- "Yes" --> P["Continue"]
-
-    O --> Q["Weighted selection"]
-    P --> Q
-```
-
----
-
-# Weighted Random Selection
-
-## 32. Selection Algorithm
-
-After all modifications, the AI calculates total weight:
-
-```java
-int totalWeight =
-    weights.values()
-        .stream()
-        .mapToInt(Integer::intValue)
-        .sum();
-```
-
-It generates a random value:
-
-```java
-int roll =
-    random.nextInt(totalWeight);
-```
-
-It then walks through each weighted entry:
-
-```java
-for (Map.Entry<BossMove, Integer> entry
-    : weights.entrySet()) {
-
-  roll -= entry.getValue();
-
-  if (roll < 0) {
-    return entry.getKey();
-  }
-}
-```
-
----
-
-## 33. Weighted Range Example
-
-Suppose the final weights are:
-
-| Move | Weight |
-|---|---:|
-| `ATTACK` | 65 |
-| `DEFEND` | 35 |
-| `SILENCE` | 20 |
-| `DAMAGE_ON_CARD_PLAY` | 10 |
-
-Total:
-
-```text
-130
-```
-
-Random ranges:
-
-| Roll | Selected move |
-|---:|---|
-| 0–64 | `ATTACK` |
-| 65–99 | `DEFEND` |
-| 100–119 | `SILENCE` |
-| 120–129 | `DAMAGE_ON_CARD_PLAY` |
+### 34. Move-to-Intent Mapping
 
 ```mermaid
 flowchart LR
-    A["0–64<br/>ATTACK"] --> B["65–99<br/>DEFEND"]
-    B --> C["100–119<br/>SILENCE"]
-    C --> D["120–129<br/>DAMAGE_ON_CARD_PLAY"]
+    Attack["BossMove.ATTACK"] --> AttackIntent["EnemyIntent.attack"]
+    Defend["BossMove.DEFEND"] --> DefendIntent["EnemyIntent.defend"]
+    Silence["BossMove.SILENCE"] --> SilenceIntent["SILENCE Debuff intent"]
+    CardDamage["BossMove.DAMAGE_ON_CARD_PLAY"] --> CardIntent["Card-play damage Debuff intent"]
 ```
 
-The weights represent relative probability rather than percentages.
-
-For example:
-
-```text
-ATTACK probability = 65 / 130 = 50%
-```
-
----
-
-# Intent Creation
-
-## 34. Move-to-Intent Mapping
-
-The internal `BossMove` is converted into an `EnemyIntent`.
+Implementation:
 
 ```java
-private EnemyIntent createIntent(
-    BossMove move,
-    EnemyAIContext context) {
+return switch (move) {
+  case ATTACK ->
+      EnemyIntent.attack(
+          context.getEnemyAttack());
 
-  return switch (move) {
-    case ATTACK ->
-        EnemyIntent.attack(
-            context.getEnemyAttack());
+  case DEFEND ->
+      EnemyIntent.defend(
+          getDefendAmount(currentPhase));
 
-    case DEFEND ->
-        EnemyIntent.defend(
-            getDefendAmount(currentPhase));
+  case SILENCE ->
+      EnemyIntent.debuff(
+          IntentEffectType.SILENCE,
+          SILENCE_VALUE,
+          SILENCE_DURATION);
 
-    case SILENCE ->
-        EnemyIntent.debuff(
-            IntentEffectType.SILENCE,
-            SILENCE_VALUE,
-            SILENCE_DURATION);
-
-    case DAMAGE_ON_CARD_PLAY ->
-        EnemyIntent.debuff(
-            IntentEffectType.DAMAGE_ON_CARD_PLAY,
-            CARD_PLAY_DAMAGE,
-            CARD_PLAY_DAMAGE_DURATION);
-  };
-}
+  case DAMAGE_ON_CARD_PLAY ->
+      EnemyIntent.debuff(
+          IntentEffectType.DAMAGE_ON_CARD_PLAY,
+          CARD_PLAY_DAMAGE,
+          CARD_PLAY_DAMAGE_DURATION);
+};
 ```
 
 ---
 
-## 35. Attack Intent
+### 35. Defence Strength
 
-```java
-EnemyIntent.attack(
-    context.getEnemyAttack());
-```
+Defence becomes stronger in later phases:
 
-The intent’s displayed damage matches the Boss’s current attack value.
-
----
-
-## 36. Defence Intent
-
-Defence increases by phase:
-
-| Phase | Armour gained |
+| Phase | Armour granted |
 |---|---:|
 | `PHASE_ONE` | 4 |
 | `PHASE_TWO` | 6 |
@@ -1190,7 +1037,6 @@ Defence increases by phase:
 ```java
 private int getDefendAmount(
     BossPhase phase) {
-
   return switch (phase) {
     case PHASE_ONE -> 4;
     case PHASE_TWO -> 6;
@@ -1201,195 +1047,40 @@ private int getDefendAmount(
 
 ---
 
-## 37. SILENCE Intent
-
-Configuration:
-
-```java
-private static final int SILENCE_VALUE = 1;
-private static final int SILENCE_DURATION = 2;
-```
-
-Intent:
-
-```java
-EnemyIntent.debuff(
-    IntentEffectType.SILENCE,
-    SILENCE_VALUE,
-    SILENCE_DURATION);
-```
-
-`SILENCE` prevents the player from performing the affected card action while the status remains active.
-
----
-
-## 38. Damage-on-Card-Play Intent
-
-Configuration:
-
-```java
-private static final int CARD_PLAY_DAMAGE = 3;
-
-private static final int
-    CARD_PLAY_DAMAGE_DURATION = 3;
-```
-
-Intent:
-
-```java
-EnemyIntent.debuff(
-    IntentEffectType.DAMAGE_ON_CARD_PLAY,
-    CARD_PLAY_DAMAGE,
-    CARD_PLAY_DAMAGE_DURATION);
-```
-
-The player loses three health for each relevant card play while the effect is active.
-
----
-
-## 39. Intent UML
-
-```mermaid
-flowchart TD
-    A["Selected BossMove"] --> B{"Move type"}
-
-    B -- "ATTACK" --> C["EnemyIntent.attack(enemyAttack)"]
-    B -- "DEFEND" --> D["EnemyIntent.defend(phase amount)"]
-    B -- "SILENCE" --> E["EnemyIntent.debuff(SILENCE, 1, 2)"]
-    B -- "DAMAGE_ON_CARD_PLAY" --> F["EnemyIntent.debuff(DAMAGE_ON_CARD_PLAY, 3, 3)"]
-
-    C --> G["EnemyBehaviourComponent"]
-    D --> G
-    E --> G
-    F --> G
-
-    G --> H["Execute against player or Boss"]
-```
-
----
-
-# Move Recording
-
-## 40. Previous Move
-
-Every selected move is recorded:
-
-```java
-previousMove = selectedMove;
-```
-
-This value influences the next decision, particularly repeated defence.
-
----
-
-## 41. Consecutive Attack Counter
-
-When the Boss attacks:
-
-```java
-consecutiveAttacks++;
-```
-
-When the Boss selects any other move:
-
-```java
-consecutiveAttacks = 0;
-```
-
-Sequence example:
-
-| Move | Counter |
-|---|---:|
-| `ATTACK` | 1 |
-| `ATTACK` | 2 |
-| `ATTACK` | 3 |
-| `DEFEND` | 0 |
-| `ATTACK` | 1 |
-| `SILENCE` | 0 |
-
----
-
-## 42. Debuff Cooldown Activation
-
-If the selected move is a Debuff:
-
-```java
-if (selectedMove.isDebuff()) {
-  debuffCooldownRemaining =
-      DEBUFF_COOLDOWN_TURNS;
-}
-```
-
-Both Debuffs share the same cooldown.
-
-This means:
-
-```text
-SILENCE
-```
-
-also temporarily prevents:
-
-```text
-DAMAGE_ON_CARD_PLAY
-```
-
-and vice versa.
-
----
-
-# Complete Runtime Sequence
-
-## 43. Boss Decision Sequence Diagram
+### 36. Execution Sequence
 
 ```mermaid
 sequenceDiagram
-    participant Battle as BattleController
+    participant Battle
     participant Behaviour as EnemyBehaviourComponent
-    participant Memory as EnemyMemoryComponent
     participant Context as EnemyAIContext
     participant Boss as BossAI
     participant Intent as EnemyIntent
+    participant Stats as CombatStatsComponent
 
-    Battle->>Memory: snapshot()
-    Memory-->>Battle: PlayerMemory
-
-    Battle->>Behaviour: setPlayerStats(...)
-    Battle->>Behaviour: setPlayerMemory(...)
     Battle->>Behaviour: rollIntent()
-
-    Behaviour->>Context: Create battle snapshot
-    Context-->>Behaviour: EnemyAIContext
-
+    Behaviour->>Context: Build combat snapshot
     Behaviour->>Boss: decide(context)
+    Boss->>Boss: Update phase and cooldown
+    Boss->>Boss: Calculate pressure and weights
+    Boss->>Boss: Check PlayerMemory
+    Boss->>Intent: Create selected intent
+    Boss-->>Behaviour: Return intent
+    Behaviour-->>Battle: Telegraph intent
 
-    Boss->>Boss: updatePhase()
-    Boss->>Boss: tickDebuffCooldown()
-    Boss->>Boss: calculatePressure()
-    Boss->>Boss: getBaseWeights()
-    Boss->>Boss: applyPressure()
-    Boss->>Context: getPlayerMemory()
-    Context-->>Boss: PlayerMemory
-    Boss->>Boss: applyPlayerMemory()
-    Boss->>Boss: applyConstraints()
-    Boss->>Boss: selectWeightedMove()
-    Boss->>Boss: recordMove()
-
-    Boss->>Intent: createIntent()
-    Intent-->>Boss: EnemyIntent
-    Boss-->>Behaviour: EnemyIntent
-
-    Behaviour->>Battle: Telegraph intent
     Battle->>Behaviour: executeIntent(player)
+    Behaviour->>Stats: Apply damage, armour or status effect
 ```
+
+Decision-making and action execution remain separate.
 
 ---
 
-# Randomness and Testability
+## Randomness and Testability
 
-## 44. Random Injection
+### 37. Random Injection
 
-The normal constructor uses runtime randomness:
+Runtime instances use:
 
 ```java
 public BossAI() {
@@ -1397,7 +1088,7 @@ public BossAI() {
 }
 ```
 
-A package-private constructor accepts an injected random source:
+Tests can provide a controlled random source:
 
 ```java
 BossAI(Random random) {
@@ -1408,178 +1099,90 @@ BossAI(Random random) {
 }
 ```
 
-Tests can inject deterministic implementations such as:
+The package-private constructor allows tests to use:
 
-```text
-FixedRollRandom
-SequenceRandom
-```
+- `FixedRollRandom`;
+- `SequenceRandom`.
 
-This makes weighted random decisions reproducible.
+This makes weighted choices deterministic and repeatable.
 
----
-
-## 45. Fixed Random Testing
-
-A fixed random source always returns the same configured roll:
-
-```java
-private static class FixedRollRandom
-    extends Random {
-
-  private final int fixedRoll;
-
-  @Override
-  public int nextInt(int bound) {
-    return Math.min(
-        fixedRoll,
-        bound - 1);
-  }
-}
-```
-
-This allows a test to deliberately select:
-
-```text
-Beginning of table → ATTACK
-Middle of table    → DEFEND
-Later range        → SILENCE
-Final range        → DAMAGE_ON_CARD_PLAY
-```
+The memory-triggered `SILENCE` does not depend on randomness.
 
 ---
 
-## 46. Sequence Random Testing
+### 38. Boss AI Test Coverage
 
-A sequence random source returns a planned series:
+`BossAITest` verifies the following behaviour.
 
-```text
-0, 0, 99
-```
+#### Phase behaviour
 
-This can generate:
+- Starts in `PHASE_ONE`;
+- Enters `PHASE_TWO` at 65% health;
+- Enters `ENRAGED` at 30% health;
+- Never returns to an earlier phase after healing.
 
-```text
-ATTACK
-ATTACK
-DEFEND
-```
+#### Normal actions
 
-It is used to test action-history behaviour such as resetting consecutive attacks.
+- Produces attack intents;
+- Produces defence intents;
+- Uses stronger defence in later phases;
+- Avoids defending at high armour;
+- Becomes more aggressive under pressure.
 
----
+#### Internal state
 
-# Testing
+- Records the previous move;
+- Counts consecutive attacks;
+- Resets the attack counter after defending;
+- Resets the attack counter after using a Debuff;
+- Rejects a null context.
 
-## 47. Phase Tests
+#### Debuff behaviour
 
-Boss phase tests verify:
+- Does not randomly use Debuffs in Phase One;
+- Can use `SILENCE` in Phase Two;
+- Can use `DAMAGE_ON_CARD_PLAY` while Enraged;
+- Cannot use Debuffs repeatedly;
+- Can use a Debuff again after cooldown expiration.
 
-- The Boss starts in `PHASE_ONE`;
-- 65% health enters `PHASE_TWO`;
-- 30% health enters `ENRAGED`;
-- Healing does not return the Boss to an earlier phase.
+#### Memory behaviour
 
----
-
-## 48. Action Tests
-
-Action tests verify:
-
-- Attack intent creation;
-- Phase One defence intent;
-- Stronger Phase Two defence;
-- Attack selection at high armour;
-- Debuff availability by phase.
-
----
-
-## 49. Pressure Tests
-
-Pressure tests verify that the same random roll can produce:
-
-```text
-Low pressure  → DEFEND
-High pressure → ATTACK
-```
-
-This confirms that pressure modifies action ranges rather than only being calculated and ignored.
+- Exactly four cards trigger prioritised `SILENCE`;
+- Fewer than four cards do not trigger the response;
+- Memory-driven `SILENCE` records the correct move;
+- Memory-driven `SILENCE` starts the shared cooldown;
+- Memory cannot bypass an active cooldown;
+- Memory may trigger `SILENCE` again after cooldown expiration;
+- `DAMAGE_ON_CARD_PLAY` prevents immediate memory-driven `SILENCE`;
+- Empty memory preserves the original behaviour.
 
 ---
 
-## 50. State Tests
+### 39. Memory Test Flow
 
-Internal-state tests verify:
+```mermaid
+flowchart TD
+    Setup["Create PlayerMemory"] --> FourCards{"cardsPlayedLastTurn >= 4?"}
 
-- `previousMove` is recorded;
-- Consecutive attacks are counted;
-- Non-attack moves reset the attack counter;
-- Different Boss instances do not share state.
+    FourCards -->|No| NormalTest["Expect normal weighted action"]
+    FourCards -->|Yes| Ready{"Cooldown is zero?"}
 
----
+    Ready -->|Yes| SilenceTest["Expect SILENCE"]
+    Ready -->|No| BlockedTest["Expect non-Debuff action"]
 
-## 51. Debuff Tests
-
-Debuff tests verify:
-
-- Phase One normally does not select Debuffs;
-- Phase Two can select `SILENCE`;
-- Enraged phase can select `DAMAGE_ON_CARD_PLAY`;
-- Debuffs cannot be selected repeatedly;
-- Debuffs become available again after the cooldown expires;
-- Selecting a Debuff resets consecutive attacks.
-
----
-
-## 52. Player Memory Tests
-
-Memory-driven tests should verify:
-
-- Fewer than four cards do not change SILENCE priority;
-- Four cards raise SILENCE priority;
-- More than four cards raise SILENCE priority;
-- High card usage can make SILENCE available in Phase One;
-- An active Debuff cooldown still sets SILENCE weight to zero;
-- Player Memory does not bypass the cooldown;
-- The original seven-argument Context constructor preserves previous behaviour through `PlayerMemory.empty()`.
-
-### Example Memory Test Scenario
-
-```text
-Boss phase: PHASE_ONE
-Cards played last turn: 4
-Cooldown: 0
-Fixed roll: 100
-Expected move: SILENCE
-```
-
-### Example Cooldown Test Scenario
-
-```text
-Decision 1:
-cardsPlayedLastTurn = 4
-SILENCE selected
-cooldown = 3
-
-Decision 2:
-cardsPlayedLastTurn = 4
-Memory prioritises SILENCE
-Cooldown sets SILENCE to 0
-Expected move is not a Debuff
+    SilenceTest --> CooldownTest["Verify cooldown becomes 3"]
+    BlockedTest --> SharedTest["Verify shared cooldown remains active"]
 ```
 
 ---
 
-# Behaviour Examples
+## Behaviour Examples
 
-## 53. Example: Early Battle
-
-State:
+### 40. Early Battle
 
 ```text
 Boss health: 100%
 Turn: 1
-Player health: high
 Boss armour: 0
 Cards played last turn: 1
 ```
@@ -1592,196 +1195,167 @@ Pressure: LOW
 Memory trigger: false
 ```
 
-Weight development:
+Weights:
 
 ```text
 Base:
-ATTACK 45
-DEFEND 55
+ATTACK = 45
+DEFEND = 55
 
 After LOW pressure:
-ATTACK 35
-DEFEND 65
+ATTACK = 35
+DEFEND = 65
 ```
 
 The Boss is more likely to defend.
 
 ---
 
-## 54. Example: Player Uses Many Cards
-
-State:
+### 41. Player Uses Four Cards
 
 ```text
 Boss health: 100%
-Turn: 2
-Cards played last turn: 5
+Phase: PHASE_ONE
+Cards played last turn: 4
 Debuff cooldown: 0
 ```
 
-Weight development:
+Although the Phase One `SILENCE` weight is zero, the memory condition is satisfied.
+
+Result:
 
 ```text
-Phase One base:
-ATTACK 45
-DEFEND 55
-SILENCE 0
-
-After pressure:
-ATTACK 35
-DEFEND 65
-SILENCE 0
-
-After PlayerMemory:
-ATTACK 35
-DEFEND 65
-SILENCE 100
+Selected move: SILENCE
+Cooldown after selection: 3
 ```
 
-The Boss now prioritises `SILENCE`.
+No random roll is needed.
 
 ---
 
-## 55. Example: Memory Trigger During Cooldown
-
-State:
+### 42. Memory Trigger During Cooldown
 
 ```text
-Cards played last turn: 6
-Debuff cooldown active
+Cards played last turn: 5
+Debuff cooldown after ticking: 2
 ```
 
-After memory:
+The card threshold is satisfied, but the cooldown is not ready.
+
+Result:
 
 ```text
-SILENCE = 100
+Memory-driven SILENCE is blocked
+SILENCE weight is zero
+DAMAGE_ON_CARD_PLAY weight is zero
+Boss selects ATTACK or DEFEND
 ```
-
-After constraints:
-
-```text
-SILENCE = 0
-DAMAGE_ON_CARD_PLAY = 0
-```
-
-The Boss selects attack or defence instead.
 
 ---
 
-## 56. Example: High Armour
+### 43. Shared Cooldown Example
 
-State:
+Decision one:
 
 ```text
-Boss armour: 8
-DEFEND weight before constraints: 55
+Phase: ENRAGED
+Selected move: DAMAGE_ON_CARD_PLAY
+Cooldown becomes 3
 ```
 
-After the high-armour constraint:
+Decision two:
 
 ```text
-DEFEND = 0
-```
-
-The Boss cannot waste the turn by adding more armour.
-
----
-
-## 57. Example: Critical Pressure
-
-State:
-
-```text
-Late battle
-Boss heavily damaged
-Player within one attack of defeat
-```
-
-Possible pressure calculation:
-
-```text
-Turn pressure: 24
-Lost-health pressure: 28
-Weak-player pressure: 30
-Total: 82
+Cards played last turn: 4
+Cooldown becomes 2 after ticking
 ```
 
 Result:
 
 ```text
-PressureLevel.CRITICAL
-ATTACK +25
-DEFEND −25
+SILENCE is not selected
 ```
 
-The Boss strongly prioritises an attack.
+This confirms that both Debuffs use the same cooldown.
 
 ---
 
-# Design Principles
+### 44. Critical Pressure Example
 
-## 58. Separation of Decision and Execution
-
-`BossAI` only decides what should happen:
-
-```java
-EnemyIntent decide(
-    EnemyAIContext context);
+```text
+Turn pressure: 24
+Boss-health pressure: 28
+Low-player-health pressure: 30
+Total pressure: 82
 ```
 
-It does not directly:
+Result:
 
-- Damage the player;
-- Add Boss armour;
-- Apply status effects;
-- Play animations;
-- Display intent icons.
+```text
+Pressure level: CRITICAL
+ATTACK weight: +25
+DEFEND weight: -25
+```
 
-Execution remains in `EnemyBehaviourComponent`.
+Unless the memory-driven `SILENCE` condition is active, the Boss strongly favours attacking.
 
 ---
 
-## 59. Layered Decision Model
+## Design Principles
 
-Each decision layer has a separate purpose:
+### 45. Separation of Responsibilities
 
-| Layer | Responsibility |
+| System | Responsibility |
 |---|---|
-| Phase | Defines the Boss’s broad combat style |
+| `PlayerTrackerComponent` | Observes player actions |
+| `EnemyMemoryComponent` | Stores per-combat behaviour data |
+| `PlayerMemory` | Provides an immutable memory snapshot |
+| `EnemyAIContext` | Transfers combat and memory data to AI |
+| `BossAI` | Selects an action |
+| `EnemyIntent` | Describes the selected action |
+| `EnemyBehaviourComponent` | Telegraphs and executes the intent |
+| `CombatStatsComponent` | Applies health, armour and status changes |
+
+The Boss AI is not coupled to battle events, the player entity or mutable memory storage.
+
+---
+
+### 46. Layered Decision Model
+
+```mermaid
+flowchart TD
+    Phase["Phase layer"] --> Pressure["Pressure layer"]
+    Pressure --> Constraints["Constraint layer"]
+    Constraints --> Memory["Memory reaction layer"]
+    Memory --> Selection["Weighted selection or direct priority"]
+    Selection --> Intent["Intent conversion"]
+```
+
+| Layer | Purpose |
+|---|---|
+| Phase | Defines broad Boss behaviour based on health |
 | Pressure | Responds to current battle urgency |
-| Player Memory | Responds to historical player behaviour |
-| Constraints | Prevents undesirable or invalid action sequences |
-| Weighted selection | Adds controlled variation |
-| Intent conversion | Connects internal moves to the battle system |
+| Constraints | Prevents repetitive or invalid decisions |
+| Memory | Responds to the player's previous behaviour |
+| Selection | Adds controlled variation when no direct response is needed |
+| Intent conversion | Connects AI decisions to the battle system |
 
 ---
 
-## 60. Safe Defaults
+### 47. Extending the Boss
 
-The system uses safe fallbacks:
+A new Boss action normally requires:
 
-- Null Context is rejected;
-- Missing Player Memory becomes `PlayerMemory.empty()`;
-- Negative weights are clamped to zero;
-- Empty action tables fall back to attack;
-- Unknown behaviour IDs are handled by `EnemyAIFactory`;
-- Debuff cooldown overrides memory priority.
+1. Add a new `BossMove`;
+2. Add its phase weights;
+3. Add any required constraints;
+4. Map it to an `EnemyIntent`;
+5. Add execution support if the effect is new;
+6. Add an intent icon or animation;
+7. Add deterministic tests;
+8. Update this Wiki.
 
----
-
-## 61. Extensibility
-
-New Boss moves can be added by:
-
-1. Adding a new `BossMove`;
-2. Adding phase weights;
-3. Adding constraints if required;
-4. Adding an `EnemyIntent` mapping;
-5. Adding execution support to `EnemyBehaviourComponent`;
-6. Adding intent icons and animations;
-7. Adding deterministic tests.
-
-The current architecture has already supported expansion from:
+The architecture has already expanded from:
 
 ```text
 ATTACK
@@ -1797,52 +1371,46 @@ SILENCE
 DAMAGE_ON_CARD_PLAY
 ```
 
-without replacing the central phase, pressure or weighted-selection systems.
+without replacing the phase, pressure or weighted-selection systems.
 
 ---
 
-## 62. Summary
+### 48. Summary
 
-`BossAI` is a stateful, weighted and memory-aware decision system.
+The complete Boss decision model is:
 
-Its complete decision model is:
+```mermaid
+flowchart TD
+    Health["Boss health"] --> Phase["Select irreversible phase"]
+    Battle["Turn and health information"] --> Pressure["Calculate pressure"]
+    Phase --> Weights["Create phase weights"]
+    Pressure --> Weights
+    Weights --> Constraints["Apply behaviour constraints"]
 
-```text
-Boss health
-    ↓
-Select irreversible phase
-    ↓
-Battle duration + health states
-    ↓
-Calculate global pressure
-    ↓
-Create phase action weights
-    ↓
-Adjust attack/defence using pressure
-    ↓
-Read PlayerMemory
-    ↓
-Prioritise SILENCE after high card usage
-    ↓
-Apply armour, repetition and cooldown constraints
-    ↓
-Guarantee at least one valid move
-    ↓
-Perform deterministic-testable weighted selection
-    ↓
-Record move history
-    ↓
-Return EnemyIntent
+    Memory["PlayerMemory"] --> Reaction{"High card usage and cooldown ready?"}
+    Constraints --> Reaction
+
+    Reaction -->|Yes| Silence["Prioritise SILENCE"]
+    Reaction -->|No| Random["Weighted action selection"]
+
+    Silence --> History["Record move and cooldown"]
+    Random --> History
+    History --> Intent["Return EnemyIntent"]
 ```
 
-The design provides:
+`BossAI` provides:
 
-- Distinct Boss phases;
-- Increasing battle intensity;
-- Controlled randomness;
-- Adaptive behaviour;
-- Protection against repetitive decisions;
-- Shared Debuff cooldown;
-- Player-memory reactions;
-- Deterministic unit testing;
-- Extensibility for future Boss abilities.
+- Three irreversible combat phases;
+- Phase-specific action weights;
+- Global pressure calculation;
+- Controlled random behaviour;
+- Attack and defence variation;
+- Two status-effect actions;
+- A shared Debuff cooldown;
+- Memory-driven adaptation to player card usage;
+- Backwards compatibility through empty memory;
+- Deterministic and repeatable unit tests;
+- Clear separation between decision and execution.
+
+---
+
