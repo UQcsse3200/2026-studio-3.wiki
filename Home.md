@@ -83,6 +83,10 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Encounter-line](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-line%E2%80%90ups)
 * [Bestiary System](Bestiary-System)
   * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
+
+## Miscellaneous
+* [AudioService (Sound and Music)](https://github.com/UQcsse3200/2026-studio-3/wiki/AudioService-(Sound-and-Music))
+
 ---
 
 ## Developer Reference: Game Engine
