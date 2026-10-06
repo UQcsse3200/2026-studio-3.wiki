@@ -59,6 +59,9 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Encounter Acceptance Test Plan](Encounter-Acceptance-Test-Plan)
 * [Campfire and Elite Conditional Rewards](Campfire-and-Elite-Conditional-Rewards)
 
+## Tutorials and Contextual Help (Team 2)
+* [New Player Battle Tutorial and Contextual Event Help](New-Player-Battle-Tutorial-and-Contextual-Event-Help) — Feature overview, player flow, contributor documentation, and acceptance testing.
+
 ## Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
 * [Node Pool and Room Distribution System](https://github.com/UQcsse3200/2026-studio-3/wiki/Node-Pool-and-Room-Distribution-System)
