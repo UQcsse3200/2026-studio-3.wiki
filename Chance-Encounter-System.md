@@ -230,6 +230,12 @@ The delegated flow uses the active shared `RunState` and its persistent `PlayerD
 
 Successful Fusion completes the delegated Event and returns through the normal encounter callback. Invalid selections, missing deck instances, or non-Common cards leave the deck and allowance unchanged and keep the delegated Event open for retry or Leave. If Fusion was already used or no Rare reward is available, Fusion cannot succeed but the player can still leave. `CardFusionEncounterFlow.leave()` completes the delegated Event without changing the deck or consuming the allowance.
 
+### Contextual Help
+
+Dice Game and Card Fusion provide an optional `?` Help button for reviewing their rules without interrupting the active encounter. Dice Help remains available throughout the staged Dice flow, while Card Fusion Help is available both before delegation and during card selection. Opening or closing Help does not resolve a choice, reset the current interaction, or mutate encounter state.
+
+See the Tutorial / Contextual Help Wiki for the full tutorial guidance flow and player-facing help design.
+
 ## Runtime Flow
 
 `EncounterGameArea` loads the catalog-validated pool, calls `ChanceEncounterSelector.select()`, creates the selected `ChanceEncounterBehaviour`, and asks `EncounterFlowController.startChance(nodeId, encounter, behaviour)` to start a session. Ordinary Events use `FixedChanceEncounterBehaviour`; Wishing Fountain and Dice use runtime behaviours; Card Fusion uses a behaviour that returns a delegated result for `fuse`.
