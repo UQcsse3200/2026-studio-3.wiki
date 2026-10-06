@@ -71,6 +71,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 ## Menus
 * [Pause Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Pause-Menu)
 * [Main Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Main-Menu)
+* [Setting Menu](https://github.com/UQcsse3200/2026-studio-3/wiki/Setting-Menu)
 
 ## Enemies
 * [Interface Contract](https://github.com/UQcsse3200/2026-studio-3/wiki/Team1%E2%80%90Enemy-System-%E2%80%94-Interface-Contract)
