@@ -7,8 +7,8 @@ Sequence | When it plays | Then continues to
 -- | -- | --
 opening | Main menu → New Game, after the previous run is reset | Map
 pre_boss | Selecting the FINAL node on the map | Boss battle
-victory |After winning the final boss encounter; the run is ended. | Main menu
-defeat | After losing a battle in an active run. | Main menu
+victory |After winning the final boss encounter; the run is ended | Main menu
+defeat | After losing a battle in an active run | Main menu
 
 
 <h2>Known Limitations</h2>
