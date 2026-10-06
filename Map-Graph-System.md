@@ -69,7 +69,7 @@ When an encounter is completed successfully:
 
 1. The completed node is changed to `COMPLETED`.
 2. Connected nodes that are currently `LOCKED` become `AVAILABLE`.
-3. Connected nodes already in another state are left unchanged.
+3. Adjacent nodes to the completed node that were `AVAILABLE` are set to `LOCKED`.
 
 If the encounter is unsuccessful, no progression state changes are made.
 
