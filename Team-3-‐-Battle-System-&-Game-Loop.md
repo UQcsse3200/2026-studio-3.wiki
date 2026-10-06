@@ -49,6 +49,11 @@ stateDiagram-v2
 ```
 At the start of each round, the enemies reveal what they plan to do. The player can then react with the possible actions of attacking, defending, or something completely different. After the player has finished. Each of the living enemies performs their action. The system then checks the victory and defeat conditions, after the resolution of all their actions.
 
+### Player Turn Banner
+
+At the start of each player turn, the battle controller updates the turn number. After the enemies finish acting, a “PLAYER TURN” banner displays that number. It fades in, stays briefly, and fades out. The banner does not appear on the first turn or after each card.
+
+
 ## Main Components
 
 - **`BattleController`** – Controls the battle loop, processes events, manages enemy turns, and checks for victory or defeat.
@@ -86,6 +91,10 @@ The battle ends when either:
 
 - all enemies are defeated, resulting in victory; or
 - the player reaches zero health, resulting in defeat.
+
+### Enemy Release Animation
+
+After the player wins, each defeated enemy is purified with a soft beam and rising particles. The enemy returns to its idle animation and gradually rises from a reduced height to normal, retaining its purified colour. The victory screen waits until the release animations finish.
 
 ## Public Methods & Usages
 BattleController class signature - requires a `List<Entity> enemies` and `Entity player` as arguments:
