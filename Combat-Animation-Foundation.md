@@ -68,14 +68,12 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 | **Energy Gain** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Yellow sparks scatter outward and shrink away to nothing | <img width="700" alt="Energy Gain effect (Astral Ward)" src="https://github.com/user-attachments/assets/6d7a1168-08cd-4b31-a050-a38fb99c98b5" /> |
 | **Cleanse** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Purple shards spin off the player and fall away, like debuffs dropping off | <img width="700" alt="Cleanse effect (Purify)" src="https://github.com/user-attachments/assets/f7bbfa06-a15c-42f2-af1f-85dd9c7ca0f7" /> |
 
-## 7. Enemy Status Effect Animations(POISON, VULNERABLE, FEEBLE)
-
-Enemy status effects use a four-frame application animation followed by a persistent looping animation. Multiple active statuses orbit the enemy while their images remain upright.
+## Enemy Status Effect Animations(POISON, VULNERABLE, FEEBLE)
 
 | Effect | Style | Look | Demo |
 | --- | --- | --- | --- |
-| **Poison** | Four-frame sprite animation (`EnemyStatusEffectVisualComponent`) | Green bubbles and mist appear over the enemy, followed by a persistent looping effect. | <img src="POISON_GIF_URL" alt="Poison animation" width="240"> |
-| **Vulnerable** | Four-frame sprite animation (`EnemyStatusEffectVisualComponent`) | Red cracks and a broken shield appear over the enemy, followed by a persistent looping effect. | <img src="VULNERABLE_GIF_URL" alt="Vulnerable animation" width="240"> |
-| **Feeble** | Four-frame sprite animation (`EnemyStatusEffectVisualComponent`) | Purple downward arrows and a weakening aura appear over the enemy, followed by a persistent looping effect. | <img src="FEEBLE_GIF_URL" alt="Feeble animation" width="240"> |
-| **Two active statuses** | Two looping sprites on an elliptical orbit | Two status effects orbit the enemy with 180° spacing. Each image stays upright and continues its frame animation. | <img src="TWO_STATUS_EFFECTS_GIF_URL" alt="Two simultaneous status effects" width="240"> |
-| **Three active statuses** | Three looping sprites on an elliptical orbit | Poison, Vulnerable and Feeble orbit the enemy with 120° spacing. Each image stays upright and continues its frame animation. | <img src="THREE_STATUS_EFFECTS_GIF_URL" alt="Three simultaneous status effects" width="240"> |
+| **Poison** | Animated green bubbles and wisps | Bright green bubbles gather around the enemy, expand and break apart in a repeating cycle. | ![Poison](POISON.gif) |
+| **Vulnerable** | Animated cracked shield | A red shield appears over the enemy, develops glowing cracks and breaks into fragments. | ![Vulnerable](VULNERABLE.gif) |
+| **Feeble** | Animated downward chevrons and wisps | Stacked purple downward-pointing shapes appear over the enemy, surrounded by curling purple wisps. | ![Feeble](FEEBLE.gif) |
+| **Two active statuses** | Two animated effects on an elliptical orbit | The red Vulnerable shield and purple Feeble effect move around the enemy while continuing their individual animations. | ![Two active statuses](TWO_STATUS_EFFECTS.gif) |
+| **Three active statuses** | Three animated effects on an elliptical orbit | Green Poison bubbles, the red Vulnerable shield and the purple Feeble effect move around the enemy, remaining upright as they animate. | ![Three active statuses](THREE_STATUS_EFFECTS.gif) |
