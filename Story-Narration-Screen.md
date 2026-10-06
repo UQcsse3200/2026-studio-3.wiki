@@ -7,8 +7,8 @@ Sequence | When it plays | Then continues to
 -- | -- | --
 opening | Main menu → New Game, after the previous run is reset | Map
 pre_boss | Selecting the FINAL node on the map | Boss battle
-victory | Not wired yet: defeating the boss returns to the map, so there is no end-of-run moment to hook into | —
-defeat | Not wired yet | —
+victory |After winning the final boss encounter; the run is ended. | Main menu
+defeat | After losing a battle in an active run. | Main menu
 
 
 <h2>Known Limitations</h2>
@@ -127,8 +127,8 @@ flowchart LR
 
 ## Known Limitations
 
-- `victory` and `defeat` are written but not wired, pending an end-of-run hook.
-- A malformed `narration.json` would throw when New Game is pressed. The production file is guarded by the loader test above.
+- Victory and defeat narration are wired into EndBattleScreen through PR #367. Final-boss victory ends the run before playing the victory sequence. Defeat narration plays after a loss in an active run.
+- GdxGame.showNarration validates the narration configuration before disposing the current screen. If loading fails, the error is logged and the game continues to the destination screen. The production file is guarded by the loader test above.
 - The crawl currently uses a plain background; story backgrounds are a separate art task.
 
 ## Related Pages
