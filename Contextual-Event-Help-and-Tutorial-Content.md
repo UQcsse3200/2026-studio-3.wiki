@@ -1,5 +1,3 @@
-# Contextual Event Help and Tutorial Content
-
 ## Overview
 
 **Owner:** Yihan Wu  
