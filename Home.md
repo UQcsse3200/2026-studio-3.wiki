@@ -78,6 +78,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Enemy System Test Plan](%5BTeam1%5DEnemy-System-Test-Plan(s1))
 * [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
 * [Enemy Art Asset Conventions](Enemy-Art-Asset-Conventions)
+* [Votive Attendant Tutorial Enemy](Votive-Attendant-Tutorial-Enemy)
 * [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
 * [Enemy Memory System](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy_Memory_System)
   * [Player Memory](https://github.com/UQcsse3200/2026-studio-3/wiki/PlayerMemory)
