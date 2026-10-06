@@ -1,4 +1,4 @@
-Team 5 | Debug terminal wiring and cheat commands for fast manual testing | Related: Save/Load System
+Team 5 | Debug terminal wiring and cheat commands for fast manual testing | Related: [Save/Load System](Save-Load-System) · [Debug Terminal Test Plan](Debug-Terminal-Test-Plan)
 
 ## Background
 
@@ -113,7 +113,7 @@ Since map layouts (and node IDs/floors) regenerate on every new run, there's no 
 ## Bug fixes made along the way
 
 - **Underscore input dropped**: `KeyboardTerminalInputComponent` originally only accepted letters, digits and space, silently dropping underscores. This meant `ItemType` names like `ENERGY_CRYSTAL` couldn't actually be typed. Fixed by widening the accepted character set.
-- **Hyphen input dropped**: found while building `start-event` — hyphens weren't in the accepted character set either, so Chance encounter IDs like `wishing-fountain` and `card-fusion` couldn't be typed. Fixed the same way, widening the character set further.
+- **Hyphen input remains unsupported**: `KeyboardTerminalInputComponent` currently accepts letters, digits, spaces and `_`, but not `-`. Therefore a future hyphenated command such as `start-event` cannot be exposed through the current terminal input until hyphen handling and its test are added. See [Debug Terminal Test Plan](Debug-Terminal-Test-Plan#automated-test-cases).
 - **Terminal text hidden behind the hand**: `TerminalDisplay`'s label could render behind newly-dealt hand cards — same root cause as the earlier `CardEffectDebugDisplay` z-order issue, since the hand gets rebuilt on the same stage every time a card is played. Fixed with `label.toFront()` on every draw while the terminal is open.
 - **Terminal text unreadable**: originally rendered in the skin's default black, invisible against the map/battle backgrounds. Now explicitly white.
 - **Map nodes visually frozen after a state change without a screen transition**: `MapNodeActor.checkNodeState()` only ever ran once, at construction — it "worked" only by coincidence, since every real state change previously came bundled with a full screen rebuild (entering then returning from an encounter). `goto`/`unlocknode` mutate node state directly, with no screen transition, which exposed this: nodes wouldn't visually update at all. Fixed with an `act()` override that re-checks state every frame, and by resetting to baseline styling before applying each state's specific styling (the original switch only ever added dimming/enlarging, never restored it).
@@ -121,6 +121,7 @@ Since map layouts (and node IDs/floors) regenerate on every new run, there's no 
 ## Known limitations / follow-ups
 
 - Cheats are currently only wired into `BattleScreen` and `MapScreen` — not the shop/event encounter screen.
+- Hyphenated input is currently rejected; use the documented command names only until the input contract is extended and tested.
 - No precise deck-manipulation commands yet (`give-card <id>` requested by Team 2, not yet built — no blocker, `PlayerDeck.addCard(String cardId)` already exists for it).
 - `start-event <eventId>` is built and verified but not merged into `main` yet — see above. No code changes expected once Team 2's hook lands, just a rebase.
 - `listnodes` output goes to console, not the in-game terminal — could be improved to print inline if that becomes annoying during testing.

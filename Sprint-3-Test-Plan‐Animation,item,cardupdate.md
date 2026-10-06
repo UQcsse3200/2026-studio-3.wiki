@@ -49,83 +49,62 @@ source/core/src/test/com/csse3200/game/components/battle/EffectVisualRegistryTes
 | Aegis Fragment | Iron Aegis (`IRON_AEGIS`) |
 | Blessed Crest | Warrior's Crest (`WARRIORS_CREST`) |
 
-**What was tested:**
+### Automated Test Cases
 
-| Component | Behaviour verified |
-|---|---|
-| `ItemInventory` | Stores duplicate items in acquisition order; counts stacked copies; removes only one copy at a time; reports missing items safely; rejects null item types; and returns an immutable snapshot that cannot mutate the underlying inventory |
-| PlayerRunState | Owned items persist across multiple battles and stack on each new player; captured values survive screen disposal; invalid state is rejected without partially changing existing values; `getOwnedItems()` is an immutable view; removing an owned item updates derived effects; battle consumables (Aegis Fragment, Blessed Crest) stay owned until explicitly used |
-| PlayerRunState (Shard of Fortune and shop discount) | The Shard of Fortune bonus is 10% of the balance after adding the base reward, rounded with `Math.round` and capped at +20; the preview exactly matches the claimed amount; only one shard is consumed per gold reward; choosing an item reward retains the shard; shop discount still respects its 50% cap across many owned items |
-| IntegratedShopTransactionGateway | A purchase charges the discounted price; an unaffordable full price is allowed when the discounted price is affordable; the 50% cap case and the no-discount case; insufficient funds are rejected even with a discount; rollback paths (deck rejects the card, currency update fails, rollback failure) leave the player uncharged |
-| MerchantsFavorEffect (Relic of Commerce) | Applies 10% on first use, stacks across applications, capped at 50% |
-| EnergyCrystalEffect (Ember of the Divine) | +1 max energy per use; stacks; total max energy capped at 5; fires `updateEnergy` so the HUD refreshes |
-| IronAegisEffect (Aegis Fragment) | Applies +5 armour per consumed copy; repeated applications stack correctly (+10 after two copies) |
-| WarriorsCrestEffect (Blessed Crest) | Adds one `STRENGTH` status per consumed copy without changing base attack; stacked Strength is read through the Team 7 player-state adapter and increases resolved card damage correctly |
-| ItemEffectApplier | Dispatches each item type to the correct effect implementation, including both new combat consumables |
-| RewardGenerator | Gold stays within 20–30; the same seed reproduces the same result; the item pool contains every `ItemType`; Ember of the Divine drops less often than every other item over 9,000 seeded draws |
-| RewardIntegration | Claimed gold is immediately stored in `PlayerRunState`; Shard of Fortune is consumed only by a gold claim and retained when an item is selected; Ember of the Divine and Relic of Commerce are reapplied through the shared run state |
-| ItemFormatting | Each of the 5 `ItemType`s maps to its confirmed display name |
-| PopupDisplay | Background, padding, close-button visibility and title style can be configured before component creation without a null `Window`; repeated pre-create background configuration is safe and the last setting is retained |
-| ItemLibraryScreen | The texture preload list contains the menu background, button frame and every item's artwork with no duplicates; every item has a distinct, non-blank display name |
+| ID | Component / test | Why this case exists | Case type | Input or steps | Expected result | Actual result / evidence |
+|---|---|---|---|---|---|---|
+| I01 | `PlayerRunStateTest` | `ownedItems` is the merged implementation's durable source of truth; a separate `ItemInventory` class does not exist. | Normal / boundary | Add duplicate passive items, capture/apply to a newly created player, and read the snapshot. | Order and duplicates are retained; the returned list is immutable; durable effects are rebuilt once. | Pass — PR #405 unit-test checks. |
+| I02 | `PlayerRunStateTest` | Battle consumables must have an effect before one copy is removed, and passive items must not be consumed. | Normal / invalid | Use Iron Aegis, Warrior's Crest, an absent item, a passive item and a player without required components. | Iron Aegis grants +5 Armour; Warrior's Crest grants +1 Strength; one copy is removed only on valid use; invalid use is rejected safely. | Pass — PR #405 unit-test checks. |
+| I03 | `ItemEffectTest`, `ItemEffectApplierTest`, `EnergyCrystalEffectTest`, `MerchantsFavorEffectTest` | Passive effects need direct tests in addition to the `PlayerRunState` integration cases. | Normal / boundary | Apply Energy Crystal and Merchant's Favor; dispatch Energy Crystal through `ItemEffectApplier`; stack the passive effects. | Energy Crystal raises maximum energy; Merchant's Favor contributes 10% per copy and caps at 50%; the applier dispatches the tested item correctly. | Pass — PR #405 unit-test checks. Dedicated direct-dispatch tests for the two consumables remain desirable follow-up coverage. |
+| I04 | `RewardGeneratorTest`, `RewardIntegrationTest` | Reward generation and claiming must use durable run state, including the current Lucky Coin multiplier. | Normal / boundary | Generate seeded gold and item rewards; claim a gold option with and without Lucky Coin. | Gold uses `round(baseReward × (1 + multiplier))`; claimed gold enters `PlayerRunState`; an item reward adds its `ItemType`. | Pass — PR #405 unit-test checks. |
+| I05 | `ItemLibraryScreenTest` | The read-only Library must not open with missing item artwork or unnamed rows. | Integration | Load the Item Library screen's asset list. | Menu/background/button assets and all five item textures are preloaded without duplicates; every item has a non-blank display name. | Pass — PR #405 unit-test checks. |
+| I06 | `PlayerSaveDataTest`, `PlayerItemEffectsSaveTest` | A save must preserve unconsumed items without serialising a live player entity. | End-to-end / compatibility | Save all item types, recreate run objects, load and restore; load a legacy save with no `ownedItems`; use one consumable before saving. | Stable enum names round-trip; derived passive effects rebuild once; legacy data becomes an empty list; used consumables are absent and unused ones remain. | Pass — PR #405 unit-test checks. |
+| I07 | Product-rule regression: Shard of Fortune (Lucky Coin) | Earlier planning copy specified one consumed copy and a +20 cap based on current gold plus reward; the merged code instead stacks persistent 10% multipliers on the generated reward. The mismatch must remain visible until the team decides the intended rule. | Specification discrepancy | Compare the previous written rule with `PlayerRunState`, `RewardGenerator` and `RewardIntegrationTest`. | A confirmed product rule, matching code, tests, Item Library copy and reward UI. | **Open — needs Team 5/7 decision and a follow-up issue or implementation change.** |
 
-**Verified in live builds (not unit-testable):**
+### Manual Test Cases
 
-| Area | What was checked |
-|---|---|
-| Shop UI | Discounted price shows as "X GOLD (-Y%)" and the Relic of Commerce count is displayed; the price shown matches the price charged |
-| Inventory popup | Items aggregate by type with counts and matching artwork; opens from both battle and map screens; battle consumables show `USE`, decrement by one after successful use and display pixel-style feedback; use is disabled outside the player's turn and on the map screen |
-| Battle item effects | Aegis Fragment visibly adds 5 armour; Blessed Crest adds one Strength and increases subsequently resolved card damage; passive items are not accidentally consumed |
-| Victory screen | A reward must be chosen before leaving (clicking blank space no longer exits); reward titles, icons and descriptions match the selected `RewardOption`; Shard of Fortune shows the same base, bonus and final total used by the claim logic; the old plain-text heading no longer overlaps the reward panel |
-| Gold/HUD integration | Claiming gold updates the durable run balance; after returning to gameplay the HUD receives the `updateMoney` event and displays the persisted amount |
-| Popup lifecycle regression | Starting a new game and opening the inventory from the map no longer crashes when `InventoryPopupComponent.create()` runs before `PopupDisplay.create()` |
-| Battle and map menu UI | Card Inventory, Item Inventory and End Turn retain their actions after restyling; the map inventory button uses the same themed inventory icon and opens the same shared popup without covering map UI |
-| Item Library | Opens from the Library menu; all 5 items show artwork and description; item names match the reward cards |
+| ID | Area | Why this case exists | Steps | Expected result | Actual result / evidence |
+|---|---|---|---|---|---|
+| IM01 | Battle inventory popup | Scene2D layout and click targets cannot be established by headless JUnit. | Acquire duplicate items, open Item Inventory from a battle, then inspect names, artwork, passive-item counts and action controls. | The popup aggregates items by type; passive rows show an accurate `x<count>` and consumable rows show `USE`; descriptions and artwork are readable, and the popup opens/closes without obscuring essential controls. | Pending manual execution on `main` after PR #405. |
+| IM02 | Player-turn restriction | The use button must not allow a battle consumable at an illegal time. | Attempt to use Iron Aegis and Warrior's Crest during the player turn and outside it; use the final copy of a consumable. | `USE` is enabled only during the player turn. A successful use visibly grants +5 Armour or +1 Strength; after the final copy, that item row disappears. Exact duplicate-count removal is covered automatically by I02. | Pending manual execution on `main` after PR #405. |
+| IM03 | Battle-only scope | The merged code creates `InventoryPopupComponent` in `BattleScreen` only. Documentation must not claim a Map entry point. | Open the map and battle interfaces. | The item popup is available in battle; the Map screen does not promise or show the shared item-popup entry. Any map entry is future work, not a completed feature. | Pending manual confirmation. |
+| IM04 | Item Library | Visual asset loading and navigation require a live UI check. | Main Menu → Library → Item Library; inspect all five records and return. | Each item shows the final player-facing name, artwork and matching effect description; Back returns safely. | Pending manual execution on `main` after PR #405. |
+| IM05 | Save and relaunch | The automated round trip must be corroborated through the actual UI flow. | Acquire an unconsumed battle item and a passive item, save, restart, load, then enter a battle. | Both owned items remain; passive effect is rebuilt; the consumable is still usable exactly once. | Pending manual execution; record video or screenshots. |
 
-**Test coverage:** 56 relevant automated tests are present on the team branch and passed together on 5 October 2026: `PlayerRunStateTest` 13, `IntegratedShopTransactionGatewayTest` 12, `ItemFormattingTest` 5, `EnergyCrystalEffectTest` 4, `RewardGeneratorTest` 4, `MerchantsFavorEffectTest` 3, `ItemInventoryTest` 4, `IronAegisEffectTest` 1, `WarriorsCrestEffectTest` 1, `ItemEffectApplierTest` 2, `RewardIntegrationTest` 5 and `PopupDisplayTest` 2. The Item Library branch adds 3 `ItemLibraryScreenTest` tests, giving 59 tests across the related branches.
-
-Team-branch verification command:
+Run the existing automated tests from `source/`:
 
 ```bash
 ./gradlew core:test \
-  --tests "*PlayerRunState*" \
-  --tests "*IntegratedShopTransactionGateway*" \
-  --tests "*MerchantsFavorEffect*" \
-  --tests "*EnergyCrystalEffect*" \
-  --tests "*IronAegisEffect*" \
-  --tests "*WarriorsCrestEffect*" \
-  --tests "*ItemEffectApplier*" \
-  --tests "*ItemInventory*" \
-  --tests "*RewardGenerator*" \
-  --tests "*RewardIntegration*" \
-  --tests "*ItemFormatting*" \
-  --tests "*PopupDisplay*"
+  --tests "*PlayerRunStateTest" \
+  --tests "*ItemEffectTest" \
+  --tests "*ItemEffectApplierTest" \
+  --tests "*EnergyCrystalEffectTest" \
+  --tests "*MerchantsFavorEffectTest" \
+  --tests "*RewardGeneratorTest" \
+  --tests "*RewardIntegrationTest" \
+  --tests "*ItemLibraryScreenTest" \
+  --tests "*PlayerSaveDataTest" \
+  --tests "*PlayerItemEffectsSaveTest"
 ```
 
-Item Library verification command:
+On Windows, use `gradlew.bat` in place of `./gradlew`.
 
-```bash
-./gradlew core:test --tests "*ItemLibraryScreen*"
-```
+**Sufficiency:** The plan maps each current production component to a real test class or a manual UI case. It deliberately does not name deleted or nonexistent tests such as `ItemInventoryTest`, `IronAegisEffectTest`, `WarriorsCrestEffectTest` or `PopupDisplayTest`. Manual rows stay pending until somebody records the real result and evidence; they must not be marked passed based on unit tests alone.
 
-**Sufficiency:** The reusable data structure, cross-battle persistence, active-consumable dispatch, Strength-to-card-damage integration, reward claim behaviour, shop transactions, popup lifecycle and numerical caps are covered automatically. Boundary coverage includes the +20 Shard of Fortune cap, 50% discount cap, 5 maximum-energy cap, duplicate-item removal and transaction rollback. `ShopDisplay`, `InventoryPopupComponent`, `RewardDisplay`, `EndBattleScreen`, battle-menu controls and the map-screen inventory button construct Scene2D widgets against a live OpenGL context and skin, so exact layout, textures, hover states and click targets cannot be meaningfully asserted in the headless unit suite; these were verified in live builds. The visual redesign and victory-screen blank-click behaviour remain manual checks.
+**Status:** Inventory, Item Library, owned-item persistence and active battle-item integration are merged into `main` through PR #405. The Lucky Coin behaviour discrepancy in I07 remains open.
 
-**Status:** `Feature7-Inventory` is merged into the team branch (PR #344, through commit `25a1f052`). The matching map inventory-button styling is in PR #345. The Item Library is in an open PR into `Feature-5` and will be merged after the relevant branch reaches main.
-
-**Test files:**
+**Current test files:**
 ```
 source/core/src/test/com/csse3200/game/maps/PlayerRunStateTest.java
-source/core/src/test/com/csse3200/game/encounters/integration/IntegratedShopTransactionGatewayTest.java
+source/core/src/test/com/csse3200/game/rewards/ItemEffectTest.java
+source/core/src/test/com/csse3200/game/rewards/ItemEffectApplierTest.java
 source/core/src/test/com/csse3200/game/rewards/EnergyCrystalEffectTest.java
 source/core/src/test/com/csse3200/game/rewards/MerchantsFavorEffectTest.java
-source/core/src/test/com/csse3200/game/rewards/IronAegisEffectTest.java
-source/core/src/test/com/csse3200/game/rewards/WarriorsCrestEffectTest.java
-source/core/src/test/com/csse3200/game/rewards/ItemEffectApplierTest.java
-source/core/src/test/com/csse3200/game/rewards/ItemInventoryTest.java
 source/core/src/test/com/csse3200/game/rewards/RewardGeneratorTest.java
 source/core/src/test/com/csse3200/game/rewards/RewardIntegrationTest.java
-source/core/src/test/com/csse3200/game/rewards/ItemFormattingTest.java
-source/core/src/test/com/csse3200/game/ui/PopupDisplayTest.java
 source/core/src/test/com/csse3200/game/screens/ItemLibraryScreenTest.java
+source/core/src/test/com/csse3200/game/save/PlayerSaveDataTest.java
+source/core/src/test/com/csse3200/game/save/PlayerItemEffectsSaveTest.java
 ```
 
 ## Enemy Status Effects & Enemy Attack Animations

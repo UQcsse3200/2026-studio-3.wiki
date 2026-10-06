@@ -1,6 +1,6 @@
 # Bestiary System Test Plan
 
-**Team 5, Sprint 2** | Test plan for Bestiary data, unlock progression, enemy lifecycle tracking, UI and Save/Load integration
+**Team 5, Sprints 2–3** | Test plan for Bestiary data, unlock progression, discovered-only Library UI and Save/Load integration
 
 This page explains what is tested, why each case exists, the conditions covered, and the expected and actual result. It complements the implementation overview in [Bestiary System](Bestiary-System).
 
@@ -8,8 +8,8 @@ This page explains what is tested, why each case exists, the conditions covered,
 
 The plan covers these production components and integration points:
 
-- `BestiaryConfig`: Bestiary-owned descriptions loaded from `configs/bestiary.json`.
-- `BestiaryEntry` and `BestiaryEntryView`: immutable definitions and progress-safe information hiding.
+- `EnemyConfig` / `configs/enemies.json`: Team 1's single source for combat configuration and enemy descriptions.
+- `BestiaryEntry` and `BestiaryEntryView`: immutable copies and progress-safe information hiding.
 - `BestiaryUnlockState`: monotonic `LOCKED`, `ENCOUNTERED`, `DEFEATED` progression.
 - `BestiaryService`: roster queries, progress updates, snapshots, restore and update events.
 - `BestiaryTrackingComponent`: enemy lifecycle events connected to Bestiary progress.
@@ -54,8 +54,8 @@ On Windows, use `gradlew.bat` in place of `./gradlew`.
 | A01 | `BestiaryEntryTest` | Verify enemy combat configuration is copied into an immutable Bestiary definition so later UI reads cannot mutate Team 1 data. | Normal | Build an entry from a valid `EnemyConfig`. | Stable ID, name, tier, stats, behaviour, sprite and description match the source. | Pass |
 | A02 | `BestiaryEntryTest` | Protect fallback behaviour for optional text and missing values. | Boundary | Build with blank description/sprite/behaviour values. | Optional values are normalised without exposing nulls. | Pass |
 | A03 | `BestiaryEntryTest` | Reject definitions that cannot be tracked safely. | Invalid | Supply blank ID/name or invalid required values. | `IllegalArgumentException` is raised before the entry is stored. | Pass |
-| A04 | `BestiaryServiceTest` | Confirm the production roster and Bestiary descriptions stay aligned. This catches a Team 1 enemy added without a Team 5 description. | Integration | Load default configs. | Six entries load: 3 Normal, 2 Elite, 1 Boss; every defeated entry has a description. | Pass |
-| A05 | `BestiaryServiceTest` | Ensure a locked record cannot leak hidden data to presentation code. | Normal | Query a new service before progress is recorded. | Name is `???`; sprite, description, stats and behaviour are absent. | Pass |
+| A04 | `BestiaryServiceTest` | Confirm the production roster and descriptions are read from one source of truth. This catches an enemy definition without the `EnemyConfig.description` needed after defeat. | Integration | Load `configs/enemies.json`. | Six entries load: 3 Normal, 2 Elite, 1 Boss; every definition supplies the description exposed after defeat. | Pass |
+| A05 | `BestiaryServiceTest` | Ensure a direct service read of a locked record cannot leak hidden data. This is defence-in-depth, not the player-visible Library behaviour. | Normal | Query one locked entry before progress is recorded. | The internal view is redacted (`???`, no sprite, description, stats or behaviour); the UI must not render this view as a list row. | Pass |
 | A06 | `BestiaryServiceTest` | Ensure encountering reveals identity only. | State transition | Record `ENCOUNTERED`. | Name and sprite are present; description, stats and behaviour remain absent. | Pass |
 | A07 | `BestiaryServiceTest` | Ensure defeating reveals the complete record. | State transition | Record `DEFEATED`. | Description, health, attack, armour and behaviour are present. | Pass |
 
@@ -64,7 +64,7 @@ On Windows, use `gradlew.bat` in place of `./gradlew`.
 | ID | Component / test | Purpose and reason | Case type | Input or steps | Expected result | Actual result |
 |---|---|---|---|---|---|---|
 | A08 | `BestiaryServiceTest` | Progress must never regress or emit duplicate work. | Boundary | Encounter twice, defeat, then encounter/defeat again. | Only the first encounter and defeat change state; final state remains `DEFEATED`. | Pass |
-| A09 | `BestiaryServiceTest` | Verify tier filters and stable ordering used by UI buttons. | Normal | Query Normal, Elite and Boss entries. | Only matching IDs are returned in deterministic tier/ID order. | Pass |
+| A09 | `BestiaryServiceTest` | Verify the player-facing tier query excludes every `LOCKED` record, so undiscovered enemies cannot appear as names, silhouettes, placeholders or rows. | Normal / boundary | Query every tier in a fresh service, then encounter one Normal and defeat one Boss. | Fresh tiers are empty; only the encountered Normal and defeated Boss occur in their respective discovered lists, in deterministic order. | Pass |
 | A10 | `BestiaryServiceTest` | Unknown IDs can occur after roster changes and must not crash a save or battle. | Invalid | Record progress for missing and null IDs. | Request is ignored and existing progress is unchanged. | Pass |
 | A11 | `BestiaryServiceTest` | Save capture must receive a stable read-only snapshot. | Normal | Capture progress after mixed transitions and try to mutate it. | Correct ordered values are returned and mutation is rejected. | Pass |
 | A12 | `BestiaryServiceTest` | Restore must be atomic and safe across roster versions. | Integration / invalid | Replace with valid entries plus an unknown ID, then try a null state. | Unknown ID is ignored; invalid input throws before existing progress changes. | Pass |
@@ -84,10 +84,10 @@ On Windows, use `gradlew.bat` in place of `./gradlew`.
 
 | ID | Component / test | Purpose and reason | Case type | Input or steps | Expected result | Actual result |
 |---|---|---|---|---|---|---|
-| A19 | `BestiaryDisplayTest` | Protect locked and encountered privacy rules in rendered copy. | Normal | Format locked and encountered views. | Locked name/details are hidden; encountered combat details remain hidden. | Pass |
-| A20 | `BestiaryDisplayTest` | Display complete defeated records consistently. | Normal | Format a defeated view. | Description, HP, attack, armour and readable behaviour text are shown. | Pass |
-| A21 | `BestiaryDisplayTest` | Missing optional content must degrade cleanly. | Boundary | Use a defeated entry with no description. | UI shows `No description available.` and does not crash. | Pass |
-| A22 | `BestiaryDisplayTest` | The open page must react immediately to progress changes and clean up afterwards. | Event / lifecycle | Create display, record encounter, dispose display, then record defeat. | Visible entry refreshes to `ENCOUNTERED`; no refresh occurs after disposal. | Pass |
+| A19 | `BestiaryDisplayTest` | Prove the fresh player-facing Library has no locked rows or detail panel. | Normal | Create the display from a service with no discovery progress. | The active tier shows `No enemies discovered in this category yet.`; no entry is selected and no `???` row, artwork or placeholder is rendered. | Pass |
+| A20 | `BestiaryDisplayTest` | Confirm the first encounter immediately adds only that enemy to its tier and retains the defeated-only detail rule. | State transition | Create the display, record an encounter, then inspect the selected record. | The newly encountered enemy is visible by name and artwork; description, stats and behaviour remain hidden. | Pass |
+| A21 | `BestiaryDisplayTest` | Display complete defeated records consistently and safely degrade missing optional copy. | Normal / boundary | Format a defeated entry with a description, then one without a description. | The normal entry shows description, HP, attack, armour and readable behaviour; the incomplete fixture shows `No description available.` without crashing. | Pass |
+| A22 | `BestiaryDisplayTest` | The open page must refresh each tier's discovered-only list immediately and clean up listeners afterwards. | Event / lifecycle | Create display, switch tiers, record an encounter, dispose display, then record defeat. | Empty categories become populated only for the discovered enemy; no refresh occurs after disposal. | Pass |
 
 ### Save, Restore and Compatibility
 
@@ -118,29 +118,30 @@ Record the tester, build/commit, date, actual result and evidence reference for 
 
 **Actual:** Pending manual execution.
 
-### M02: Tier Filters and Final Roster
+### M02: Fresh-Run Tier Filters and Empty States
 
-**Purpose:** verify data and UI integration for the final Team 1 roster.
+**Purpose:** verify undiscovered enemies are absent from the player-visible Library, not represented by question marks or silhouettes.
 
 1. Open the Bestiary on a fresh game.
-2. Select `Normal` and count the entries.
-3. Select `Elite` and count the entries.
-4. Select `Boss` and count the entries.
+2. Select `Normal`, `Elite` and `Boss` in turn.
+3. Inspect each list and detail panel.
+4. Switch rapidly between all three filters.
 5. Switch rapidly between all three filters.
 
-**Expected:** Normal has 3 entries, Elite has 2, Boss has 1. No entry appears under the wrong tier, and switching does not duplicate or resize the layout.
+**Expected:** Every tier contains zero visible entries and displays `No enemies discovered in this category yet.` No `???`, silhouette, hidden list row or detail panel is shown. Switching does not duplicate or resize the layout.
 
 **Actual:** Pending manual execution.
 
-### M03: Locked Record Privacy
+### M03: First Encounter Adds One Record
 
-**Purpose:** confirm undiscovered enemies reveal no identity or combat information.
+**Purpose:** confirm the first encounter is the only event needed to add an enemy to the Library, without exposing combat details prematurely.
 
-1. Start with a fresh game or save containing no Bestiary progress.
-2. Open every tier and select each entry.
-3. Inspect the list and detail panel.
+1. Start with a fresh game and open a category; confirm it is empty.
+2. Enter combat with one known enemy, but leave or return without defeating it.
+3. Return to the same category in the Library.
+4. Inspect the list and the newly available detail panel.
 
-**Expected:** Every locked entry shows `???`, hidden artwork, an undiscovered message and placeholder stats. No name, description, stats or behaviour leaks.
+**Expected:** Exactly the encountered enemy appears. Its name and artwork are visible, while description, HP, attack, armour and behaviour remain hidden. All other undiscovered enemies remain absent.
 
 **Actual:** Pending manual execution.
 
@@ -150,9 +151,9 @@ Record the tester, build/commit, date, actual result and evidence reference for 
 
 1. Start a combat containing a known enemy.
 2. Leave the combat without defeating that enemy.
-3. Return to the Library and open the same enemy's record.
+3. Return to the Library and open the same enemy's record; compare it with the empty categories.
 
-**Expected:** The record is `ENCOUNTERED`; name and artwork are visible, while description, stats and behaviour remain hidden.
+**Expected:** The record is `ENCOUNTERED`; name and artwork are visible, while description, stats and behaviour remain hidden. Categories with no encounter remain empty.
 
 **Actual:** Pending manual execution.
 
@@ -178,7 +179,7 @@ Record the tester, build/commit, date, actual result and evidence reference for 
 4. Load that slot.
 5. Open the Bestiary and inspect all three records.
 
-**Expected:** The locked, encountered and defeated states exactly match the state before exit. No entry is accidentally upgraded or reset.
+**Expected:** The encountered and defeated records exactly match the state before exit. Enemies that were still locked remain absent from the Library; no record is accidentally upgraded or reset.
 
 **Actual:** Pending manual execution.
 
@@ -216,10 +217,11 @@ Record the tester, build/commit, date, actual result and evidence reference for 
 
 ## Video Evidence
 
-The following recording provides manual evidence for the Bestiary System. The matching manual-test results should identify the tested build/commit and reference this video.
+The pre-Sprint-3 recording predates the discovered-only list rule and must not be used as evidence for M02 or M03. Record a new walkthrough from the PR #405 `main` build, identify the tested commit, and attach it here after manual execution.
 
-### V01: Bestiary System Manual Demonstration
+### V01: Sprint 3 Discovered-Only Bestiary Demonstration
 
+**Status:** Pending manual recording.
 
-https://github.com/user-attachments/assets/16706f4e-177c-4646-b885-571ec3683bb7
+The recording must show: a fresh empty category; one enemy appearing only after its first encounter; its defeated-only detail reveal; and save/relaunch preservation.
 

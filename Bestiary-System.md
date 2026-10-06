@@ -1,16 +1,16 @@
 # Bestiary System
 
-**Team 5, Sprint 2** | Enemy definitions, discovery progress, Library UI and Save/Load integration | Branch: `Feature-5`
+**Team 5, Sprints 2–3** | Enemy definitions, discovery progress, Library UI and Save/Load integration | Merged to `main` through PR #405
 
-The Bestiary is the game's progress-aware enemy encyclopedia. Its combat facts come from Team 1's enemy roster, while Team 5 owns presentation descriptions, unlock progress, the Bestiary UI and persistence. For the player-facing roster and artwork, see [Enemy Bestiary](Enemy-Bestiary).
+The Bestiary is the game's progress-aware enemy encyclopedia. Team 1's enemy roster is the single source of truth for each enemy's combat facts **and** backstory description. Team 5 owns the discovery rules, Bestiary UI and persistence. For the player-facing roster and artwork, see [Enemy Bestiary](Enemy-Bestiary).
 
 ## Data Ownership
 
 | Source | Owner | Purpose |
 |---|---|---|
-| `configs/enemies.json` | Enemy System (Team 1) | Stable ID, name, tier, base stats, behaviour and sprite path. |
-| `configs/bestiary.json` | Bestiary (Team 5) | Player-facing description keyed by the same stable enemy ID. |
-| `BestiaryService` | Bestiary (Team 5) | Combines both sources and owns unlock progress for the active game. |
+| `configs/enemies.json` | Enemy System (Team 1) | Stable ID, name, tier, base stats, behaviour, sprite path and `description`. |
+| `EnemyConfig` | Enemy System (Team 1) | Loaded representation of one enemy definition, including its description. |
+| `BestiaryService` | Bestiary (Team 5) | Builds read-only Bestiary entries from `EnemyConfig` and owns unlock progress for the active game. |
 
 The Bestiary never identifies an enemy from UI text or artwork. `enemyId` is the contract shared by enemy creation, tracking, display and saves.
 
@@ -18,7 +18,7 @@ The Bestiary never identifies an enemy from UI text or artwork. `enemyId` is the
 
 | State | Visible information |
 |---|---|
-| `LOCKED` | Tier and a hidden `???` entry only. |
+| `LOCKED` | Internal progress state only. It is deliberately excluded from the player-visible list: no row, silhouette, `???`, or detail panel is shown. |
 | `ENCOUNTERED` | Name and artwork; combat stats and description remain hidden. |
 | `DEFEATED` | Full description, health, attack, armour and behaviour. |
 
@@ -69,6 +69,7 @@ class EnemyConfig {
   +int armour
   +String behaviour
   +String sprite
+  +String description
 }
 
 class EnemyTier {
@@ -76,16 +77,6 @@ class EnemyTier {
   NORMAL
   ELITE
   BOSS
-}
-
-class BestiaryConfig {
-  +DescriptionEntry[] entries
-  +descriptionsByEnemyId() Map
-}
-
-class DescriptionEntry {
-  +String enemyId
-  +String description
 }
 
 class BestiaryEntry {
@@ -99,7 +90,7 @@ class BestiaryEntry {
   +behaviour() String
   +sprite() String
   +description() String
-  +fromEnemyConfig(EnemyConfig config, String description) BestiaryEntry
+  +fromEnemyConfig(EnemyConfig config) BestiaryEntry
 }
 
 class BestiaryUnlockState {
@@ -220,7 +211,6 @@ class SaveGameRestoreService {
 }
 
 EnemyConfig --> EnemyTier : classifies
-BestiaryConfig "1" *-- "0..*" DescriptionEntry : owns descriptions
 BestiaryEntry ..> EnemyConfig : copies combat data
 BestiaryEntry --> EnemyTier : belongs to
 BestiaryService "1" *-- "0..*" BestiaryEntry : definitions by enemyId
@@ -276,7 +266,7 @@ The display provides:
 
 - Normal, Elite and Boss filters.
 - A scrollable enemy list and detail panel.
-- Hidden art and `???` text for locked records.
+- Only encountered and defeated enemies appear in the list. A category with no discovered enemies displays `No enemies discovered in this category yet.` and has no selected detail record.
 - Progress-aware names, descriptions, stats and behaviour.
 - Enemy artwork loaded from the roster's atlas path, with the default enemy atlas as fallback.
 
@@ -300,18 +290,18 @@ Old saves without a `bestiary` field are treated as an empty list, so all entrie
 ## Adding an Enemy
 
 1. Team 1 adds the combat definition and atlas using a stable ID in `configs/enemies.json`.
-2. Team 5 adds one entry with the same ID to `configs/bestiary.json`.
+2. Team 1 adds the player-facing `description` to that same enemy definition. There is no separate `bestiary.json` or `BestiaryConfig` to keep in sync.
 3. Confirm the ID appears in the expected tier and that the atlas contains `default` or `idle` artwork.
-4. Test locked, encountered, defeated and save/restore behaviour.
+4. Test that the fresh record is absent from the player-visible list, then test encountered, defeated and save/restore behaviour.
 
 ## Test Coverage
 
 The complete rationale, case matrix, manual steps and evidence placeholders are maintained in [Bestiary System Test Plan](Bestiary-System-Test-Plan).
 
-- `BestiaryServiceTest`: default roster and descriptions, unlock rules, tier queries, events and progress replacement.
+- `BestiaryServiceTest`: default roster and `EnemyConfig.description`, unlock rules, discovered-only tier queries, events and progress replacement.
 - `BestiaryTrackingComponentTest`: real damage through `enemyDefeated` to `DEFEATED`.
 - `EnemyFactoryTest`: production component wiring and the complete defeat path.
-- `BestiaryDisplayTest`: hidden/revealed content, live event refresh and listener cleanup.
+- `BestiaryDisplayTest`: empty discovered-category state, revealed content, live event refresh and listener cleanup.
 - `GameStateSnapshotEndToEndTest`: Bestiary progress across save, relaunch and restore.
 
 ## Related Pages

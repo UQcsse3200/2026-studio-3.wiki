@@ -120,10 +120,14 @@
   * [Player & Battle Deck](Player-and-Battle-Deck)
   * [Card Effect Resolution](Card-Effect-Resolution)
   * [Save/Load System](Save-Load-System)
+  * [Save/Load System Test Plan](Save-Load-System-Test-Plan)
+  * [Inventory and Item Persistence](Inventory-and-Item-Persistence)
+  * [Sprint 3 Test Plan — Items, Animation and Card Upgrades](Sprint-3-Test-Plan‐Animation,item,cardupdate)
   * [Enemy Bestiary](Enemy-Bestiary)
   * [Bestiary System](Bestiary-System)
     * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
   * [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats)
+    * [Debug Terminal Test Plan](Debug-Terminal-Test-Plan)
 </details>
 
 ## Troubleshooting

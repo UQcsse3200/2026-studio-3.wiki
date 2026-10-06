@@ -2,7 +2,7 @@
 
 ## Overview
 
-This feature introduces a reusable inventory structure for storing the items owned by the player during a run.
+This feature introduces a durable owned-item collection in `PlayerRunState` for storing the items held by the player during a run.
 
 Previously, reward items were applied as temporary effects through a single pending reward value. This meant that item effects could be lost when the current player entity or battle screen was disposed. The new implementation stores all owned items in the shared run state. Persistent passive effects are replayed whenever a new player entity is created, while active combat items remain in the inventory until the player chooses to use them.
 
@@ -48,7 +48,7 @@ Reward selection
 PlayerRunState
       |
       v
-ItemInventory
+PlayerRunState.ownedItems
       |
       v
 ItemEffectApplier
@@ -65,9 +65,9 @@ When the player claims an item reward, the selected `ItemType` is added to the p
 
 `PlayerRunState` owns the inventory for the current run. It provides the integration point between rewards, battle screens, shops and the player entity.
 
-### ItemInventory
+### Owned-item collection
 
-`ItemInventory` stores the ordered collection of items currently owned by the player. It is independent of any specific item effect and can therefore support new item types added in later sprints.
+`PlayerRunState` owns an ordered `List<ItemType>` named `ownedItems`. It is the run-scoped source of truth for item ownership and supports duplicate items in acquisition order. There is no separate production `ItemInventory` class in the merged implementation.
 
 ### ItemEffectApplier
 
@@ -75,30 +75,29 @@ When the player claims an item reward, the selected `ItemType` is added to the p
 
 ---
 
-## ItemInventory
+## Owned items in `PlayerRunState`
 
-`ItemInventory` is the shared data structure used to represent the items held by the player during a run.
+`PlayerRunState.ownedItems` is the shared collection used to represent items held by the player during a run.
 
 It supports:
 
-- Adding an item
-- Removing one copy of an item
-- Checking whether an item is owned
-- Counting copies of an item
-- Retrieving an immutable item snapshot
-- Preserving item acquisition order
-- Storing duplicate items for stacking effects
+- Adding an item with `addOwnedItem()`
+- Counting copies with `getOwnedItemCount()`
+- Retrieving an immutable snapshot with `getOwnedItems()`
+- Replacing a validated restored list with `replaceOwnedItems()`
+- Consuming one owned battle item with `useBattleItem()` only after its effect succeeds
+- Preserving acquisition order and duplicate copies for stacking effects
 
 Example:
 
 ```java
-ItemInventory inventory = new ItemInventory();
+PlayerRunState playerState = new PlayerRunState(100, 100, 0);
 
-inventory.addItem(ItemType.LUCKY_COIN);
-inventory.addItem(ItemType.LUCKY_COIN);
-inventory.addItem(ItemType.ENERGY_CRYSTAL);
+playerState.addOwnedItem(ItemType.LUCKY_COIN);
+playerState.addOwnedItem(ItemType.LUCKY_COIN);
+playerState.addOwnedItem(ItemType.ENERGY_CRYSTAL);
 
-int luckyCoins = inventory.getItemCount(ItemType.LUCKY_COIN);
+int luckyCoins = playerState.getOwnedItemCount(ItemType.LUCKY_COIN);
 // luckyCoins == 2
 ```
 
@@ -108,16 +107,16 @@ The returned item list is immutable so external code cannot accidentally modify 
 
 ## PlayerRunState Integration
 
-`PlayerRunState` owns the `ItemInventory` and exposes inventory operations to the rest of the game.
+`PlayerRunState` owns the `ownedItems` list and exposes the item operations used by rewards, saves and battle UI.
 
 Important operations include:
 
 ```java
 addOwnedItem(ItemType item);
-removeOwnedItem(ItemType item);
-hasOwnedItem(ItemType item);
 getOwnedItemCount(ItemType item);
 getOwnedItems();
+useBattleItem(ItemType item, Entity player);
+replaceOwnedItems(List<ItemType> items);
 ```
 
 When a gameplay screen creates a new player entity, the persisted state is applied using:
@@ -136,8 +135,8 @@ This restores:
 Each owned item is passed through `ItemEffectApplier`:
 
 ```java
-for (ItemType item : itemInventory.getItems()) {
-  if (item != ItemType.LUCKY_COIN && !item.isBattleConsumable()) {
+for (ItemType item : playerState.getOwnedItems()) {
+  if (!item.isBattleConsumable()) {
     ItemEffectApplier.applyItemEffect(item, player);
   }
 }
@@ -157,23 +156,21 @@ Rewards can be either gold or items.
 
 When a gold reward is claimed:
 
-1. The base reward is added to the player's current gold to form a subtotal.
-2. If at least one Lucky Coin is owned, one copy is consumed.
-3. The Lucky Coin bonus is 10% of the subtotal, rounded to the nearest integer and capped at 20 gold.
-4. The subtotal and bonus are stored directly in `PlayerRunState`.
-5. The reward card previews the base reward, Lucky Coin bonus and final total before selection.
+1. `RewardGenerator` chooses a base reward from 20–30 gold.
+2. Every owned Lucky Coin contributes a 10% multiplier to that base reward.
+3. The generated final amount is rounded and displayed before selection.
+4. Choosing the reward stores that final amount in `PlayerRunState`.
+5. Lucky Coin remains owned; item rewards also leave it unchanged.
 
 ```text
-subtotal = currentGold + baseReward
-luckyBonus = min(round(subtotal × 10%), 20)
-finalGold = subtotal + luckyBonus
+finalGold = round(baseReward × (1 + 0.10 × luckyCoinCount))
 ```
 
 ### Item Rewards
 
 When an item reward is claimed:
 
-1. The selected `ItemType` is added to `ItemInventory`.
+1. The selected `ItemType` is added to `PlayerRunState.ownedItems`.
 2. Passive items remain owned for the run; consumable items remain owned until they are used.
 3. Persistent passive effects are replayed whenever a new player entity is created.
 4. Active battle items remain stored until the player uses them during a valid player turn.
@@ -207,20 +204,20 @@ Using one shared event name prevents the stored gold value and the displayed val
 
 ### Lucky Coin
 
-**Effect:** A reward consumable that is used only when the player selects a gold reward.
+**Current merged behaviour:** a persistent reward modifier. Each copy adds 10% of the generated gold reward amount, and copies stack.
 
+- Selecting a gold reward does not consume Lucky Coin.
 - Selecting an item reward does not consume Lucky Coin.
-- A gold claim consumes at most one Lucky Coin.
-- Multiple copies are used across separate future gold claims rather than stacking on one claim.
-- The bonus is 10% of `currentGold + baseReward`, capped at +20 gold.
+- Multiple copies stack on each generated gold reward.
+- The calculation is `round(baseReward × (1 + 0.10 × copyCount))`.
 
 ```java
-int subtotal = currentGold + baseReward;
-int luckyBonus = Math.min(Math.round(subtotal * 0.10f), 20);
-int finalGold = subtotal + luckyBonus;
+int finalGold = Math.round(baseReward * (1f + 0.10f * luckyCoinCount));
 ```
 
-The reward card displays the calculated gain and resulting total before the player selects it.
+The reward card displays the final calculated gain before the player selects it.
+
+> **Known design discrepancy:** earlier planning copy described one Lucky Coin being consumed per gold claim and a +20 cap based on current gold plus the reward. That is not the behaviour in the merged code or its current tests. Keep this page and the Sprint 3 Test Plan aligned with the implementation until the team agrees on, implements and tests a revised rule.
 
 ### Energy Crystal
 
@@ -262,7 +259,7 @@ The map shop reads the discount through the shared player-state gateway. This en
 - It remains in the inventory until the player presses **USE**.
 - It cannot be used during the enemy turn.
 - One successful use removes one copy from the inventory.
-- A pixel-style notification confirms **IRON AEGIS USED — +5 ARMOUR**.
+- The popup refreshes after a successful use; it does not currently create a separate toast notification.
 
 ### Warrior's Crest
 
@@ -272,7 +269,7 @@ The map shop reads the discount through the shared player-state gateway. This en
 - It cannot be used during the enemy turn.
 - One successful use removes one copy from the inventory.
 - The effect adds to existing Strength rather than replacing it.
-- A pixel-style notification confirms **WARRIOR'S CREST USED — +1 STRENGTH**.
+- The popup refreshes after a successful use; it does not currently create a separate toast notification.
 
 ---
 
@@ -284,40 +281,35 @@ Each item entry contains:
 
 - Item icon
 - Formatted item name
-- Number of copies owned
 - Short effect description
-- Quantity displayed beside the item name
-- A right-side action state: `USE`, `PASSIVE`, or `ON GOLD`
+- For passive items, a right-side `x<count>` quantity
+- For battle consumables, a right-side `USE` button that is disabled outside the player's turn
 
 The popup also displays:
 
-- Total number of items
-- Total number of distinct item types
-- A close button
-- An ESC-key close action
+- A title and close (`X`) button
 - A scrollable item list
+- A player-turn hint for battle consumables
 
 Example:
 
 ```text
 INVENTORY
 
-5 Items | 3 Types
+Lucky Coin                            x2
++10% generated Gold per copy
 
-Lucky Coin x2                         ON GOLD
-+10% Total Gold on claim | Max +20
-
-Energy Crystal x1                       PASSIVE
+Energy Crystal                         x1
 +1 Max Energy
 
-Merchant's Favor x2                     PASSIVE
+Merchant's Favor                       x2
 +10% Shop Discount | Max 50%
 
-Iron Aegis x2                               USE
-+5 Armour when used
+Iron Aegis                            [USE]
+Use in battle: +5 Armour
 
-Warrior's Crest x1                         USE
-+1 Strength when used
+Warrior's Crest                       [USE]
+Use in battle: +1 Strength
 ```
 
 The UI reads directly from `PlayerRunState` whenever it opens, ensuring it does not display stale inventory information.
@@ -328,15 +320,10 @@ The inventory popup uses a dark pixel-art style consistent with the battle scree
 
 Its visual elements include:
 
-- A dark navy textured panel
-- A thin antique-copper frame
-- Small metal corner decorations
+- A dark navy panel and antique-copper borders generated from the active skin
 - Dedicated item icons
-- Low-contrast separators
 - Muted cream text
-- Copper quantity badges
-- A centred title and item summary
-- A centred ESC close prompt
+- A centred title, scrollable rows and player-turn hint
 
 The UI artwork is stored under:
 
@@ -347,7 +334,6 @@ core/assets/images/ui/
 Current inventory assets include:
 
 ```text
-inventory-panel.png
 lucky-coin.png
 energy-crystal.png
 merchants-favor.png
@@ -361,24 +347,20 @@ warriors-crest.png
 
 The inventory popup is created in `BattleScreen`.
 
-The required inventory textures are loaded before the UI is created. The popup then receives the current `RunState`.
+The required inventory textures are loaded before the UI is created. The popup receives the current `RunState`, the live battle player, and the controller's player-turn predicate.
 
 ```java
-PopupDisplay itemInventory = new PopupDisplay("");
-itemInventory.setMinSize(470f, 360f);
+PopupDisplay itemInventory = new PopupDisplay("Item Inventory", CARD_INVENTORY_STYLE);
+itemInventory.setMinSize(ITEM_INVENTORY_MIN_WIDTH, ITEM_INVENTORY_MIN_HEIGHT);
 
 InventoryPopupComponent inventoryPopup =
-    new InventoryPopupComponent(game.getRunState(), itemInventory);
+    new InventoryPopupComponent(
+        game.getRunState(), itemInventory, gameArea.getPlayer(), controller::isPlayerTurn);
 ```
 
 The popup uses its own entity so that its component lifecycle does not interfere with another popup or battle UI entity.
 
-The popup supports two close interactions:
-
-```text
-On-screen close button
-ESC keyboard input
-```
+The popup currently closes through its on-screen close button. An ESC-key close action is not wired for this popup in the merged implementation.
 
 ---
 
@@ -386,7 +368,7 @@ ESC keyboard input
 
 ### Live-run persistence
 
-Health, maximum health and gold are stored directly in `PlayerRunState`. Owned items remain in the run-scoped `ItemInventory` while screens and player entities are recreated. Maximum-energy and shop-discount effects are rebuilt from passive items. Lucky Coin is evaluated during a gold claim, while Iron Aegis and Warrior's Crest apply only when actively used.
+Health, maximum health, gold and `ownedItems` are stored in `PlayerRunState`. Owned items survive screen and player-entity recreation. Maximum-energy and shop-discount effects are rebuilt from passive items. Lucky Coin is evaluated when a gold option is generated, while Iron Aegis and Warrior's Crest apply only when actively used.
 
 ```text
 Direct run values:
@@ -403,19 +385,16 @@ Derived item values:
 - Strength granted by an active Warrior's Crest use
 ```
 
-### Pending save-file integration
+### Save-file persistence
 
-The current save DTO does **not** serialize the owned-item list. Items persist across battles during a live run, but saving, closing the application and loading will lose them.
+`GameStateSnapshotProvider` serialises `PlayerRunState.getOwnedItems()` as stable `ItemType.name()` values in `PlayerSaveData.ownedItems`. `SaveGameRestoreService` validates every saved item name before mutating live state, then restores the complete ordered list through `replaceOwnedItems()`.
 
-The remaining save integration must:
+- Duplicate copies and acquisition order are retained.
+- A legacy save with no `ownedItems` field restores an empty list safely.
+- An unknown, null or invalid item name rejects the restore before the live run is changed.
+- Unused Iron Aegis and Warrior's Crest copies persist; an item already used in battle has been removed and is not restored.
 
-1. store item identifiers with an empty-list default for older saves;
-2. preserve duplicate copies and acquisition order;
-3. validate unknown or null item identifiers before changing live state;
-4. restore the complete list before the next player entity is created;
-5. test save/load round trips, legacy saves and invalid item data.
-
-This change affects the shared save schema and must be coordinated with the save-system owner.
+`PlayerItemEffectsSaveTest` verifies the JSON round trip and derived-effect rebuild after a simulated relaunch. See [Save/Load System Test Plan](Save-Load-System-Test-Plan) for the manual evidence checklist.
 
 ---
 
@@ -478,27 +457,12 @@ core/assets/images/ui/
 
 The implementation is covered by tests for:
 
-- Adding items
-- Removing one item copy
-- Counting duplicate items
-- Rejecting null items
-- Returning immutable inventory snapshots
-- Preserving acquisition order
-- Reapplying items to newly created player entities
-- Persisting item effects across multiple battles
-- Stacking multiple items
-- Lucky Coin gold bonuses
-- Energy Crystal maximum-energy increases
-- Merchant's Favor discounts
-- Merchant's Favor's 50% cap
-- Gold reward integration
-- Gold UI update events
-- Shop discount integration
-- Iron Aegis Armour application and stacking
-- Warrior's Crest Strength application and stacking
-- Additive interaction between item Strength and card Strength
-- Five-item reward-pool generation
-- Item-specific inventory and reward UI data
+- `PlayerRunStateTest`: immutable owned-item snapshots, duplicate counts, passive replay, battle-item use and invalid player state.
+- `ItemEffectTest` and `ItemEffectApplierTest`: individual effects and dispatch for every `ItemType`.
+- `RewardGeneratorTest` and `RewardIntegrationTest`: deterministic generation, item-reward ownership and gold/discount integration.
+- `ItemLibraryScreenTest`: all item artwork is preloaded and every item has a distinct player-facing name.
+- `PlayerSaveDataTest` and `PlayerItemEffectsSaveTest`: JSON serialisation, legacy saves without `ownedItems`, a full relaunch round trip and persistence of unconsumed battle items.
+- Manual checks: Battle-only inventory-popup interaction, player-turn restriction, icon/text readability and item Library navigation.
 
 Tests can be run with:
 
@@ -550,10 +514,10 @@ The following work was completed as part of this Sprint 3 task:
 
 - [x] Fixed gold UI updates by standardising the `updateMoney` event.
 - [x] Connected gold rewards and item ownership to `PlayerRunState`.
-- [x] Added the reusable `ItemInventory` structure with add, remove, count and immutable query operations.
+- [x] Added the `PlayerRunState.ownedItems` collection with add, count, immutable query, replacement and battle-item consumption operations.
 - [x] Added support for duplicate and stackable items.
 - [x] Reapplied persistent passive effects once when a new player entity is created.
-- [x] Implemented Lucky Coin claim preview, +10% subtotal calculation, +20 cap and one-copy consumption.
+- [x] Implemented Lucky Coin reward preview using the current persistent +10%-per-copy multiplier.
 - [x] Integrated Energy Crystal and Merchant's Favor as persistent passive items.
 - [x] Connected Merchant's Favor to the shop system with a 10% per-copy discount and 50% cap.
 - [x] Added Iron Aegis and Warrior's Crest to the reward pool.
@@ -561,7 +525,8 @@ The following work was completed as part of this Sprint 3 task:
 - [x] Added +5 Armour and +1 current-battle Strength effects with pixel-style feedback.
 - [x] Added a themed battle inventory popup with icons, quantities, descriptions and action states.
 - [x] Redesigned the victory reward screen with item-specific presentation and real Lucky Coin totals.
-- [x] Added close-button and ESC-key support.
+- [x] Added the popup close button and live refresh after a successful consumable use.
+- [x] Added `ownedItems` capture, JSON serialisation, validation and restore with legacy-save compatibility.
 - [x] Added and updated unit and integration tests.
 - [x] Ran the complete test suite, Spotless check and desktop compilation successfully.
 - [x] Updated Wiki documentation.
@@ -580,9 +545,9 @@ The following work was completed as part of this Sprint 3 task:
 
 - Iron Aegis and Warrior's Crest can be consumed during the player turn; other items cannot be manually discarded.
 - Item order is based on acquisition order rather than category or rarity.
-- Energy Crystal and Merchant's Favor are persistent passives; Lucky Coin is consumed on a gold claim.
+- Energy Crystal, Merchant's Favor and Lucky Coin are persistent modifiers; only Iron Aegis and Warrior's Crest are active battle consumables.
 - New item types still require explicit registration in `ItemEffectApplier`.
-- Owned items are not yet included in the save-file schema, so they do not survive a complete application restart.
+- Lucky Coin's implemented persistent, stacking reward modifier differs from earlier consumable-and-cap planning copy; see [Lucky Coin](#lucky-coin).
 
 ---
 
@@ -590,7 +555,6 @@ The following work was completed as part of this Sprint 3 task:
 
 Planned follow-up work includes:
 
-- Saving and loading the complete item inventory
 - Adding item rarity or reward weighting
 - Adding tooltips or longer item descriptions
 - Adding categories or sorting if the item pool becomes larger
