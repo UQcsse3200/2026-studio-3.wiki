@@ -157,6 +157,61 @@ Delete `~/DECO2800Game/card_discovery.json` and restart the game. Do not delete 
 
 `CardConfigLoader` rejects unknown JSON fields, so `lore` only works on branches that include the lore-field change ([[#351](https://github.com/UQcsse3200/2026-studio-3/pull/351)](https://github.com/UQcsse3200/2026-studio-3/pull/351)). Lore content is coordinated by Ziqin (Member 4); each card's author owns their own entries.
 
+## Design Diagrams
+
+Each card is either LOCKED or SEEN. Progress only moves forward.
+
+```mermaid
+stateDiagram-v2
+    [*] --> LOCKED
+    LOCKED --> SEEN: recordSeen, or merge of a higher saved state
+    SEEN --> SEEN: repeated recordSeen or any merge
+    note right of SEEN
+        No production path returns a card to LOCKED
+    end note
+```
+
+How a card is discovered, saved globally, restored at start-up, and merged when a save slot is loaded.
+
+```mermaid
+sequenceDiagram
+    actor Player
+    participant Source as Shop, reward, chance or new run
+    participant Discovery as CardDiscoveryService
+    participant Game as GdxGame
+    participant Store as CardDiscoveryStore
+    participant Restore as SaveGameRestoreService
+
+    Note over Game,Store: Game start
+    Game->>Store: load global progress
+    Store-->>Game: valid entries only (empty if missing or unreadable)
+    Game->>Discovery: mergeProgress(global progress)
+    Game->>Discovery: listen for ENTRY_UPDATED_EVENT
+
+    Note over Player,Store: During play
+    Player->>Source: card is shown or received
+    Source->>Discovery: recordSeen / recordSeenAll
+    alt card is LOCKED
+        Discovery->>Discovery: set SEEN
+        Discovery-->>Game: ENTRY_UPDATED_EVENT
+        Game->>Store: save non-locked snapshot
+    else already SEEN or unknown ID
+        Discovery->>Discovery: no change
+    end
+
+    Note over Restore,Store: Loading a save slot
+    Restore->>Restore: validate the whole save first
+    Restore->>Discovery: mergeProgress(saved card progress)
+    Discovery->>Discovery: keep the higher state per card
+    Discovery-->>Game: ENTRY_UPDATED_EVENT for advanced cards
+    Game->>Store: save non-locked snapshot
+```
+
+## Known Limitations
+
+- If `card_discovery.json` is deleted or unreadable, the game logs a warning and starts with every card LOCKED instead of crashing. Loading a save slot still merges that slot's card progress back in.
+- `CardDiscoveryService.replaceProgress` can lower a card's state, but it has no production caller. Card restoration uses `mergeProgress`, and any future caller should do the same to keep the forward-only guarantee.
+
 ## Test Coverage
 
 ### Automated

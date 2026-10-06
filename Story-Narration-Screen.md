@@ -108,6 +108,121 @@ flowchart LR
 
 `NarrationScreen` is not a `ScreenType` because it needs a sequence ID and a destination. Do not construct it directly from another screen's input handler: its constructor replaces global services and the input processor, so it must go through `showNarration`, which disposes the old screen first. The completion callback runs outside stage and input dispatch, so it is safe for it to dispose the narration screen.
 
+## Design Diagrams
+
+Where each narration sequence plays in the game flow. Loading a save never plays narration. If narration.json is invalid, the error is logged and the game goes straight to the next screen.
+
+```mermaid
+flowchart TD
+    Menu[Main menu]
+    NewGame[New Game]
+    LoadGame[Load Game]
+    Opening[Opening narration]
+    SaveLoad[Save and Load screen]
+    Restore[Restore save with no narration]
+    Map[Map]
+    Final[FINAL node]
+    OtherBattle[COMBAT or ELITE node]
+    PreBoss[Pre boss narration]
+    Battle[Battle]
+    Win[Battle win]
+    Loss[Battle loss]
+    EndBattle[End battle screen]
+    RewardGate[Reward claimed]
+    FinalCheck{Final encounter completed}
+    ActiveWin{Run still active}
+    EliteCheck{Elite temple reward pending}
+    ElitePortal[Elite portal]
+    ActiveLoss{Run was active}
+    Victory[Victory narration]
+    Defeat[Defeat narration]
+
+    Menu --> NewGame
+    NewGame --> Opening
+    Opening --> Map
+
+    Menu --> LoadGame
+    LoadGame --> SaveLoad
+    SaveLoad --> Restore
+    Restore -->|"Back with active run"| Map
+    Restore -->|"Back without active run"| Menu
+
+    Map --> Final
+    Final --> PreBoss
+    PreBoss --> Battle
+    Map --> OtherBattle
+    OtherBattle --> Battle
+
+    Battle --> Win
+    Battle --> Loss
+    Win --> EndBattle
+    Loss --> EndBattle
+
+    EndBattle -->|"win"| RewardGate
+    RewardGate --> FinalCheck
+    FinalCheck -->|yes| Victory
+    Victory --> Menu
+    FinalCheck -->|no| ActiveWin
+    ActiveWin -->|yes| EliteCheck
+    EliteCheck -->|yes| ElitePortal
+    EliteCheck -->|no| Map
+    ActiveWin -->|no| Menu
+
+    EndBattle -->|"loss"| ActiveLoss
+    ActiveLoss -->|yes| Defeat
+    Defeat --> Menu
+    ActiveLoss -->|no| Menu
+```
+
+The main classes involved in loading, showing and routing narration.
+
+```mermaid
+classDiagram
+    class NarrationConfigLoader {
+        +String DEFAULT_FILE
+        +loadSequence(String sequenceId) List~List~String~~
+        +loadSequence(String filename, String sequenceId) List~List~String~~
+    }
+    class NarrationLoadingException
+    class NarrationScreen {
+        ~float FADE_SECONDS
+        ~float HOLD_SECONDS
+        -Runnable onComplete
+        -boolean completed
+        +NarrationScreen(String sequenceId, Runnable onComplete)
+        -skip() void
+        +render(float delta) void
+        +dispose() void
+    }
+    class GdxGame {
+        -RunState runState
+        -CardDiscoveryService cardDiscoveryService
+        +setScreen(ScreenType screenType) void
+        +showNarration(String sequenceId, ScreenType next) void
+        -prepareScreenTransition(ScreenType screenType) void
+    }
+    class RunState {
+        +isRunActive() boolean
+        +isFinalEncounterCompleted() boolean
+        +hasPendingEliteTempleReward() boolean
+        +endRun() void
+    }
+    class EndBattleScreen {
+        -boolean won
+        -boolean returning
+        -boolean rewardClaimed
+        -returnToMenu() void
+        -onRewardClaimed() void
+    }
+    NarrationConfigLoader ..> NarrationLoadingException : throws
+    GdxGame --> NarrationConfigLoader : validates before dispose
+    GdxGame --> NarrationScreen : creates
+    GdxGame *-- RunState : owns
+    NarrationScreen --> NarrationConfigLoader : loads with
+    EndBattleScreen --> GdxGame : showNarration
+    EndBattleScreen --> RunState : reads
+```
+
 ## Test Coverage
 
 | Test | Covers |
@@ -130,6 +245,7 @@ flowchart LR
 - Victory and defeat narration are wired into EndBattleScreen through PR #367. Final-boss victory ends the run before playing the victory sequence. Defeat narration plays after a loss in an active run.
 - GdxGame.showNarration validates the narration configuration before disposing the current screen. If loading fails, the error is logged and the game continues to the destination screen. The production file is guarded by the loader test above.
 - The crawl currently uses a plain background; story backgrounds are a separate art task.
+- The narration file is read twice per sequence: once in `GdxGame.showNarration` to validate it before the current screen is disposed, and again in the `NarrationScreen` constructor. The file is small, so this was accepted in exchange for never leaving the game on a disposed screen.
 
 ## Related Pages
 
