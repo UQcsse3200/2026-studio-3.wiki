@@ -1,4 +1,4 @@
-**Team 5** | Save/Load System Test Plan — automated coverage plus a walked-through manual scenario checklist with evidence | Related: [Save/Load System](https://github.com/UQcsse3200/2026-studio-3/wiki/Save-Load-System)
+**Team 5** | Save/Load System Test Plan — automated coverage plus a walked-through manual scenario checklist with evidence | Related: [Save/Load System](https://github.com/UQcsse3200/2026-studio-3/wiki/Save-Load-System) | Sprint 3 work reaches main via #405
 
 ---
 
@@ -20,15 +20,22 @@ The full list, and what each one actually proves, lives on the
 page's Testing section — not duplicated here to avoid the two pages drifting out of sync. Summary:
 
 - `GameStateSnapshotProvider` — capture correctness (player, map, connections-as-IDs).
+- `GameStateSnapshotProviderTest.capturesPietyAsCurrentNodeHeightForSchemaCompleteness()` (#303) —
+  the player's level is captured from the current node's height.
 - `saveCloseRelaunchAndRestoreRecoversTheWholeRun()` — full round-trip using real
   `SaveGameService`/`SaveGameRestoreService`, fresh objects simulating an actual relaunch.
 - `shouldIgnoreLegacyCompletedEncounterIds()` — backward compatibility with pre-schema-cleanup
   save files, verified at the actual file-parsing layer.
-- `SaveGameRestoreService` — every `RestoreError` case.
+- `SaveGameRestoreService` — every `RestoreError` case, including card-progress validation.
 - `SaveErrorMessages` — every `SaveError` maps to a real message.
 - `PlayerRunStateTest` — durable player state apply/capture.
 - `saveRestorePreservesGeneratedMapTopologyAndNodeStates()` — round-trip against a real
   `MapGenerationController`-produced map, not just a small hand-built fixture.
+- `RunStateTest.restoringRunFixesNodeStuckMidBattle()`,
+  `restoringRunWithNoActiveEncounterLeavesNodesUnaffected()` and
+  `firstBattleOfARunAlwaysLeavesACompletedNeighbourToFallBackOn()` (#315) — a node interrupted by a
+  mid-battle save is recovered on restore (node state and `currentNode`), a normal restore is left
+  untouched, and the very first battle of a run still has a completed neighbour to fall back to.
 - `AutosaveCoordinatorTest` — slot-4 isolation, successful encounter checkpoints, stale-run
   rejection, idempotent callbacks, previous-checkpoint preservation before reward selection,
   non-blocking repository failures, and save/relaunch/load after a reward is applied.
@@ -37,8 +44,18 @@ page's Testing section — not duplicated here to avoid the two pages drifting o
 - `PlayerItemEffectsSaveTest` — round-trips all current owned item types through the real JSON
   repository and verifies the derived effects are rebuilt after relaunch; also covers an older save
   with no `ownedItems` field.
+- `PlayerSaveDataTest` — the custom serializer, including the legacy `piety` fallback and that
+  `ownedItems` is written and read.
+- Card discovery tests (#379) — `CardDiscoveryService.mergeProgress` only upgrades `LOCKED` to
+  `SEEN` and never re-locks a card, validates before applying, and restore rejects invalid card
+  progress (`INVALID_PROGRESS_STATE`).
 
 Run locally from `source/`:
+
+```bash
+./gradlew build
+./gradlew :core:test --tests "*PlayerItemEffectsSaveTest*" --tests "*SaveGameRestoreServiceTest*"
+```
 
 ---
 
@@ -47,8 +64,9 @@ Run locally from `source/`:
 Automated tests prove the logic is correct in isolation. These scenarios prove the whole thing
 actually works end to end, in the real running game, against the real UI — the kind of thing unit
 tests can't catch (a crash on click, a screen that doesn't visually match, a button that's silently
-broken). Each one below was actually run during Save/Load's menu integration; screenshots from
-those sessions are the evidence.
+broken). Scenarios 1 to 5 were run during Save/Load's menu integration, and screenshots from those
+sessions are the evidence. Scenarios 6 to 11 are currently covered by automated tests, and each
+says what manual evidence is still outstanding.
 
 ### Current manual evidence video
 
@@ -148,7 +166,7 @@ Gradle build, passed on 16/09.
 1. Load or create a valid Autosave checkpoint, then begin and win another battle.
 2. Before choosing a reward, try the generic click/key-to-continue action and confirm the victory
    screen does not exit.
-3. Choose a gold or item reward and confirm navigation can now continue.
+3. Choose a gold, item or card reward and confirm navigation can now continue.
 4. Fully close and relaunch the game before starting another encounter.
 5. Load **Autosave** (slot 4).
 6. Confirm the claimed reward, player state, deck, completed map node, and Bestiary progress match
@@ -177,6 +195,34 @@ loads with an empty item list rather than failing.
 **Automated evidence:** `PlayerItemEffectsSaveTest` covers every current item type and the legacy
 missing-field case through a real repository round trip.
 
+### Scenario 10 — Saving mid-battle does not strand the map
+
+1. Start a run and enter a combat node. Do not finish the fight.
+2. Open the pause menu (Escape) and save to a slot.
+3. Return to the main menu, then load that slot.
+4. Confirm you land on the map and the node you were fighting at can be clicked and entered again.
+5. Repeat on the very first battle of a run, before any other node has been completed.
+
+**Expected result:** the interrupted node returns to a selectable state and the next nodes stay
+reachable. Before the fix (#315), the node stayed unselectable and the run could not progress.
+
+**Automated evidence:** `RunStateTest` covers the interrupted node, the unaffected normal restore,
+and the first-battle case. **Manual evidence:** [FILL attach a screenshot or short clip once run on
+`main`]. This scenario needs the pause-menu save (#390), so it is pending until that is in `main`.
+
+### Scenario 11 — Card discovery survives a load and never re-locks
+
+1. Discover a few cards (see them in a shop, event or reward) and note the Card Library count.
+2. Save, then discover another card.
+3. Load the earlier save.
+4. Open the Card Library and confirm the later card is still discovered.
+
+**Expected result:** loading an older save merges its card progress, so no discovered card is
+re-locked. Bestiary progress still follows the loaded save.
+
+**Automated evidence:** the card discovery tests (#379). **Manual evidence:** [FILL attach a
+screenshot or short clip].
+
 ---
 
 ## What's still missing
@@ -190,3 +236,5 @@ missing-field case through a real repository round trip.
 - Direct screenshot or video evidence is still required for Scenario 8's post-reward Autosave
   sequence. Automated coverage is complete, but this manual UI flow must not be claimed as run
   until it has actually been performed.
+- Scenarios 10 and 11 still need a manual run and a screenshot or clip. Scenario 10 depends on the
+  pause-menu save (#390) being in `main`.
