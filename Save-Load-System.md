@@ -1,4 +1,4 @@
-Team 5 | Save/Load System — Core, Game State Snapshot, Restore Logic, and UI implemented and connected to real run state | Branch: Feature-5, merged to main via #226; card-instance persistence (below) added directly on main via #236/#243/#248
+Team 5 | Save/Load System — Core, Game State Snapshot, Restore Logic, UI, and Sprint 3 autosave/item-state extensions connected to real run state | Initial integration merged to main via #226; later work is tracked by the PR links in each section
 
 ## Overview
 
@@ -109,7 +109,7 @@ This also fixes save/load itself: an earlier version of `SaveGameRestoreService`
 
 1. `SaveGameService.saveGame(slotId)` calls `snapshotProvider.capture()`.
 2. `GameStateSnapshotProvider` reads:
-   - **Player** — `PlayerRunState.getCurrentHealth()`/`getMaxHealth()`/`getGold()`, plus `piety` (see the note below).
+   - **Player** — `PlayerRunState.getCurrentHealth()`/`getMaxHealth()`/`getGold()`, `ownedItems`, plus `piety` (see the note below).
    - **Deck** — every `CardInstance` in `PlayerDeck.getCards()`, capturing `instanceId`, `cardId`, and `upgradeLevel` for each owned card (see [Card Instance Persistence](#card-instance-persistence)).
    - **Map** — every `MapNode` in `RunState.getMapGraph().getNodes()`, converted to `MapNodeSaveData` (see [Why DTOs, Not Live Objects](#why-dtos-not-live-objects)). Current position comes from `MapGraph.getCurrentNode()`, not `RunState.getActiveNodeId()` — see the note below.
    - **Bestiary** — every non-`LOCKED` entry, converted to `BestiaryProgressSaveData` using its stable enemy ID and unlock-state name.
@@ -121,12 +121,24 @@ A note on `currentNodeId` vs. `activeEncounterNodeId`: `MapGraph.getCurrentNode(
 
 A note on `piety`: this field is a snapshot-only mirror of the player's map-progression "level" — see `PlayerStatsTopDisplay`, which displays it live as `"Level: %d"`. `MapGraph` is the single authoritative source for level (restored directly via `restoreCurrentNode`, read live via `RunState.getMapProgression()`), so `piety` is captured for save-file schema completeness only — nothing currently reads it back on restore, and nothing needs to, since the real source of truth is never lost across a save/reload. Previously hardcoded to `0` (confirmed unimplemented, Team 7, 9/10); fixed to capture `mapGraph.getCurrentNode().getHeight()` in #303, after review (Amber) correctly caught that the original fix's test wasn't actually exercising the restore path.
 
+## Autosave Checkpoints (Sprint 3)
+
+Autosave uses the dedicated slot `4`; manual slots `1`–`3` keep their existing behaviour. `AutosaveCoordinator` associates each pending request with the current `MapGraph`, so starting or loading another run cannot accidentally write the new run using a stale request. Duplicate callbacks are idempotent, and save failures are logged without blocking navigation.
+
+- A successful Battle, Shop, or Event encounter queues a request. Defeat and abandoned encounters do not.
+- Shop and Event requests are flushed when the map is ready, after the outgoing screen has released its live state.
+- For a victorious battle, the authoritative durable checkpoint is **after the selected reward has been applied**. `RewardDisplay` invokes the checkpoint callback before it emits navigation events, so the saved player state contains the reward.
+- The victory screen ignores its generic continue action until a reward has been chosen. If the game closes before selection, the previous valid autosave remains untouched; no reward is silently consumed or duplicated.
+- The following map transition may call `saveIfPending()` again, but the request has already been cleared and no duplicate file write occurs.
+
+The original slot-4 implementation is in PR #287. The durable post-reward checkpoint and its regression tests are in PR #324 / issue #314.
+
 ## The Load Flow
 
 1. `SaveGameService.loadGame(slotId)` reads the file via `JsonSaveGameRepository`, deserialises it, and returns a `LoadResult`. A malformed or missing file simply returns `LoadResult.failure(...)`.
 2. `SaveLoadPanel.onLoad()` only proceeds to restore if `loadResult.success()`.
 3. `SaveGameRestoreService.restore(data)` validates every part of the data (player values in range, deck cards well-formed and compatible with `PlayerDeck`, map structure consistent, and Bestiary IDs/states well formed) before mutating anything. If any part fails, nothing is applied.
-4. On success: `PlayerRunState.restore(...)` is called directly (not a live `Entity`), `PlayerDeck` is rebuilt from `DeckSaveData` (each card reconstructed as a real `CardInstance`), the map graph is reconstructed from `MapSaveData`, and discovery progress is replaced through `BestiaryService.replaceProgress()`.
+4. On success: `PlayerRunState.restore(...)` is called directly (not a live `Entity`), its validated `ownedItems` list is replaced, `PlayerDeck` is rebuilt from `DeckSaveData` (each card reconstructed as a real `CardInstance`), the map graph is reconstructed from `MapSaveData`, and discovery progress is replaced through `BestiaryService.replaceProgress()`.
 5. `RestoreResult.resumeScreen()` tells the caller which screen to show — currently always `MAP`. `SaveLoadPanel`'s post-load callback checks `runState.isRunActive()` to decide between returning to `MAP` or falling back to `MAIN_MENU` if no run is active.
 
 ## Data Model
@@ -134,7 +146,7 @@ A note on `piety`: this field is a snapshot-only mirror of the player's map-prog
 | DTO | Fields | Notes |
 |---|---|---|
 | `SaveGameData` | `player`, `deck`, `map`, `progress` | Root object written to each save file. |
-| `PlayerSaveData` | `currentHealth`, `maxHealth`, `gold`, `piety` | `piety` is a snapshot-only mirror of the player's map-progression level (see `mapGraph.getCurrentNode().getHeight()`) — captured for schema completeness, not read back on restore since `MapGraph` itself is the authoritative source. Previously hardcoded to `0`; fixed in #303. |
+| `PlayerSaveData` | `currentHealth`, `maxHealth`, `gold`, `piety`, `ownedItems: List<String>` | `ownedItems` stores stable `ItemType.name()` values. Missing item data in older saves becomes an empty list. `piety` is a snapshot-only mirror of the player's map-progression level (see `mapGraph.getCurrentNode().getHeight()`) — captured for schema completeness, not read back on restore since `MapGraph` itself is the authoritative source. Previously hardcoded to `0`; fixed in #303. |
 | `DeckSaveData` | `cards: List<CardInstanceSaveData>` | Each entry captures one owned card's identity and upgrade state. `DeckSaveData.ofCardIds(...)` is a convenience factory for callers that only need plain card IDs (tests, legacy-style data) — not used by the real capture path. |
 | `CardInstanceSaveData` | `instanceId`, `cardId`, `upgradeLevel` | Mirrors `CardInstance`'s three fields. Duplicate copies of the same card (e.g. two base Strikes, or a base and an upgraded Strike) keep independent identity and upgrade state through a full save/restore — see [Card Instance Persistence](#card-instance-persistence). |
 | `MapSaveData` | `nodes: List<MapNodeSaveData>`, `currentNodeId`, `activeEncounterNodeId` | See the note on the two node-ID fields above. |
@@ -168,7 +180,13 @@ Saves are written via libGDX external storage to `DECO2800Game/saves/slot-{id}.j
 
 ```json
 {
-  "player": { "currentHealth": 65, "maxHealth": 100, "gold": 120, "piety": 3 },
+  "player": {
+    "currentHealth": 65,
+    "maxHealth": 100,
+    "gold": 120,
+    "piety": 3,
+    "ownedItems": ["LUCKY_COIN", "ENERGY_CRYSTAL"]
+  },
   "deck": { "cards": [
     { "instanceId": "a1b2c3d4", "cardId": "strike", "upgradeLevel": 0 },
     { "instanceId": "e5f6g7h8", "cardId": "strike", "upgradeLevel": 1 },
@@ -195,7 +213,7 @@ Saves are written via libGDX external storage to `DECO2800Game/saves/slot-{id}.j
 }
 ```
 
-Backward compatibility: saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled. Saves created before `encounterSeed` existed simply omit it; restore gives them a fresh seed.
+Backward compatibility: saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Saves created before owned-item persistence omit `player.ownedItems`; these load with an empty item list and no derived item effects. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled. Saves created before `encounterSeed` existed simply omit it; restore gives them a fresh seed.
 
 Writes go to a temporary file first, are validated, then atomically replace the real slot file.
 
@@ -231,6 +249,12 @@ Validation bug, caught in review (PR #248): the first version of `validateDeck()
 
 Fixed by validating against a throwaway copy of the live deck (`PlayerDeck.copy()`, same `CardService`) using the real `addCard()` path, rather than re-implementing its acceptance rules by hand — this avoids drifting out of sync if those rules change again later.
 
+## Owned Item Persistence (Sprint 3)
+
+`PlayerRunState.ownedItems` is the durable source of truth for item ownership and its derived player effects. `GameStateSnapshotProvider` records each item using its stable `ItemType.name()`. `SaveGameRestoreService` validates every name before mutating live state, restores the list into `PlayerRunState`, and the existing `PlayerRunState.applyTo()` path rebuilds maximum energy, gold bonus, and shop discount without storing duplicate derived-stat fields.
+
+Older save files do not contain `ownedItems`; JSON deserialisation and restore treat that as an empty list. PR #393 adds the capture/validation/restore path and a real repository round trip covering every current item type. This work is tracked by issue #326 and reaches `main` with the final Feature-5 integration.
+
 ## Cross-Team Notes
 
 **Team 4 (map):** `MapGraph.restoreCurrentNode(nodeId)` and `RunState.restoreRun(mapGraph, activeNodeId)` exist specifically to set position directly for a restore, bypassing the connectivity validation that `startRun()`/`moveToNode()` correctly enforce for normal gameplay.
@@ -262,6 +286,9 @@ Originally `ProgressSaveData.completedEncounterIds` was a `List<String>` that di
 - `saveRestorePreservesGeneratedMapTopologyAndNodeStates()` (William, PR #223) — tests against an actual `MapGenerationController`-produced map, not just the small hand-built fixture used elsewhere, verifying node states, connections, and current position all survive a full save/restore round trip.
 - `capturesPietyAsCurrentNodeHeightForSchemaCompleteness()` (Manpreet, PR #303) — confirms a non-zero current-node height is actually captured into `PlayerSaveData.piety`.
 - `restoringRunFixesNodeStuckMidBattle()` / `restoringRunWithNoActiveEncounterLeavesNodesUnaffected()` (Manpreet, PR #315) — regression tests confirming a node interrupted mid-battle is correctly recovered on restore (state + `currentNode` pointer), and that normal restores with no interrupted encounter are left untouched.
+- `AutosaveCoordinatorTest` — slot-4 isolation, stale-run rejection, duplicate prevention, non-blocking failures, previous-checkpoint preservation before reward selection, and save/relaunch/load after the reward is applied.
+- `RewardDisplayTest.checkpointsAppliedRewardBeforeNavigationAndOnlyOnce()` — proves reward state is mutated before the durable checkpoint and navigation events, with only one write callback.
+- `PlayerItemEffectsSaveTest` (PR #393) — saves all current item types through the real JSON repository, recreates run-scoped objects, restores the owned-item list, and verifies the derived effects are rebuilt; a second test covers old saves with a missing item field.
 
 ## Related Pages
 

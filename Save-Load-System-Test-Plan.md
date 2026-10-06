@@ -29,6 +29,14 @@ page's Testing section — not duplicated here to avoid the two pages drifting o
 - `PlayerRunStateTest` — durable player state apply/capture.
 - `saveRestorePreservesGeneratedMapTopologyAndNodeStates()` — round-trip against a real
   `MapGenerationController`-produced map, not just a small hand-built fixture.
+- `AutosaveCoordinatorTest` — slot-4 isolation, successful encounter checkpoints, stale-run
+  rejection, idempotent callbacks, previous-checkpoint preservation before reward selection,
+  non-blocking repository failures, and save/relaunch/load after a reward is applied.
+- `RewardDisplayTest.checkpointsAppliedRewardBeforeNavigationAndOnlyOnce()` — confirms reward
+  state is applied before both the checkpoint callback and navigation events.
+- `PlayerItemEffectsSaveTest` — round-trips all current owned item types through the real JSON
+  repository and verifies the derived effects are rebuilt after relaunch; also covers an older save
+  with no `ownedItems` field.
 
 Run locally from `source/`:
 
@@ -135,6 +143,40 @@ and defeated states remain available after loading, while unrelated locked entri
 Save/Load tests for Bestiary progress. A local focused Save/Load and Bestiary test run, plus a full
 Gradle build, passed on 16/09.
 
+### Scenario 8 — Rewarded battle creates a durable Autosave
+
+1. Load or create a valid Autosave checkpoint, then begin and win another battle.
+2. Before choosing a reward, try the generic click/key-to-continue action and confirm the victory
+   screen does not exit.
+3. Choose a gold or item reward and confirm navigation can now continue.
+4. Fully close and relaunch the game before starting another encounter.
+5. Load **Autosave** (slot 4).
+6. Confirm the claimed reward, player state, deck, completed map node, and Bestiary progress match
+   the post-battle checkpoint.
+7. Repeat by closing before reward selection and confirm the previous valid Autosave remains.
+
+**Expected result:** a reward is applied before slot 4 is written; the map transition does not
+perform a duplicate write; closing before selection neither consumes nor duplicates a reward.
+
+**Automated evidence:** `RewardDisplayTest` and `AutosaveCoordinatorTest` cover ordering,
+idempotency, relaunch, stale requests, and failure handling. Add a screenshot or short video of the
+manual sequence before marking the manual evidence complete.
+
+### Scenario 9 — Owned items and effects survive relaunch
+
+1. Acquire at least one persistent item, then save the run.
+2. Fully close and relaunch the game.
+3. Load the save and enter a screen that creates the player entity.
+4. Confirm the owned item is still listed and its derived effect (for example maximum energy, gold
+   bonus, or shop discount) matches the pre-save value.
+
+**Expected result:** `PlayerRunState.ownedItems` is restored from stable `ItemType` names and
+`applyTo()` rebuilds each derived effect exactly once. A save created before `ownedItems` existed
+loads with an empty item list rather than failing.
+
+**Automated evidence:** `PlayerItemEffectsSaveTest` covers every current item type and the legacy
+missing-field case through a real repository round trip.
+
 ---
 
 ## What's still missing
@@ -145,3 +187,6 @@ Gradle build, passed on 16/09.
   scenario after reproducing it in the running game.
 - Direct screenshot or video evidence can still be added for the Bestiary + Save/Load interaction
   scenario after reproducing it in the running game.
+- Direct screenshot or video evidence is still required for Scenario 8's post-reward Autosave
+  sequence. Automated coverage is complete, but this manual UI flow must not be claimed as run
+  until it has actually been performed.
