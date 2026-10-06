@@ -69,6 +69,19 @@
 </details>
 
 <details>
+  <summary>Tutorials and Contextual Help (Team 2)</summary>
+
+  * [Feature Overview](New-Player-Battle-Tutorial-and-Contextual-Event-Help)
+  * [Tutorial Entry and Fresh Run Transition](Tutorial-Entry-and-Fresh-Run-Transition)
+  * [Tutorial Battle Setup and Enemy Integration](Tutorial-Battle-Setup-and-Enemy-Integration)
+  * [Battle Tutorial Guidance UI](Battle-Tutorial-Guidance-UI)
+  * [Battle Tutorial Steps and Progression](Battle-Tutorial-Steps-and-Progression)
+  * [Contextual Event Help and Tutorial Content](Contextual-Event-Help-and-Tutorial-Content)
+  * [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan)
+
+</details>
+
+<details>
   <summary>Cards (Team 6)</summary>
 
   * [Card Data Model](Card-Data-Model)
