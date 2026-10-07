@@ -53,9 +53,10 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 
 | Effect | Style | Look | Demo |
 |---|---|---|---|
-| **Damage** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Round orange-red dots scatter outward and fade |https://github.com/user-attachments/assets/786a0bad-f518-4b41-82dd-eb7cddf9b5ad|
-| **Pierce** | Path / Slash (`EffectProjectileComponent`) | A slim white blade slashes through the target, fading as it travels |https://github.com/user-attachments/assets/dfb22738-7afb-4567-9ab0-7ed336862161|
-| **Sunder** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Grey jagged shards spin, fly out, then fall like broken armour |https://github.com/user-attachments/assets/63055585-bf5d-4f69-b895-204820d33ef3|
+| **Damage** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Round orange-red dots scatter outward and fade |<img width="450" alt="damage" src="https://github.com/user-attachments/assets/b4f6b36c-80b1-4e16-b93f-6cebc7119a35" /> |
+| **Pierce** | Path / Slash (`EffectProjectileComponent`) | A slim white blade slashes through the target, fading as it travels |<img width="330" alt="pierce" src="https://github.com/user-attachments/assets/81daeaf6-2c46-4393-9427-0eafbca1ac05" /> |
+| **Sunder** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Grey jagged shards spin, fly out, then fall like broken armour |<img width="294" alt="sunder2" src="https://github.com/user-attachments/assets/d883a67a-0c31-4973-9fe3-6a2a6e317c62" /> |
+
 
 ## 6. Player effect visuals (Block, Fortify, Heal, Strength, Energy Gain, Cleanse)
 
@@ -72,11 +73,11 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 
 | Effect | Style | Look | Demo |
 | --- | --- | --- | --- |
-| **Poison** | Animated green bubbles and wisps | Bright green bubbles gather around the enemy, expand and break apart in a repeating cycle. | <img width="216" height="216" alt="POISON" src="https://github.com/user-attachments/assets/7094c1c9-479f-463a-9782-8b011c886470" /> |
-| **Vulnerable** | Animated cracked shield | A red shield appears over the enemy, develops glowing cracks and breaks into fragments. | <img width="216" height="216" alt="VULNERABLE" src="https://github.com/user-attachments/assets/98f4a326-6d7d-404d-a70e-279bf7d48607" /> |
-| **Feeble** | Animated downward chevrons and wisps | Stacked purple downward-pointing shapes appear over the enemy, surrounded by curling purple wisps. | <img width="216" height="216" alt="FEEBLE" src="https://github.com/user-attachments/assets/2edfa4ec-5e28-468e-ba1e-7afc947153a0" /> |
-| **Two active statuses** | Two animated effects on an elliptical orbit | The red Vulnerable shield and purple Feeble effect move around the enemy while continuing their individual animations.(Only one of the possible two-status combinations is shown.) | <img width="216" height="216" alt="TWO_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/f9702cbe-7c4e-4b89-bbc8-3b9832dc550b" /> |
-| **Three active statuses** | Three animated effects on an elliptical orbit | Green Poison bubbles, the red Vulnerable shield and the purple Feeble effect move around the enemy, remaining upright as they animate. | <img width="216" height="216" alt="THREE_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/1cbd946a-71b8-4b88-a096-1adb28f6065e" /> |
+| **Poison** | Animated green bubbles and wisps | Bright green bubbles gather around the enemy, expand and break apart in a repeating cycle. | <img width="216" alt="POISON" src="https://github.com/user-attachments/assets/7094c1c9-479f-463a-9782-8b011c886470" /> |
+| **Vulnerable** | Animated cracked shield | A red shield appears over the enemy, develops glowing cracks and breaks into fragments. | <img width="216" alt="VULNERABLE" src="https://github.com/user-attachments/assets/98f4a326-6d7d-404d-a70e-279bf7d48607" /> |
+| **Feeble** | Animated downward chevrons and wisps | Stacked purple downward-pointing shapes appear over the enemy, surrounded by curling purple wisps. | <img width="216" alt="FEEBLE" src="https://github.com/user-attachments/assets/2edfa4ec-5e28-468e-ba1e-7afc947153a0" /> |
+| **Two active statuses** | Two animated effects on an elliptical orbit | The red Vulnerable shield and purple Feeble effect move around the enemy while continuing their individual animations.(Only one of the possible two-status combinations is shown.) | <img width="216" alt="TWO_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/f9702cbe-7c4e-4b89-bbc8-3b9832dc550b" /> |
+| **Three active statuses** | Three animated effects on an elliptical orbit | Green Poison bubbles, the red Vulnerable shield and the purple Feeble effect move around the enemy, remaining upright as they animate. | <img width="216" alt="THREE_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/1cbd946a-71b8-4b88-a096-1adb28f6065e" /> |
 
 ## Effect Visual System
 
@@ -85,14 +86,14 @@ How a card effect becomes an on-screen animation.
 ### 1. Registration & Lookup
 
 ![Registration & Lookup]
-<img width="1706" height="944" alt="Figure 1" src="https://github.com/user-attachments/assets/e0709775-907f-4ef5-b724-6c7cdb45c730" />
+<img width="1706" alt="Figure 1" src="https://github.com/user-attachments/assets/e0709775-907f-4ef5-b724-6c7cdb45c730" />
 
 Each effect type's visual style is registered into a shared lookup table used at runtime.
 
 ### 2. Runtime Dispatch
 
 ![Runtime Dispatch]
-<img width="1696" height="858" alt="Figure 2" src="https://github.com/user-attachments/assets/a7994b38-fd7e-4150-927f-f28321910cd6" />
+<img width="1696"  alt="Figure 2" src="https://github.com/user-attachments/assets/a7994b38-fd7e-4150-927f-f28321910cd6" />
 
 
 Based on the effect type, dispatches to the matching visual component to play the animation.
