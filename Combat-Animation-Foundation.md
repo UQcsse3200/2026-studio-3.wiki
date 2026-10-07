@@ -77,3 +77,22 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 | **Feeble** | Animated downward chevrons and wisps | Stacked purple downward-pointing shapes appear over the enemy, surrounded by curling purple wisps. | <img width="216" height="216" alt="FEEBLE" src="https://github.com/user-attachments/assets/2edfa4ec-5e28-468e-ba1e-7afc947153a0" /> |
 | **Two active statuses** | Two animated effects on an elliptical orbit | The red Vulnerable shield and purple Feeble effect move around the enemy while continuing their individual animations.(Only one of the possible two-status combinations is shown.) | <img width="216" height="216" alt="TWO_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/f9702cbe-7c4e-4b89-bbc8-3b9832dc550b" /> |
 | **Three active statuses** | Three animated effects on an elliptical orbit | Green Poison bubbles, the red Vulnerable shield and the purple Feeble effect move around the enemy, remaining upright as they animate. | <img width="216" height="216" alt="THREE_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/1cbd946a-71b8-4b88-a096-1adb28f6065e" /> |
+
+## Effect Visual System
+
+How a card effect becomes an on-screen animation.
+
+### 1. Registration & Lookup
+
+![Registration & Lookup]
+<img width="1706" height="944" alt="Figure 1" src="https://github.com/user-attachments/assets/e0709775-907f-4ef5-b724-6c7cdb45c730" />
+
+Each effect type's visual style is registered into a shared lookup table used at runtime.
+
+### 2. Runtime Dispatch
+
+![Runtime Dispatch]
+<img width="1696" height="858" alt="Figure 2" src="https://github.com/user-attachments/assets/a7994b38-fd7e-4150-927f-f28321910cd6" />
+
+
+Based on the effect type, dispatches to the matching visual component to play the animation.
