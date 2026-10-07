@@ -61,7 +61,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 
 ## Tutorials and Contextual Help (Team 2)
 * [New Player Battle Tutorial and Contextual Event Help](New-Player-Battle-Tutorial-and-Contextual-Event-Help) — Feature overview, player flow, contributor documentation, and acceptance testing.
-* [New Player Battle Tutorial and Contextual Event Help](https://github.com/UQcsse3200/2026-studio-3/wiki/Tutorial-Entry-and-Fresh-Run-Transition)
+* [Tutorial-Entry-and-Fresh-Run-Transition](https://github.com/UQcsse3200/2026-studio-3/wiki/Tutorial-Entry-and-Fresh-Run-Transition)
 
 ## Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
