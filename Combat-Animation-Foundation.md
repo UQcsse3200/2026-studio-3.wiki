@@ -85,15 +85,115 @@ How a card effect becomes an on-screen animation.
 
 ### 1. Registration & Lookup
 
-![Registration & Lookup]
-<img width="1706" alt="Figure 1" src="https://github.com/user-attachments/assets/e0709775-907f-4ef5-b724-6c7cdb45c730" />
+```mermaid
+classDiagram
+    class EffectType {
+        <<enumeration>>
+        DAMAGE
+        BLOCK
+        HEAL
+        POISON
+        VULNERABLE
+        FEEBLE
+        STRENGTH
+        SUNDER
+        ENERGY_GAIN
+        PIERCE
+        CLEANSE
+        FORTIFY
+        +usesDuration() boolean
+    }
+
+    class EffectVisualStyle {
+        <<record>>
+        +String iconPath
+        +Color color
+        +float duration
+        +float startScale
+        +float endScale
+        +float rise
+    }
+
+    class EffectVisualRegistry {
+        -Map~EffectType, EffectVisualStyle~ styles
+        +register(type, style) void
+        +lookup(type) EffectVisualStyle
+    }
+
+    class OffensiveEffectVisuals {
+        <<registrar>>
+        +registerAll(registry)$ void
+    }
+    class PlayerEffectVisuals {
+        <<registrar>>
+        +registerAll(registry)$ void
+    }
+    class EnemyStatusEffectVisuals {
+        <<registrar>>
+        +registerAll(registry)$ void
+    }
+
+    OffensiveEffectVisuals ..> EffectVisualRegistry : register
+    PlayerEffectVisuals ..> EffectVisualRegistry : register
+    EnemyStatusEffectVisuals ..> EffectVisualRegistry : register
+    EffectVisualRegistry ..> EffectVisualStyle : stores
+    EffectVisualRegistry ..> EffectType : keys by
+```
 
 Each effect type's visual style is registered into a shared lookup table used at runtime.
 
 ### 2. Runtime Dispatch
 
-![Runtime Dispatch]
-<img width="1696"  alt="Figure 2" src="https://github.com/user-attachments/assets/a7994b38-fd7e-4150-927f-f28321910cd6" />
+```mermaid
+classDiagram
+    class BattleAnimationCoordinator {
+        -BattleController controller
+        -CardEffectHandler effectHandler
+        -EffectVisualRegistry registry
+        +create() void
+        +update() void
+        -spawnVisual(type, target, startDelay, playApplication) void
+    }
+    class RenderComponent {
+        <<abstract>>
+    }
+    class EffectVisualComponent {
+        -Texture texture
+        -float baseSize
+        -float startDelay
+        +isExpired() boolean
+        #draw(batch) void
+    }
+    class EffectBurstComponent {
+        -boolean hasGravity
+        -ParticleShape shape
+        +isExpired() boolean
+        #draw(batch) void
+    }
+    class EffectProjectileComponent {
+        -float travelAngleDeg
+        -float reach
+        +isExpired() boolean
+        #draw(batch) void
+    }
+    class EnemyStatusEffectVisualComponent {
+        -Entity target
+        -EffectType statusType
+        -TextureRegion[] frames
+        ~represents(target, type) boolean
+        ~replay(delay) void
+        +isExpired() boolean
+    }
+
+    BattleAnimationCoordinator ..> EffectVisualComponent : else default
+    BattleAnimationCoordinator ..> EffectBurstComponent : usesBurst
+    BattleAnimationCoordinator ..> EffectProjectileComponent : usesProjectile
+    BattleAnimationCoordinator ..> EnemyStatusEffectVisualComponent : supports
+    EffectVisualComponent --|> RenderComponent
+    EffectBurstComponent --|> RenderComponent
+    EffectProjectileComponent --|> RenderComponent
+    EnemyStatusEffectVisualComponent --|> RenderComponent
+```
 
 
 Based on the effect type, dispatches to the matching visual component to play the animation.
