@@ -6,6 +6,7 @@
 **Feature:** [#339 - New Player Battle Tutorial and Contextual Event Help](https://github.com/UQcsse3200/2026-studio-3/issues/339)<br>
 **Related integration task:** [#365](https://github.com/UQcsse3200/2026-studio-3/issues/365)<br>
 **Integration branch:** `Feature-2-Sprint3-TutorialTooltips`<br>
+**Main integration:** [PR #418](https://github.com/UQcsse3200/2026-studio-3/pull/418), merged 7 October 2026<br>
 **Last updated:** 7 October 2026
 
 ## Overview
@@ -13,6 +14,8 @@
 This module observes real battle actions and connects tutorial steps to prompts; it does not own enemy AI, battle rules, deck mutation or fresh-run navigation.
 
 Zixuan implemented the original controller, prompt mapping, event binding, view contract, component cleanup and focused tests in #399, then applied Yihan's review in #401. Guoqing connected the isolated scene in #402. Jun's #410 added the positioned UI and revised reference sequence now used by that scene. Yihan supplies shared teaching text; Joel owns New Game routing and the fresh-run transition. Later UI updates are in #412 and #414.
+
+The integrated tutorial is now available in `main` through #418. Publication does not mean that every original teaching requirement, safety guarantee, or manual acceptance scenario is complete.
 
 ### Scope Change - Next Sprint
 
@@ -22,17 +25,20 @@ Existing combat, Buff, drawing and victory/defeat mechanics are unchanged; only 
 
 ## Current Implementation Status
 
-Checked against group commit [3f880bd8](https://github.com/UQcsse3200/2026-studio-3/commit/3f880bd8ea24cb75738d39700aaf9fc48b23f05d) and main commit [f331c59c](https://github.com/UQcsse3200/2026-studio-3/commit/f331c59cebee003d307842e5cbc3f49477960814).
+Checked against main merge commit [3c6f656c](https://github.com/UQcsse3200/2026-studio-3/commit/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5), which integrates PR #418's head [e23f1c2f](https://github.com/UQcsse3200/2026-studio-3/commit/e23f1c2fabc0eee7cddbe5d84df4d37d5b8b070e). The earlier group-build references are historical, not the current publication status.
 
 | Area | Status and evidence |
 | --- | --- |
-| Step controller and shared view contract | Implemented and group-merged in #399/#401. |
+| Step controller and shared view contract | Implemented in #399/#401; present in main through #418. |
 | Dedicated tutorial battle | Connected by Guoqing in #402; ordinary bone_crawler and disposable RunState. |
 | Positioned guidance | Connected by Jun in #410. The current scene uses BattleTutorialGuidanceView, not the temporary text view. |
 | Active reference route | Four-argument component constructor with the exact demonstration card instance and live observations. |
 | Buff, drawing, full win/loss lessons | Deferred to the next Sprint. |
-| Latest-build integrated manual acceptance | No completed shared execution record is claimed by this update. |
-| Publication to main | Still pending in the checked revisions. |
+| Team 1 tutorial-safe enemy | Not integrated into this checked main build; the current enemy is ordinary bone_crawler. |
+| Latest-build integrated manual acceptance | Shared T1-T12 execution results remain NOT TESTED in the acceptance page at the time of this update. |
+| Publication to main | Completed through #418 on 7 October 2026. |
+| Personal PR review | No formal review submissions found on #399/#401 at the time of this update; independent post-merge checking remains useful. |
+| Scene-level follow-up | Queued outcome navigation and tutorial item-inventory isolation require fixes/verification; see below. |
 
 ## Player Flow and Step Sequence
 
@@ -66,7 +72,7 @@ After HEALTH, the normal route goes directly to FREE_PLAY. BUFFS, CARD_DRAW and 
 
 ## Main Classes
 
-Source files are under `source/core/src/main/com/csse3200/game/tutorial/` on the [group branch](https://github.com/UQcsse3200/2026-studio-3/tree/Feature-2-Sprint3-TutorialTooltips/source/core/src/main/com/csse3200/game/tutorial).
+Source files are under `source/core/src/main/com/csse3200/game/tutorial/` in the [published main build](https://github.com/UQcsse3200/2026-studio-3/tree/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5/source/core/src/main/com/csse3200/game/tutorial). The group branch remains an integration reference.
 
 | Class | Responsibility |
 | --- | --- |
@@ -121,7 +127,11 @@ The component binds successful-play, phase-change and battle-end listeners. It p
 
 In reference mode, victory/defeat clears the view and the scene's separate battle-end listener owns navigation. Voluntary cancellation uses the component's deferred completion path. Component dispose()/controller close() are silent and idempotent, remove only this guide's observers, and cancel this component's own queued completion.
 
-That component protection does **not** prove every scene callback is guarded. The current BattleScreen battle-end runnable has no explicit disposed/transition-once guard; verify stale/duplicate scene navigation with Guoqing before final acceptance. This is a code-review risk, not a manually reproduced failure in this update.
+That component protection does **not** prove every scene callback is guarded. In the checked main build, the separate [BattleScreen battle-end listener](https://github.com/UQcsse3200/2026-studio-3/blob/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5/source/core/src/main/com/csse3200/game/screens/BattleScreen.java#L397) queues `onTutorialFinished` without an explicit disposed/transition-once guard. A callback queued before exit can still attempt navigation afterward. Guoqing and Joel should coordinate a screen-level guard and listener cleanup; Zixuan can support the regression tests. This is a static code-review finding, not a manually reproduced failure in this update.
+
+The [item-inventory wiring](https://github.com/UQcsse3200/2026-studio-3/blob/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5/source/core/src/main/com/csse3200/game/screens/BattleScreen.java#L461) also passes `game.getRunState()` to `InventoryPopupComponent`, rather than the screen's temporary `runState`. This means tutorial isolation must not be claimed for every inventory interaction: an existing run's consumable items can be exposed to the tutorial. The screen owner should use the screen-scoped state and verify that tutorial use/exit leaves persistent inventory unchanged, while normal battles still use the real run.
+
+These findings are recorded in [the #418 review](https://github.com/UQcsse3200/2026-studio-3/pull/418#pullrequestreview-5437337261). Merging the PR does not resolve them. Follow-up evidence should link the fix commit, tests and actual acceptance results.
 
 The tutorial module does not own map-node completion, rewards, autosave or run reset. Joel and Guoqing own those routes.
 
@@ -145,6 +155,7 @@ Existing drawing and combat rules remain unchanged.
 | [PR #402](https://github.com/UQcsse3200/2026-studio-3/pull/402) | Guoqing's scene integration; PR-head unit-test and formatting workflows passed. |
 | [PR #410](https://github.com/UQcsse3200/2026-studio-3/pull/410) | Jun's reference route, damage gating, optional End Turn and UI tests; PR-head workflows passed. |
 | [PR #412](https://github.com/UQcsse3200/2026-studio-3/pull/412) / [#414](https://github.com/UQcsse3200/2026-studio-3/pull/414) | Later UI integration; PR-head unit-test and formatting workflows passed. |
+| [PR #418](https://github.com/UQcsse3200/2026-studio-3/pull/418) | Published the integrated tutorial to main. The PR records 2,034 passing core tests and desktop compilation; its checked head has successful Game Unit Tests, Java Format, Javadoc Test Build and SonarCloud workflows. These are retained records, not new local executions for this Wiki update. |
 
 The 84/85 counts describe historical focused runs, including related battle and game tests. They are not tutorial-only counts or fresh executions. No tests or manual gameplay were rerun for this Wiki update. Distinguish legacy-sequence coverage from the active reference route. Component queued-callback tests do not automatically cover the separate BattleScreen callback.
 
@@ -154,7 +165,7 @@ Run from `source` with the project's JDK 21 setup:
 .\gradlew.bat :core:test --tests "com.csse3200.game.tutorial.*" --tests "com.csse3200.game.components.combat.BattleControllerTest" --tests "com.csse3200.game.components.battle.BattleActionsTest" --tests "com.csse3200.game.GdxGameTest" spotlessCheck --offline --console plain --max-workers=2
 ```
 
-The offline flag assumes dependencies are already cached. Test sources are available in the [tutorial test directory](https://github.com/UQcsse3200/2026-studio-3/tree/Feature-2-Sprint3-TutorialTooltips/source/core/src/test/com/csse3200/game/tutorial).
+The offline flag assumes dependencies are already cached. Test sources are available in the [published tutorial test directory](https://github.com/UQcsse3200/2026-studio-3/tree/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5/source/core/src/test/com/csse3200/game/tutorial).
 
 | Test class | Coverage |
 | --- | --- |
@@ -164,14 +175,25 @@ The offline flag assumes dependencies are already cached. Test sources are avail
 | `BattleTutorialComponentTest` | View wiring; deferred completion; cleanup before callback; disposal cancelling queued navigation; stale callbacks; duplicate creation. |
 | `BattleTutorialBattleIntegrationTest` | Real `BattleController`/card-play integration: insufficient energy does not advance, valid play and End Turn do, and cleanup preserves other observers. |
 
-Manual step-progression and cleanup scenarios are recorded in [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan). The full graphical sequence and final positioned UI are **NOT TESTED** in this documentation update.
+Manual step-progression and cleanup scenarios are recorded in [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan). That page still has no completed T1-T12 execution record for the published main build. No new manual PASS is claimed by this documentation update. Record the exact tested commit, date/environment, actual result, and screenshots or logs before updating a scenario's status.
+
+In addition to the existing plan, retain focused regressions for:
+
+- A victory callback queued before tutorial screen disposal: draining the queue must not navigate from the old screen.
+- Exit Tutorial and victory occurring together: at most one transition/new run is allowed.
+- An existing normal run with consumable inventory: entering, using items in, and leaving the tutorial must not consume persistent items; verify normal-battle inventory still works.
+
+## Independent Review
+
+#418 has formal approvals from other contributors, including Team 1, and a Comment review identifying the scene-level issues above. This is group integration review evidence, not a substitute for inspecting each personal change. #399/#401 currently have no formal review submissions. Reviewers should check the controller/action gates, prompt mapping, listener cleanup and tests, and describe any later inspection as **post-merge review**, not a pre-merge approval.
 
 ## Remaining Integration Work
 
-- Zixuan and Guoqing: execute and record the current reference route, rejected actions, optional End Turn, early outcomes, exits and repeat entry.
-- Guoqing, with Zixuan supporting tests: verify scene-level stale/duplicate outcome handling and state cleanup.
-- Jun: retain final highlight, drag/hover and window-size checks for the integrated build.
-- Team 2: sync newer main changes, obtain independent review, run final regressions and publish to main.
+- Zixuan and Guoqing: execute and record the current reference route, rejected actions, optional End Turn, early outcomes, exits and repeat entry against the published main build.
+- Guoqing and Joel, with Zixuan supporting tests: resolve and verify scene-level stale/duplicate outcome navigation and tutorial item-inventory isolation.
+- Jun: retain final highlight, drag/hover and window-size checks for the published build.
+- Zixuan: request independent checking of #399/#401 and update this page with actual review/fix evidence when available.
+- Team 2: keep documentation, feature/task statuses and acceptance evidence aligned with #418's completed main integration; rerun relevant regressions after follow-up fixes.
 - Next Sprint: connect Buff/status, drawing/draw-pile and full win/loss lessons with prompts, highlights and progression tests.
 - Later Team 1 integration: safe tutorial enemy, reachable victory and isolation from ordinary battles.
 - Do not mark unexecuted manual tests or later work as complete.
@@ -180,7 +202,8 @@ Manual step-progression and cleanup scenarios are recorded in [Tutorial Acceptan
 
 - [Feature overview and ownership](New-Player-Battle-Tutorial-and-Contextual-Event-Help)
 - [Tutorial acceptance scenarios and execution record](Tutorial-Acceptance-Test-Plan)
-- [Repository integration contract](https://github.com/UQcsse3200/2026-studio-3/blob/3f880bd8ea24cb75738d39700aaf9fc48b23f05d/docs/tutorial/battle-tutorial-integration.md)
+- [Repository integration contract in the published build](https://github.com/UQcsse3200/2026-studio-3/blob/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5/docs/tutorial/battle-tutorial-integration.md) - the Wiki records the later main-publication status and outstanding scene findings separately.
 - [PR #399 - Step controller and guidance interface](https://github.com/UQcsse3200/2026-studio-3/pull/399)
 - [PR #401 - Reviewed play-card prompt and drawing-step name](https://github.com/UQcsse3200/2026-studio-3/pull/401)
 - [PR #402 - Guoqing's tutorial scene integration](https://github.com/UQcsse3200/2026-studio-3/pull/402)
+- [PR #418 - Tutorial group integration into main](https://github.com/UQcsse3200/2026-studio-3/pull/418)
