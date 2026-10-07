@@ -217,7 +217,7 @@ Record the tester, build/commit, date, actual result and evidence reference for 
 
 ## Video Evidence
 
-The pre-Sprint-3 recording predates the discovered-only list rule and must not be used as evidence for M02 or M03. Record a new walkthrough from the PR #405 `main` build, identify the tested commit, and attach it here after manual execution.
+The pre-Sprint-3 recording predates the discovered-only list rule and must not be used as evidence for M02 or M03. Record a new walkthrough from the current `main` build after PR #409, identify the tested commit, and attach it here after manual execution.
 
 ### V01: Sprint 3 Discovered-Only Bestiary Demonstration
 
