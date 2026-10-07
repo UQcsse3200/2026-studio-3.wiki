@@ -7,6 +7,14 @@
 
 This feature introduces an optional tutorial battle for new players and contextual help for selected non-battle encounters. This page provides the overall scope, player flow, documentation ownership, and integration responsibilities. Each contributor maintains the implementation details and test evidence in their own linked page.
 
+## Scope Update - 7 October 2026
+
+The original plan included dedicated Buff/status, drawing/draw-pile and full battle win/loss-rule teaching. The team has decided to add these lessons in the **next Sprint**. Prepared shared text and legacy step definitions do not mean those lessons are delivered in the current player-facing route. Existing combat mechanics remain unchanged.
+
+The current route covers the hand, Card Inventory, energy, cost, the highlighted Strike, resolved damage/enemy stats, used-card cooldown, optional End Turn and health, followed by free play. Jun's positioned guidance is now integrated (#410, #412); #414 adds later scene polish. The [steps page](Battle-Tutorial-Steps-and-Progression) and [acceptance plan](Tutorial-Acceptance-Test-Plan) describe this active reference route.
+
+The checked group build is [3f880bd8](https://github.com/UQcsse3200/2026-studio-3/commit/3f880bd8ea24cb75738d39700aaf9fc48b23f05d). Final latest-build manual acceptance, independent review and publication of this tutorial feature to main remain pending. Team 1's safe-enemy behaviour is separate later integration under #365; the current ordinary enemy does not establish the no-player-death guarantee.
+
 ## Intended Player Flow
 
 ### New Game and Tutorial Choice
@@ -15,15 +23,15 @@ This feature introduces an optional tutorial battle for new players and contextu
 2. A dialog offers **Enter Tutorial** and **Skip Tutorial**.
 3. **Skip Tutorial** starts a fresh normal run, including the opening narration and map.
 4. **Enter Tutorial** opens a dedicated tutorial battle without requiring the player to select a map node.
-5. Completing the tutorial or selecting **Exit Tutorial** transitions into a fresh normal run.
+5. Winning the tutorial or selecting **Exit Tutorial** transitions into a fresh normal run through opening narration and then the Map. ESC exit returns to the main menu; loss against the current ordinary enemy also returns to the main menu. Early victory can end teaching before every explanation is visited.
 
 The tutorial battle should remain separate from normal map progression, battle rewards, and run state.
 
 ### Battle Tutorial
 
-The tutorial explains the player's hand, card costs, energy, health, status effects, card drawing, turn structure, and battle outcomes.
+The current tutorial explains the hand, Card Inventory, costs, energy, resolved attacks, used-card availability, optional End Turn and health. Dedicated status-effect, drawing and full outcome lessons are deferred as described above.
 
-Instruction steps should respond to real gameplay actions, including successfully playing a card and ending the player's turn. The guidance interface displays the current instruction and highlights relevant battle elements.
+The play-card step responds to a successful play of the highlighted demonstration Strike. End Turn may be performed or skipped in this version. The guidance interface displays the current instruction and highlights relevant battle elements.
 
 ### Contextual Event Help
 
