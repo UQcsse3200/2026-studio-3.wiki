@@ -47,38 +47,35 @@ All four event names are `public static final` constants on `PauseMenuDisplay`, 
 
 ## Event flow
 
-All three components share one entity `EventHandler`. The frontend (Input, Display) never calls the backend directly — it only fires/receives events, and the backend (Actions, service) reacts to them.
+All pause-menu components live on **one** UI entity, so they share a single `EventHandler`. The
+frontend (Input, Display, Pause button) only fires/receives events; the backend (Actions, services)
+reacts. `PauseMenuFactory` wires everything, including the extra listeners for Save & Load and audio.
+
+`PAUSE_EVENT` is the clearest example of the fan-out, one key press reaches four listeners:
+- `PauseMenuDisplay` shows the overlay,
+- `PauseMenuActions` pauses `GamePauseService` (time scale → 0),
+- `PauseButtonDisplay` hides the on-screen button,
+- `AudioService` switches to the pause music.
+
+`RESUME_EVENT` reverses all four. `SAVE_LOAD_EVENT` is routed to `SaveLoadPanel.show()` by a listener
+the factory registers, and the `nav*` events are handled inside `PauseMenuDisplay` for keyboard focus.
 
 ```mermaid
-flowchart TD
-    Player([Player])
+flowchart LR
+    Esc([Escape]) --> Input[PauseMenuInput]
+    Btn[PauseButtonDisplay] -- pause --> EH{{shared EventHandler}}
+    Input -- pause / nav* --> EH
+    Display[PauseMenuDisplay] -- resume / saveLoad / settings / exitToMenu / quit --> EH
 
-    subgraph FE["Frontend"]
-        Input["PauseMenuInput"]
-        Display["PauseMenuDisplay"]
-    end
+    EH -- pause/resume --> Display
+    EH -- "pause/resume/settings/exitToMenu/quit" --> Actions[PauseMenuActions]
+    EH -- pause/resume --> Btn
+    EH -- pause/resume --> Audio[AudioService]
+    EH -- saveLoad --> Save[SaveLoadPanel]
+    EH -- "nav*" --> Display
 
-    subgraph BE["Backend"]
-        Actions["PauseMenuActions"]
-        Pause["GamePauseService"]
-    end
-
-    Bus{{"Entity events (shared EventHandler)"}}
-    Game(["GdxGame"])
-    Time(["GameTime"])
-
-    Player -->|"Esc"| Input
-    Player -->|"Resume / Settings / Return then Confirm"| Display
-
-    Input -->|"pause"| Bus
-    Display -->|"resume / settings / exitToMenu"| Bus
-
-    Bus -->|"pause: open / resume: close"| Display
-    Bus -->|"pause / resume / settings / exitToMenu"| Actions
-
-    Actions -->|"pause() / resume()"| Pause
-    Actions -->|"exitToMenu: setScreen(MAIN_MENU)"| Game
-    Pause -->|"timeScale 0 or 1"| Time
+    Actions --> Pause[GamePauseService]
+    Actions --> Game[GdxGame exit / setScreen]
 ```
 
 A pause-then-resume interaction over time:
@@ -86,24 +83,32 @@ A pause-then-resume interaction over time:
 ```mermaid
 sequenceDiagram
     actor Player
-    participant Input as PauseMenuInput
-    participant Bus as Entity events
+    participant Src as Input / Pause button
+    participant Bus as EventHandler
     participant Display as PauseMenuDisplay
     participant Actions as PauseMenuActions
     participant Pause as GamePauseService
 
-    Player->>Input: press Esc
-    Input->>Bus: fire "pause"
-    Bus->>Display: pause -> show overlay (toFront)
-    Bus->>Actions: pause -> GamePauseService.pause() (timeScale 0)
-
-    Player->>Display: click Resume
+    Player->>Src: Escape / click Pause
+    Src->>Bus: fire "pause"
+    Bus->>Display: pause
+    Display->>Display: showMenu()
+    Bus->>Actions: pause
+    Actions->>Pause: pause()
+    Note over Bus: also hides the Pause button<br/>and plays pause music
+    Player->>Display: click "Save & Load"
+    Display->>Bus: fire "saveLoad"
+    Note over Bus: SaveLoadPanel.show()
+    Player->>Display: click "Resume"
     Display->>Bus: fire "resume"
-    Bus->>Display: resume -> hide overlay
-    Bus->>Actions: resume -> GamePauseService.resume() (timeScale 1)
+    Bus->>Display: resume
+    Display->>Display: hideMenu()
+    Bus->>Actions: resume
+    Actions->>Pause: resume()
+    Note over Bus: also shows the Pause button<br/>and resumes music
 ```
 
-## `PauseMenuDisplay` — the overlay
+## `PauseMenuDisplay` (the overlay)
 
 - Extends `UIComponent`; adds a root `Table` (`setFillParent(true)`) to the stage at UI layer 2 (`Z_INDEX = 2f`).
 - **Dimmed background:** a generated 1×1 black texture at 70% opacity (`BACKGROUND_OPACITY`) stretched across the root table, no image asset.
@@ -114,9 +119,9 @@ sequenceDiagram
 - **Input blocking:** the root table is `Touchable.enabled` with an `InputListener` that consumes `touchDown` and `scrolled` while the overlay is visible, so clicks/scroll don't fall through to the gameplay UI behind it. Combined with `toFront()` on show, the overlay sits above everything and only its own buttons are interactive.
 - **Visibility model:** starts hidden. `PAUSE_EVENT` → `showMenu()` (reset to the pause buttons, `setVisible(true)`, `toFront()`). `RESUME_EVENT` → `hideMenu()` (dismiss the dialog, reset to the pause buttons, `setVisible(false)`).
 
-## `PauseMenuInput` — the Escape key
+## `PauseMenuInput` (the Escape key)
 
-- Extends `InputComponent` with priority **100** — above the gameplay and debug input handlers, so their shortcuts can't leak through while the menu is up.
+- Extends `InputComponent` with priority **100**, above the gameplay and debug input handlers, so their shortcuts can't leak through while the menu is up.
 - `keyDown(ESCAPE)` → fires `PAUSE_EVENT` and returns `true` (consumed).
 - While paused, `keyDown` / `keyTyped` / `keyUp` all return `true` (checked via `GamePauseService.isPaused()`), swallowing gameplay input behind the overlay.
 
@@ -128,14 +133,14 @@ reappears on resume, and its label is scaled to fit the frame (`BUTTON_WIDTH` 17
 0.6). The full-screen container is `Touchable.childrenOnly`, so only the button catches clicks.
 
 Placement is configurable via `Align` and set per screen by the factory (see Wiring):
-- **Battle / Encounter** — top-right (default)
-- **MainGame** — top-left
-- **Map** — *no* on-screen button (it didn't fit the map HUD); Escape still opens the menu.
+- **Battle / Encounter**: top-right (default)
+- **MainGame**: top-left
+- **Map**: *no* on-screen button (it didn't fit the map HUD); Escape still opens the menu.
 
 ### Save / Load from the pause menu
 
 A **Save & Load** button fires `SAVE_LOAD_EVENT`, which opens the reusable `SaveLoadPanel`
-(`components/save`) as an *in-place overlay* — no screen switch, so the run is never disposed. The
+(`components/save`) as an *in-place overlay*, no screen switch, so the run is never disposed. The
 factory builds the panel from the current run state, starts it hidden, and its Back button hides it
 again to return to the pause buttons.
 
@@ -165,7 +170,7 @@ The overlay is dimmed with `MenuTheme.deepPlum()` at `OVERLAY_OPACITY` (0.7), th
 
 ### Wiring the pause menu into a screen
 
-Screens no longer add the components by hand — `PauseMenuFactory` assembles the whole cluster
+Screens no longer add the components by hand, `PauseMenuFactory` assembles the whole cluster
 (display + input + actions + save panel + optional pause button), wires the events, and registers a
 `GamePauseService` if the screen hasn't:
 
@@ -174,9 +179,9 @@ Screens no longer add the components by hand — `PauseMenuFactory` assembles th
     savePanel.hide(); // save overlay starts hidden
 
 Overloads:
-- `attach(uiEntity, game)` — top-right pause button.
-- `attach(uiEntity, game, align)` / `attach(uiEntity, game, align, edgePad)` — pick the corner.
-- `attachWithoutButton(uiEntity, game)` — Escape-only, no on-screen button (used by the Map).
+- `attach(uiEntity, game)`: top-right pause button.
+- `attach(uiEntity, game, align)` / `attach(uiEntity, game, align, edgePad)`: pick the corner.
+- `attachWithoutButton(uiEntity, game)`: Escape-only, no on-screen button (used by the Map).
 
 Currently wired into: **BattleScreen** and **EncounterScreen** (top-right), **MainGameScreen**
 (top-left), and **MapScreen** (no button, Escape only).
@@ -187,14 +192,14 @@ Currently wired into: **BattleScreen** and **EncounterScreen** (top-right), **Ma
 - Buttons: shared `flat-earth` skin `TextButton`s, stacked and centered, 15px gap.
 - Settings subview: `"title"`-style label + Back button.
 - Confirm dialog: default skin `Dialog`, centered, Confirm + Cancel (10px pad).
-- Styling uses the shared skin only — no custom PNG yet. A themed panel / caution styling for the confirm dialog is a possible enhancement.
+- Styling uses the shared skin only, no custom PNG yet. A themed panel / caution styling for the confirm dialog is a possible enhancement.
 
 ### Frontend tests
 
 Headless (`GameExtension` + a real `Stage` backed by a mocked `SpriteBatch`; buttons are "clicked"
 via `actor.fire(new ChangeListener.ChangeEvent())`, nav keys via a `nav(event)` helper).
 
-**`PauseMenuDisplayTest`** — starts hidden; pause opens and is idempotent; Resume hides and fires
+**`PauseMenuDisplayTest`**, starts hidden; pause opens and is idempotent; Resume hides and fires
 `resume`; Save & Load fires `saveLoad`; Settings opens the in-pause settings view and Back returns;
 Resume closes the settings view too; the overlay is touchable and blocks underlying actors; Return
 to Main Menu shows the dialog and only fires `exitToMenu` on Confirm (Cancel dismisses); Quit shows
@@ -204,11 +209,11 @@ the second; Nav-Up wraps to the last; Nav-Select activates the focused button; N
 mode does nothing; mouse movement clears keyboard focus; keyboard navigating into Settings opens the
 view and reaches all settings actions; Nav-Back returns from settings and cancels the confirm dialog.
 
-**`PauseMenuInputTest`** — Escape fires `pause` and is consumed; other keys ignored when not paused;
+**`PauseMenuInputTest`**, Escape fires `pause` and is consumed; other keys ignored when not paused;
 other keys consumed while paused; arrows/Enter fire the `nav*` events while paused; Escape while
 paused fires `navBack` (not `pause`); priority is above gameplay/debug input.
 
-**`PauseButtonDisplayTest`** — the button starts visible; clicking it fires `pause`; it hides while
+**`PauseButtonDisplayTest`**, the button starts visible; clicking it fires `pause`; it hides while
 paused and reappears on resume.
 ## Extending the UI
 
@@ -218,7 +223,107 @@ paused and reappears on resume.
 
 ## Backend Structure
 ## UML Diagram
-<img width="702" height="494" alt="Pause Menu UML" src="https://github.com/user-attachments/assets/a0aed435-a7b2-4193-b474-8e9b69db9b1e" />
+
+```mermaid
+classDiagram
+    class GamePauseService {
+        -PAUSED_TIME_SCALE : float
+        -RUNNING_TIME_SCALE : float
+        -timeSource : GameTime
+        -paused : boolean
+        +GamePauseService(GameTime)
+        +pause() void
+        +resume() void
+        +isPaused() boolean
+    }
+    class PauseMenuActions {
+        -logger : Logger
+        -game : GdxGame
+        +PauseMenuActions(GdxGame)
+        +create() void
+        -onResume() void
+        -onSettings() void
+        -onExitToMenu() void
+        -onQuit() void
+        -onPause() void
+        -getPauseService() GamePauseService
+    }
+    class PauseMenuInput {
+        -PAUSE_INPUT_PRIORITY : int
+        +PauseMenuInput()
+        +keyDown(int) boolean
+        +keyTyped(char) boolean
+        +keyUp(int) boolean
+        -isPaused() boolean
+    }
+    class PauseMenuDisplay {
+        +RESUME_EVENT : String
+        +SAVE_LOAD_EVENT : String
+        +SETTINGS_EVENT : String
+        +EXIT_TO_MENU_EVENT : String
+        +QUIT_EVENT : String
+        +PAUSE_EVENT : String
+        +NAV_UP_EVENT : String
+        +NAV_DOWN_EVENT : String
+        +NAV_SELECT_EVENT : String
+        +NAV_BACK_EVENT : String
+        -saveEnabled : boolean
+        -focusables : List~TextButton~
+        -focusedIndex : int
+        -settingsPanel : SettingsPanel
+        +PauseMenuDisplay()
+        +PauseMenuDisplay(boolean)
+        +create() void
+        +draw(SpriteBatch) void
+        +getZIndex() float
+        +dispose() void
+        -showMenu() void
+        -hideMenu() void
+        -showSettings() void
+        -showPauseButtons() void
+        -showConfirm(String, Runnable) void
+        -focusNext() void
+        -focusPrevious() void
+        -activateFocused() void
+        -navigateBack() void
+    }
+    class PauseButtonDisplay {
+        -BUTTON_WIDTH : float
+        -BUTTON_HEIGHT : float
+        -LABEL_SCALE : float
+        -align : int
+        -edgePad : float
+        -pauseButton : TextButton
+        +PauseButtonDisplay()
+        +PauseButtonDisplay(int)
+        +PauseButtonDisplay(int, float)
+        +create() void
+        +draw(SpriteBatch) void
+        +getZIndex() float
+        +dispose() void
+        -show() void
+        -hide() void
+    }
+    class PauseMenuFactory {
+        -SAVE_SLOT_IDS : List~Integer~
+        +attach(Entity, GdxGame) SaveLoadPanel
+        +attach(Entity, GdxGame, int) SaveLoadPanel
+        +attach(Entity, GdxGame, int, float) SaveLoadPanel
+        +attachWithoutButton(Entity, GdxGame) SaveLoadPanel
+        -ensurePauseService() void
+        -loadMenuAssets() void
+        -buildSavePanel(GdxGame) SaveLoadPanel
+    }
+    PauseMenuActions --> GamePauseService
+    PauseMenuInput ..> GamePauseService
+    PauseMenuDisplay --> SettingsPanel
+    PauseMenuFactory ..> PauseMenuDisplay
+    PauseMenuFactory ..> PauseMenuInput
+    PauseMenuFactory ..> PauseMenuActions
+    PauseMenuFactory ..> PauseButtonDisplay
+    PauseMenuFactory ..> SaveLoadPanel
+    PauseMenuFactory ..> GamePauseService
+```
 
 ### `GamePauseService`
 `GamePauseService` owns the paused state of the game.
