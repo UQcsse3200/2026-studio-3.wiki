@@ -2,7 +2,7 @@
 
 ## Version and purpose
 
-This guide documents the current battle tutorial after [PR #424](https://github.com/UQcsse3200/2026-studio-3/pull/424) was merged into main at [ff81a12a](https://github.com/UQcsse3200/2026-studio-3/commit/ff81a12a). These nine supplied gameplay screenshots show the latest main test build on 8 October 2026, replacing the historical PR #410 images as this page's visual reference.
+This guide documents the current battle tutorial after [PR #424](https://github.com/UQcsse3200/2026-studio-3/pull/424) was merged into main at [ff81a12a](https://github.com/UQcsse3200/2026-studio-3/commit/ff81a12a). These ten supplied gameplay screenshots show the latest main test build on 8 October 2026, replacing the historical PR #410 images as this page's visual reference.
 
 Short prompts sit beside the relevant controls. Gold outlines and arrows identify each target; a dim layer reduces distractions. The tutorial reuses the existing battle system rather than calculating separate damage, Energy or turn rules.
 
@@ -56,7 +56,9 @@ After Strike resolves, the prompt highlights the enemy's actual Health bar. The 
 
 Armour is explained separately after enemy Health: **“Armour reduces incoming damage.”** The tutorial targets the enemy Armour display, rather than combining it with the Health outline. A zero-Armour display may be shown during this lesson without changing combat state.
 
-No screenshot of this separate lesson was supplied. The blue shield symbol above the enemy in other captures is not used as a substitute screenshot. The current route does not introduce an Enemy Intent lesson.
+The screenshot shows a separate gold outline around the enemy's Armour icon, with an arrow from the prompt. It is distinct from the Health bar and the blue shield symbol above the enemy. The current route does not introduce an Enemy Intent lesson.
+
+![Enemy Armour guidance](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/tutorial-current-main/08-enemy-armour.png)
 
 ### 9. Player Health
 
@@ -99,7 +101,7 @@ gradlew.bat :core:test :desktop:classes formatCheck --rerun-tasks --offline --co
 
 **BUILD SUCCESSFUL: 2,051 core tests, zero failures, errors or skipped tests.** Desktop compilation, formatting and Git whitespace checks passed. Regression coverage includes Item Inventory ordering, numeric stat targets, live target placement and End Turn input handling. The restored tree was identical to the original repaired version; reverting and reapplying did not add unrelated changes.
 
-The captures document nine visible stages, not exhaustive acceptance of every window size, Exit path, separate Armour lesson or optional End Turn dismissal. These interactions still need manual checking. This guide does not claim a tutorial-only no-player-death guarantee or separate buff, draw and outcome lessons.
+The captures document all ten teaching stages, including the separate Armour lesson. They are not exhaustive acceptance of every window size, Exit path or optional End Turn dismissal. These interactions still need manual checking. This guide does not claim a tutorial-only no-player-death guarantee or separate buff, draw and outcome lessons.
 
 ## Compatibility update
 
