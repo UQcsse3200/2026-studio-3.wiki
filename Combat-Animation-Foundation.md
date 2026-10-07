@@ -79,7 +79,7 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 | **Two active statuses** | Two animated effects on an elliptical orbit | The red Vulnerable shield and purple Feeble effect move around the enemy while continuing their individual animations.(Only one of the possible two-status combinations is shown.) | <img width="216" alt="TWO_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/f9702cbe-7c4e-4b89-bbc8-3b9832dc550b" /> |
 | **Three active statuses** | Three animated effects on an elliptical orbit | Green Poison bubbles, the red Vulnerable shield and the purple Feeble effect move around the enemy, remaining upright as they animate. | <img width="216" alt="THREE_STATUS_EFFECTS" src="https://github.com/user-attachments/assets/1cbd946a-71b8-4b88-a096-1adb28f6065e" /> |
 
-## Effect Visual System
+## 8.Effect Visual System
 
 How a card effect becomes an on-screen animation.
 
