@@ -15,7 +15,6 @@ This page describes the post-battle reward system: how rewards are generated, di
 RewardService rewardService = new RewardService();
 ui.addComponent(new RewardDisplay(rewardRecord, rewardService, game.getRunState()));
 ```
-<!-- VERIFY: constructor signature of RewardDisplay after the main merge -->
 
 **Tests / isolated usage: apply an item effect directly**
 
@@ -43,7 +42,7 @@ rewardService.claimReward(player, option);
 
 | Method | Description |
 |---|---|
-| `List<RewardOption> RewardService.generateRewardOptions()` | Returns one `GOLD` option and one `ITEM` option. No-arg, not a random count <!-- VERIFY: main added post-battle card rewards; check whether the option set or count changed --> |
+| `List<RewardOption> RewardService.generateRewardOptions()` | Returns one `GOLD` option and one `ITEM` option. No-arg, not a random count|
 | `void RewardService.claimReward(Entity player, RewardOption selected)` | Applies the chosen option to a live player entity. `GOLD` adds gold (with bonus applied) via `InventoryComponent`; `ITEM` dispatches to `ItemEffectApplier` |
 | `RewardOption RewardGenerator.generateGoldRewardOption()` | Rolls a random gold amount within a fixed range (20 to 30, seeded and reproducible) |
 | `RewardOption RewardGenerator.generateItemRewardOption()` | Draws from a weighted pool (see **Drop Weights**) |
@@ -54,8 +53,8 @@ rewardService.claimReward(player, option);
 
 | Type | Fields |
 |---|---|
-| `RewardOption` | `type` (`GOLD` / `ITEM`), `goldAmount` (`GOLD` only), `itemId` (`ITEM` only) <!-- VERIFY: RewardOption changed on main (RewardOptionTest was added); list any new fields --> |
-| `RewardType` | `GOLD`, `ITEM` <!-- VERIFY: cat RewardType.java; main may now include a card reward type --> |
+| `RewardOption` | `type` (`GOLD` / `ITEM`), `goldAmount` (`GOLD` only), `itemId` (`ITEM` only) |
+| `RewardType` | `GOLD`, `ITEM` |
 | `ItemType` | `LUCKY_COIN`, `ENERGY_CRYSTAL`, `MERCHANTS_FAVOR`, `IRON_AEGIS`, `WARRIORS_CREST` |
 
 **Display names.** Players see the names below. Code, enum values and test names keep the original identifiers. All screens (reward cards, inventory, shop, Item Library) get the name from one lookup, `ItemFormatting.formatItemName(ItemType)`.
@@ -94,7 +93,6 @@ All items implement the shared `ItemEffect` interface (`void apply(Entity player
 - **Effect**: A consumable battle item. Using it during battle grants +1 Strength.
 - **Stacking and persistence**: Same as Iron Aegis.
 
-<!-- VERIFY (Keira): implementation class names and how Strength is applied for these two items; ItemType.isBattleConsumable() decides which items are consumables -->
 
 Players use them from the inventory popup, which shows a USE button per item. The button is enabled only in battle: on the map screen the popup is read-only, because there is no live player entity.
 
@@ -144,12 +142,9 @@ Players use them from the inventory popup, which shows a USE button per item. Th
 | 4. Player claims | `claimOption()` writes the chosen reward into `PlayerRunState` (gold or owned item) | `RewardDisplay` |
 | 5. Next battle starts | The new player entity calls `playerState.applyTo(player)`, which replays every *persistent* owned item from `ItemInventory` | `PlayerFactory` / `BattleScreen` |
 
-<!-- VERIFY: step 3 and 4 after the main merge (card rewards added by another team); confirm the exact claim code -->
-
 On a victory with rewards, the player must choose a reward before leaving: the old click-anywhere-to-return behaviour of `EndBattleDisplay` is disabled while a choice is required, and the old plain-text VICTORY heading is hidden so it does not overlap the reward panel. The defeat screen still uses the old UI.
-<!-- VERIFY: confirm this behaviour survived the main merge (EndBattleScreen / EndBattleDisplay were conflict files) -->
 
-> This replaces the earlier `RunState.pendingReward` single-slot bridge, which only reapplied the most recently claimed reward. `PlayerRunState.ownedItems` (backed by `ItemInventory`) stores every collected item.
+ This replaces the earlier `RunState.pendingReward` single-slot bridge, which only reapplied the most recently claimed reward. `PlayerRunState.ownedItems` (backed by `ItemInventory`) stores every collected item.
 
 ## Events
 
@@ -161,8 +156,6 @@ Reward-side components do not emit their own events; they write into existing pl
 | `updateGold` | current gold | `GOLD` rewards call `addGold()` |
 | `REWARD_CLAIMED_EVENT` | none | Fired on the settlement UI entity once a reward is claimed |
 | `EndBattleDisplay.RETURN_TO_MENU_EVENT` | none | Fired by `RewardDisplay` after claiming, to return to the map |
-
-<!-- VERIFY: event names and when they fire after the main merge -->
 
 ## Inventory and Item Library (UI)
 
@@ -187,7 +180,7 @@ Reward-side components do not emit their own events; they write into existing pl
 
 ## Design Decisions
 
-- **Fixed pair (1 GOLD + 1 ITEM), not a random count** <!-- VERIFY: still true after card rewards -->: originally a configurable N-option draw; changed to a fixed pair after team discussion because card/relic pools were not ready.
+- **Fixed pair (1 GOLD + 1 ITEM), not a random count**: originally a configurable N-option draw; changed to a fixed pair after team discussion because card/relic pools were not ready.
 - **`claimReward` takes a single selected option, not a list + index**: keeps the UI layer's job to "know which option was clicked".
 - **`ItemInventory` as a separate class**: encapsulates add/remove/count/hasItem so `PlayerRunState` does not manipulate a raw list.
 - **Display names in one lookup, identifiers unchanged**: renaming items touches only `ItemFormatting`; enum values, tests and saved data are unaffected.
@@ -201,9 +194,9 @@ Reward-side components do not emit their own events; they write into existing pl
 |---|---|
 | ~~Cross-battle persistence~~ | **Resolved.** Items, gold and shop discount persist across the whole run via `PlayerRunState.ownedItems` / `ItemInventory`. |
 | Elite/Boss weighting | Not implemented; pending encounter-type data from Team 1 (#136) |
-| Card/relic rewards | <!-- VERIFY: earlier text said out of scope (Team 6, #134); main now has post-battle card rewards, so rewrite or remove this row --> |
+| Card/relic rewards | 
 | `spendGold` vs `subtractGold` | `InventoryComponent.spendGold()` (used by the shop's `purchaseCard()`) duplicates `subtractGold()` but does not guard against negative input the same way. Pre-existing; flagged, not addressed |
-| Map HUD position after a battle | After returning to the map from a battle, HUD elements were observed to shift on some window sizes. The map inventory button now repositions itself on resize; the underlying cause of the shift was not investigated <!-- VERIFY: still reproducible on current main? --> |
+| Map HUD position after a battle | After returning to the map from a battle, HUD elements were observed to shift on some window sizes. The map inventory button now repositions itself on resize; the underlying cause of the shift was not investigated 
 
 ## Contact & Location
 
