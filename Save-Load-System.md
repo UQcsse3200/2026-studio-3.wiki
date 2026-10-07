@@ -235,16 +235,16 @@ Writes go to a temporary file first, are validated, then atomically replace the 
 
 The main menu has a load button, wired to `GdxGame.ScreenType.SAVE_LOAD` — `SaveLoadScreen` constructs a `SaveGameService` and `SaveGameRestoreService` from the current run's `RunState` and passes both into `SaveLoadPanel` (slot list, Save/Load/Delete buttons, status feedback). After a successful load, the panel navigates to `MAP` if a run is active, or back to `MAIN_MENU` otherwise.
 
-Team 4 (Jayden) is adding a Save and Load entry point to the in-game pause menu (#390), which embeds the same `SaveLoadPanel` in place and builds the same `SaveGameService` and `SaveGameRestoreService` wiring as the main screen. See [Cross-Team Notes](#cross-team-notes) for a real bug this surfaced and how it was fixed.
+Team 4 (Jayden) added a Save and Load entry point to the in-game pause menu in PR #390. It embeds the same `SaveLoadPanel` in place and builds the same `SaveGameService` and `SaveGameRestoreService` wiring as the main screen. PR #390 is now merged into `main`; see [Cross-Team Notes](#cross-team-notes) for a real bug this integration surfaced and how it was fixed.
 
 ## Menu Integration & Styling
 
 When Save/Load was tested against Team 4's new main menu, two real issues surfaced and were fixed:
 
 - **Crash on Load Game** — `SaveLoadScreen` never loaded `main_menu_background.png` into its `ResourceService` before `SaveLoadPanel` tried to use it, throwing `GdxRuntimeException: Asset not loaded`. Fixed with the same `loadAssets()`/unload pattern `MainMenuScreen` already used.
-- **Visual mismatch** — `SaveLoadPanel` was still using the default flat-earth skin (yellow background, stock green buttons) next to Team 4's themed menu. Rebuilt on `MenuTheme`: background/overlay match the main menu, and buttons are generated rounded-pill drawables (`Pixmap` + `NinePatch`) in exact `MenuTheme` colors — tinting the skin's pre-colored green pill texture produced inaccurate results, so pills are drawn from scratch instead.
-- **Resource lifetime** — the three distinct pill drawables (up/disabled share one color, down, over) are built once and reused across every button and every `refresh()` call. The original approach regenerated ~40 new 160×64 textures per save/load/delete action — an unbounded GPU memory leak caught in review.
-- Disabled buttons are intentionally styled identical to enabled ones (no dimmed state) — a deliberate visual-consistency choice, not an oversight.
+- **Visual mismatch** — `SaveLoadPanel` was still using the default flat-earth skin (yellow background, stock green buttons) next to Team 4's themed menu. The initial fix rebuilt the panel on `MenuTheme` with generated rounded-pill drawables; PR #304 later replaced those generated pills with the current `save_load_button_frame.png` artwork described below.
+- **Resource lifetime** — one cached `TextButton.TextButtonStyle` reuses the asset-managed frame and its state tints across every button and every `refresh()` call. The original approach regenerated ~40 new 160×64 textures per save/load/delete action — an unbounded GPU memory leak caught in review.
+- Disabled buttons use a dimmed frame and muted text while keeping the same themed artwork, so unavailable actions remain visually distinct without reverting to the stock skin.
 
 Later in Sprint 3 (PR #304, William), the procedurally-generated pills were replaced with real themed art assets for the Save/Load, Bestiary, and Card Library archive screens. The style is still cached once and reused (same principle as above), but the cache now holds a single `TextButton.TextButtonStyle` built from an asset-managed texture rather than three manually-generated `NinePatchDrawable`s — texture disposal is correctly left to the resource service's own lifecycle rather than manually disposed, since it's no longer a runtime-generated `Pixmap`.
 

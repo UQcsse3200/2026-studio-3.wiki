@@ -207,8 +207,8 @@ missing-field case through a real repository round trip.
 reachable. Before the fix (#315), the node stayed unselectable and the run could not progress.
 
 **Automated evidence:** `RunStateTest` covers the interrupted node, the unaffected normal restore,
-and the first-battle case. **Manual evidence:** [FILL attach a screenshot or short clip once run on
-`main`]. This scenario needs the pause-menu save (#390), so it is pending until that is in `main`.
+and the first-battle case. **Manual evidence:** Pending manual execution on the current `main` build.
+PR #390 is now merged, so this scenario is no longer blocked by the pause-menu save integration.
 
 ### Scenario 11 — Card discovery survives a load and never re-locks
 
@@ -220,8 +220,8 @@ and the first-battle case. **Manual evidence:** [FILL attach a screenshot or sho
 **Expected result:** loading an older save merges its card progress, so no discovered card is
 re-locked. Bestiary progress still follows the loaded save.
 
-**Automated evidence:** the card discovery tests (#379). **Manual evidence:** [FILL attach a
-screenshot or short clip].
+**Automated evidence:** the card discovery tests (#379). **Manual evidence:** Pending manual
+execution on the current `main` build.
 
 ---
 
@@ -236,5 +236,5 @@ screenshot or short clip].
 - Direct screenshot or video evidence is still required for Scenario 8's post-reward Autosave
   sequence. Automated coverage is complete, but this manual UI flow must not be claimed as run
   until it has actually been performed.
-- Scenarios 10 and 11 still need a manual run and a screenshot or clip. Scenario 10 depends on the
-  pause-menu save (#390) being in `main`.
+- Scenarios 10 and 11 still need a manual run and supporting evidence. PR #390 is already in
+  `main`, so Scenario 10 is ready to execute.

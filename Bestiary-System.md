@@ -1,6 +1,6 @@
 # Bestiary System
 
-**Team 5, Sprints 2–3** | Enemy definitions, discovery progress, Library UI and Save/Load integration | Merged to `main` through PR #405
+**Team 5, Sprints 2–3** | Enemy definitions, discovery progress, Library UI and Save/Load integration | Core integration merged through PR #405; discovery-only Library behaviour merged through PR #409
 
 The Bestiary is the game's progress-aware enemy encyclopedia. Team 1's enemy roster is the single source of truth for each enemy's combat facts **and** backstory description. Team 5 owns the discovery rules, Bestiary UI and persistence. For the player-facing roster and artwork, see [Enemy Bestiary](Enemy-Bestiary).
 
