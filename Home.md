@@ -60,6 +60,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Campfire and Elite Conditional Rewards](Campfire-and-Elite-Conditional-Rewards)
 
 ## Tutorials and Contextual Help (Team 2)
+* [Battle Tutorial Guidance UI](Battle-Tutorial-Guidance-UI) — Jun's PR #410 reference implementation, eight gameplay screenshots, implementation details and later UI compatibility notes.
 * [New Player Battle Tutorial and Contextual Event Help](New-Player-Battle-Tutorial-and-Contextual-Event-Help) — Feature overview, player flow, contributor documentation, and acceptance testing.
 * [Tutorial-Entry-and-Fresh-Run-Transition](https://github.com/UQcsse3200/2026-studio-3/wiki/Tutorial-Entry-and-Fresh-Run-Transition)
 
