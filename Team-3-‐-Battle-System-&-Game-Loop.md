@@ -53,6 +53,9 @@ At the start of each round, the enemies reveal what they plan to do. The player 
 
 At the start of each player turn, the battle controller updates the turn number. After the enemies finish acting, a “PLAYER TURN” banner displays that number. It fades in, stays briefly, and fades out. The banner does not appear on the first turn or after each card.
 
+## Enemy Turn Banner 
+When the player finishes their turn a "Enemy Turn" banner displays that the game transitions to the enemy's turn. The banner fades in, stays breifly, and fades out. 
+
 
 ## Main Components
 
