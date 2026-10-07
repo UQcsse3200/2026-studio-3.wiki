@@ -6,7 +6,7 @@
 **Integration task:** [#365](https://github.com/UQcsse3200/2026-studio-3/issues/365)<br>
 **Integration branch:** `Feature-2-Sprint3-TutorialTooltips`<br>
 **Step-progression scenarios contributed by:** Zixuan Yang (`@yangzixuan840-gif`)<br>
-**Last updated:** 6 October 2026
+**Last updated:** 7 October 2026
 
 ## Purpose and Scope
 
@@ -18,28 +18,32 @@ For implementation details and ownership, see [Battle Tutorial Steps and Progres
 
 ## Build and Environment
 
-- Reference group commit for this initial plan: [`040b37f0`](https://github.com/UQcsse3200/2026-studio-3/commit/040b37f077252088ce9160310eece10f00129527), including PRs #399, #401, and #402.
+- Reference group commit for this revision: [3f880bd8](https://github.com/UQcsse3200/2026-studio-3/commit/3f880bd8ea24cb75738d39700aaf9fc48b23f05d), including the reference guidance and latest #414 UI integration. Record a newer exact commit if testing after further integration.
 - Use JDK 21 and record the actual operating system, resolution, branch, and commit for every graphical test run.
-- The current scene uses ordinary `bone_crawler` and a temporary text view. Team 1's safe enemy is a later integration, not a prerequisite for testing today's step progression.
-- The current text view does not prove that Jun's final highlights are correctly placed.
+- The current scene uses ordinary `bone_crawler` and Jun's positioned BattleTutorialGuidanceView. Team 1's safe enemy is a later integration, not a prerequisite for testing today's step progression.
+- The positioned view is connected, but its latest-build alignment and interaction still require retained manual evidence.
 - Run the focused automated command from the implementation page before manual testing. A green test workflow is not a manual PASS.
+
+## Current Scope and Deferred Teaching
+
+The team will add dedicated Buff/status, drawing/draw-pile and full win/loss-rule lessons in the **next Sprint**. These are not required lessons on the current reference route and are not claimed as delivered. Existing combat mechanics remain unchanged. Prepared legacy text/steps do not establish graphical integration. Team 1's safe-enemy behaviour is separate later work; the current ordinary enemy has no no-player-death guarantee.
 
 ## Manual Acceptance Scenarios
 
 | ID | Actions | Expected result |
 | --- | --- | --- |
-| T1 | Select New Game, then Enter Tutorial. | The isolated battle opens without choosing a map node. The guide starts at `HAND` and uses the current scene's five-card hand. |
-| T2 | Use Continue through the information steps. | Order is HAND, CARD_COST, ENERGY, HEALTH, BUFFS, CARD_DRAW, BATTLE_OUTCOME_RULES, then PLAY_A_CARD. Each step uses its mapped text. |
-| T3 | At PLAY_A_CARD, attempt a card that fails validation, then play an affordable card successfully. | The rejected attempt does not advance. The successful play advances to END_TURN. Continue cannot bypass the action gate. |
-| T4 | At END_TURN, perform the real End Turn action. | The guide advances to FREE_PLAY on `PLAYER_END`, not from a UI-only Next action. |
-| T5 | During the information steps, play a card successfully and then end the turn; continue reading afterward. Separately repeat with End Turn before any successful play. | Completed actions in the correct order are remembered. End Turn before the successful play does not satisfy the later turn requirement. |
-| T6 | Win the tutorial, including a test where combat ends before all information steps are visited. | The outcome is handled once. Hints/listeners clear before navigation. The scene starts a fresh normal run; early victory does not leave a stuck guide or a second transition. |
-| T7 | Select Exit Tutorial while guidance is active; test repeated selection if possible. | Cancellation is reported once. The scene follows the fresh-run path. No old tutorial prompts appear on the map. |
-| T8 | Open the ESC pause menu and leave for the main menu. Start another game afterward. | Screen disposal clears the guide silently. No queued tutorial callback unexpectedly opens a new run after leaving the scene. |
-| T9 | Re-enter the tutorial after completing or exiting it. | Guidance starts at HAND again. Listeners, buttons, and outcomes are not duplicated. |
-| T10 | With the current ordinary enemy, lose the battle if reachable. | The defensive loss path returns to the main menu once and clears guidance. This test does not establish the future no-player-death guarantee. |
-| T11 | After Jun's view is integrated, resize the window and rebuild/change the hand. Check every requested highlight, including a status row with no active effect. | Highlight bounds follow live targets. Text remains readable; cards and End Turn remain usable. A missing target does not block progression. |
-| T12 | Select Skip Tutorial, then play a normal battle. Also play a normal battle after completing the tutorial. | Skip creates no tutorial guide. Normal battles have no leftover prompts or tutorial action gates; normal battle rules and transitions remain active. |
+| T1 | New Game -> Enter Tutorial. | Isolated battle without a map node; HAND shows the current five-card hand and positioned guidance. |
+| T2 | Continue through opening information. | HAND -> CARD_INVENTORY -> ENERGY -> CARD_COST -> PLAY_A_CARD. Shared/reference wording and highlights match the active route. Deferred lessons are not falsely expected here. |
+| T3 | Attempt invalid drops/rejected plays and another card, then successfully play the highlighted Strike. | Only the exact valid demonstration copy satisfies PLAY_A_CARD. CARD_ANIMATION waits for resolved HP loss, settled visuals and PLAYER_TURN before ENEMY_STATS. |
+| T4 | Continue ENEMY_STATS -> USED_CARD -> END_TURN. Test Continue and real End Turn separately. | Continue skips END_TURN to HEALTH. Real PLAYER_END enters ENEMY_ANIMATION, then settled return to PLAYER_TURN shows HEALTH. HEALTH -> FREE_PLAY removes teaching overlays while retaining Exit. |
+| T5 | Act during earlier explanations, then reach PLAY_A_CARD. | The reference gate is not bypassed by legacy early-action memory. Check the highlighted copy remains usable and the route does not become stuck. If combat ends early, use T6 rather than assuming all lessons were visited. |
+| T6 | Win, including victory before every explanation is visited. | Scene starts one fresh normal run through opening narration -> Map; guide/state clean up. Early victory is a terminal result, not proof of complete teaching. |
+| T7 | Exit Tutorial while guidance is active and during FREE_PLAY; repeat input if possible. | One fresh-run transition; no duplicated story, stale guide, tutorial rewards or tutorial state on the normal Map. |
+| T8 | ESC -> main menu. Also test screen disposal after a victory callback is queued, with a controlled integration test where necessary. | No old callback starts a new run after leaving. Component cleanup and the scene's separate callback must both be verified. Scene callback guarding is an outstanding code-review risk, not a reproduced manual failure here. |
+| T9 | Enter the tutorial again after completing/exiting it. | Starts at HAND with one set of listeners, controls and outcomes. |
+| T10 | Lose against the ordinary enemy if reachable. | Main menu fallback once and guide cleanup. This does not establish the later safe-enemy guarantee. |
+| T11 | Resize the integrated view, change the hand, hover/drag cards and check current highlights. | Current lesson targets remain aligned/readable and controls usable. Buff/draw-pile target acceptance belongs to the next-Sprint expansion. |
+| T12 | Skip Tutorial and play a normal battle; repeat after tutorial completion. | Fresh-run opening narration -> Map. Normal battle has no tutorial prompts/action gates and retains normal rules/transitions. |
 
 For the fresh-run checks in T6/T7, record health, deck, gold, and pending rewards before and after the transition. Tutorial changes must not carry into the normal run. Joel and Guoqing own that reset path; this plan checks that the guidance handoff does not interfere with it.
 
@@ -51,7 +55,7 @@ For the fresh-run checks in T6/T7, record health, deck, gold, and pending reward
 | --- | --- | --- | --- |
 | T1-T5 | NOT TESTED | Integrated graphical step sequence and action gates have no execution record on this page yet. | Pending screenshots/logs and tested commit. |
 | T6-T10 | NOT TESTED | Completion, exits, second entry, and loss fallback need a retained graphical execution record. | Pending screenshots/logs and tested commit. |
-| T11 | NOT TESTED | Final positioned guidance UI is still pending integration in the reference build. | Jun's UI integration and screenshots required. |
+| T11 | NOT TESTED | Positioned guidance is integrated; latest-build graphical acceptance has no retained execution record here. | Jun's visual checks, screenshots and tested commit required. |
 | T12 | NOT TESTED | Normal-game graphical regression needs a retained execution record. | Pending screenshots/logs and tested commit. |
 
 ## Automated Evidence
@@ -66,7 +70,7 @@ These are existing verification records, separate from the manual statuses above
 
 The 84/85 figures include the related BattleController, BattleActions, and GdxGame tests selected by the focused command. They are not tutorial-only test counts.
 
-The production-event regression `BattleTutorialBattleIntegrationTest` checks rejected play versus successful play, real End Turn, actual battle victory, and preservation of other observers after cleanup. Component tests also cover a disposed screen cancelling an already queued transition.
+The production-event regression BattleTutorialBattleIntegrationTest covers the original/default route and real battle events. Later reference-route tests must be distinguished from that legacy coverage. Component disposal tests cancel that component's queued completion; they do not automatically test BattleScreen's separate victory runnable. #410, #412 and #414 have passing PR-head unit-test and formatting workflows, but this does not change the manual statuses above.
 
 ## Remaining Team Sign-Off
 
@@ -75,3 +79,8 @@ The production-event regression `BattleTutorialBattleIntegrationTest` checks rej
 - Add Joel's entry/reset and Yihan's Dice/Fusion help results, with their own evidence.
 - After Team 1's later integration, add tests for player safety, reachable victory, and ordinary enemies retaining normal behaviour. Do not mark those guarantees passed for the current ordinary enemy.
 - Before final merge to `main`, retain the exact build, actual results, and evidence for outstanding acceptance criteria.
+
+
+## Next-Sprint Expansion
+
+Add dedicated Buff/status, drawing/draw-pile and full win/loss teaching with their real prompt/highlight/step wiring and execution records. Do not mark these future lessons PASS from prepared text alone. Preserve current NOT TESTED statuses until actual tests are performed.
