@@ -9,7 +9,7 @@ The battle player is an animated sprite that reacts to combat: it idles, plays a
 | Animation | Frames | Frame time | Length | Play mode | Trigger | Demo |
 |---|---|---|---|---|---|---|
 | **Idle** | 7 | 0.12 s | ~0.84 s | `LOOP` | On battle start, and whenever a one-shot animation finishes | <img width="454" alt="idle" src="https://github.com/user-attachments/assets/b208e89d-8416-4a43-9773-288b6158ff9e" /> |
-| **Hurt** | 6 | 0.08 s | ~0.48 s | `NORMAL` | `updateHealth` with **lower** health than before | <img width="454" height="354" alt="hurt" src="https://github.com/user-attachments/assets/afacaef6-6c6a-411d-a5f8-ef7880bade6e" /> |
+| **Hurt** | 6 | 0.08 s | ~0.48 s | `NORMAL` | `updateHealth` with **lower** health than before | <img width="454" alt="hurt" src="https://github.com/user-attachments/assets/afacaef6-6c6a-411d-a5f8-ef7880bade6e" /> |
 | **Attack** | 14 | 0.06 s | ~0.84 s | `NORMAL` | `playerAttack`, once per card that targets enemies | <img width="454" alt="attack" src="https://github.com/user-attachments/assets/e751e5c4-6731-4424-a5a3-72fb6b1e579f" /> |
 
 
