@@ -2,11 +2,20 @@
 
 **Team 2 — Sprint 3**  
 **Contributor:** Joel Zhan (@Joel9368)  
-**Task:** [#270 — Campfire and Elite Conditional Event Integration](https://github.com/UQcsse3200/2026-studio-3/issues/270)
+**Task:** [#270 — Campfire and Elite Conditional Event Integration](https://github.com/UQcsse3200/2026-studio-3/issues/270)  
+**Feature:** [#265 — Special Events, Conditional Rewards and Campfire](https://github.com/UQcsse3200/2026-studio-3/issues/265)  
+**Main integration:** [PR #361](https://github.com/UQcsse3200/2026-studio-3/pull/361), merged 4 October 2026  
+**Last updated:** 7 October 2026
 
 ## Overview
 
 My Sprint 3 contribution integrated the Campfire encounter and a hidden reward following an eligible Elite victory. The implementation connects to the existing Map, `RunState`, player state, card library, and persistent `PlayerDeck` for the current run.
+
+## Integration Status
+
+[PR #361](https://github.com/UQcsse3200/2026-studio-3/pull/361) merged the feature into `main` on 4 October 2026. It records the full Gradle suite and manual Campfire/Elite reward checks. The personal task and parent feature are closed.
+
+Jun's later Campfire scene refinements are separate contributions: [#323](https://github.com/UQcsse3200/2026-studio-3/pull/323), [#410](https://github.com/UQcsse3200/2026-studio-3/pull/410), and [#414](https://github.com/UQcsse3200/2026-studio-3/pull/414). The latter adds a rune-altar Upgrade entrance that delegates to the existing card-upgrade flow. These later changes are on the tutorial integration branch; recorded checks for #361 do not establish final graphical acceptance of those newer scenes.
 
 ## Encounter Flow
 
@@ -38,8 +47,8 @@ Map generation places one `CAMPFIRE` node on the high map layer, preferring to r
 
 The player has two actions:
 
-- **Rest** restores 30% of maximum HP, rounded to an integer and capped at maximum HP. The result updates the player state for the current run. Continue completes the node and returns to the Map.
-- **Forge** opens the shared card-upgrade interface for the current `PlayerDeck`. The player may upgrade one eligible card. The shared `PlayerDeckCardUpgradeCommitter` changes the selected card instance; Campfire does not implement a second set of upgrade rules. Confirming the upgrade completes the encounter. Closing the selection without confirming does not change the deck.
+- **Rest** restores 30% of maximum HP, rounded to an integer with a minimum requested heal of 1 HP, and capped at maximum HP. The result updates the player state for the current run. Continue completes the node and returns to the Map.
+- **Forge / Upgrade** opens the shared card-upgrade interface for the current `PlayerDeck`. The player may upgrade one eligible card. The shared `PlayerDeckCardUpgradeCommitter` changes the selected card instance; Campfire does not implement a second set of upgrade rules. Confirming the upgrade completes the encounter. Closing the selection without confirming does not change the deck.
 
 I implemented the Campfire map routing and Rest flow in [PR #285](https://github.com/UQcsse3200/2026-studio-3/pull/285), then connected Forge to the shared upgrade system in [PR #294](https://github.com/UQcsse3200/2026-studio-3/pull/294). Jun Xu later developed the scene-based Campfire presentation in [PR #323](https://github.com/UQcsse3200/2026-studio-3/pull/323).
 
@@ -74,15 +83,30 @@ I implemented the condition, Portal routing, Temple rewards, and run-state updat
 
 - [`NodePoolGeneratorTest`](https://github.com/UQcsse3200/2026-studio-3/blob/4ea11776a9d6870cbaa09489405ef050f539abd1/source/core/src/test/com/csse3200/game/maps/NodePoolGeneratorTest.java) includes a regression test for exactly one Campfire on the intended high layer.
 - [PR #285](https://github.com/UQcsse3200/2026-studio-3/pull/285) records formatting and automated-suite results, plus manual checks of Campfire entry and Rest, Portal and Temple navigation, and persistence of a Blessing of War card.
-- Forge integration is recorded in [PR #294](https://github.com/UQcsse3200/2026-studio-3/pull/294). The feature branch does not currently contain a dedicated automated end-to-end test for the Forge or Temple screens.
+- Forge integration is recorded in [PR #294](https://github.com/UQcsse3200/2026-studio-3/pull/294).
+- [PR #361](https://github.com/UQcsse3200/2026-studio-3/pull/361) records the final automated-suite run and manual Campfire entry, Rest, Forge confirmation/cancellation, eligible Elite Portal, Temple blessing choices, persistent rewards, and return to Map.
+- [EncounterSeedSaveTest](https://github.com/UQcsse3200/2026-studio-3/blob/3f880bd8ea24cb75738d39700aaf9fc48b23f05d/source/core/src/test/com/csse3200/game/save/EncounterSeedSaveTest.java) covers persistence/restoration of pending encounter reward state, including the Temple flag. This does not establish correctness of every on-screen reward interaction.
+- [PR #414](https://github.com/UQcsse3200/2026-studio-3/pull/414) records later Upgrade-entrance regression tests and group-suite checks by Jun. Final visual acceptance of the newer scene remains pending.
+- The recorded automated results are distinct from graphical end-to-end acceptance. Checks were not re-run for this documentation update.
 
-Useful follow-up regression cases are the Elite HP boundary immediately below and at 80%, Forge cancellation versus confirmation, and clearing the pending flag after either blessing. These are proposed tests, not claimed as completed tests.
+Useful focused automated follow-ups are the Elite HP boundary immediately below and at 80%, Forge cancellation versus confirmation, and clearing the pending flag after either blessing. This page does not claim those dedicated automated scenarios have passed. Manual Forge/reward-flow evidence is recorded separately in #361.
 
 ## Reflection
 
 The first Campfire implementation provided Rest while Forge awaited integration with the shared card-upgrade system. Connecting Forge through the existing selection and deck committer avoided duplicating upgrade rules and made the change apply to the run's `PlayerDeck`.
 
-The pending reward flag solved a similar integration problem in the Elite flow: the battle node must finish before the player moves through the Victory and Temple screens, but reward eligibility must remain available until the choice is resolved. The main remaining validation gap is focused automated coverage for the HP threshold and on-screen reward flows.
+The pending reward flag solved a similar integration problem in the Elite flow: the battle node must finish before the player moves through the Victory and Temple screens, but reward eligibility must remain available until the choice is resolved. Further validation should retain focused evidence for the HP threshold and reward-state cleanup, and repeat graphical regression after later scene integration.
+
+## Implementation Evidence
+
+| PR | Contribution |
+| --- | --- |
+| [#282](https://github.com/UQcsse3200/2026-studio-3/pull/282) | Joel: Elite eligibility, Portal routing, Temple rewards and persistent run-state changes. |
+| [#285](https://github.com/UQcsse3200/2026-studio-3/pull/285) | Joel: Campfire Map/Rest integration and Elite reward presentation. |
+| [#294](https://github.com/UQcsse3200/2026-studio-3/pull/294) | Joel: Forge integration with the shared persistent card-upgrade system. |
+| [#300](https://github.com/UQcsse3200/2026-studio-3/pull/300) | Joel: Portal/Temple presentation, blessing controls and card-selection UI polish. |
+| [#361](https://github.com/UQcsse3200/2026-studio-3/pull/361) | Final group feature integration into `main`, with recorded automated/manual verification. |
+| [#323](https://github.com/UQcsse3200/2026-studio-3/pull/323), [#410](https://github.com/UQcsse3200/2026-studio-3/pull/410), [#414](https://github.com/UQcsse3200/2026-studio-3/pull/414) | Jun: scene-based Campfire presentation and later refinements, preserving integration ownership above. |
 
 ## Related Pages
 
@@ -93,4 +117,4 @@ The pending reward flag solved a similar integration problem in the Elite flow: 
 
 ## AI Assistance Disclosure
 
-Chatgpt assisted with drafting and reviewing this Wiki page. Technical descriptions were checked against issue #270, the cited pull requests, and the Sprint 3 feature-branch source. Implementation ownership is attributed separately above.
+Chatgpt assisted with drafting and reviewing this Wiki page. Technical descriptions were checked against issue #270, the cited pull requests, and the relevant main/feature integration records. The 7 October documentation update also checked the later group source at `3f880bd8`; it does not claim a new full gameplay test run. Implementation ownership is attributed separately above.
