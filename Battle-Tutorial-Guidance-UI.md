@@ -1,13 +1,10 @@
 # Battle Tutorial Guidance UI
 
-**Owner:** [Jun Xu (@Josh-xxx)](https://github.com/Josh-xxx)  
-**Team:** Team 2, Studio 3 — Sprint 3  
-**Task:** [#369](https://github.com/UQcsse3200/2026-studio-3/issues/369)  
 **Reference implementation:** [PR #410](https://github.com/UQcsse3200/2026-studio-3/pull/410), commit [6799025e](https://github.com/UQcsse3200/2026-studio-3/commit/6799025e6c2ed8bbc997293d79e82370245a1a54).
 
 ## Version and purpose
 
-This page documents the preserved PR #410 tutorial presentation using screenshots supplied by Jun from the old-version demonstration. It is a historical implementation record, not a claim that these screenshots show the current main build. No game code was changed to prepare this page.
+This guide explains the preserved PR #410 tutorial presentation using gameplay screenshots. The images show the reference version, not the current main build.
 
 The tutorial places short instructions beside the relevant battle controls instead of using a large central tutorial panel. Gold outlines and arrows identify the current target, while a darkened background focuses attention. Players use the existing battle cards and controls; the tutorial does not implement a separate combat system.
 
@@ -63,13 +60,13 @@ The health label is highlighted, with a short warning explaining the effect of e
 
 The implementation also includes a used-card/cooldown explanation between enemy statistics and End Turn. No screenshot of that lesson was supplied in this set. These eight images show selected stages, not exhaustive evidence of every exit, outcome or window size.
 
-## Implementation and ownership
+## Implementation
 
 - `BattleTutorialGuidanceView`: positioned prompts, gold outlines/arrows, target bounds, dimming, input handling and Exit presentation.
 - `BattleTutorialView`: shared `bindActions`, `show` and `clear` presentation interface.
 - `BattleTutorialComponent`: connects the controller and view to the teaching battle.
-- `BattleTutorialController`: step progression and real action gates, owned by Zixuan.
-- `BattleTutorialPromptContent`: shared rule wording, contributed by Yihan.
+- `BattleTutorialController`: step progression and real action gates.
+- `BattleTutorialPromptContent`: shared rule wording.
 - `BattleScreen`: supplies live actors, the demonstration Strike identity and tutorial battle integration.
 
 Targets are resolved from live Stage actors. Card bounds account for movement, rotation and parent scaling. The hand uses one combined outline. A dim layer focuses attention and real target actors are redrawn above it. Prompts and Exit are rendered above the hand so card hover/drag cannot hide them. Placement tries alternative directions and clamps to the viewport; the drag prompt uses a stable upper anchor.
@@ -77,12 +74,6 @@ Targets are resolved from live Stage actors. Card bounds account for movement, r
 `clear()` removes tutorial overlays and input listeners without disposing the shared Stage. Normal battle rules, card costs and cooldowns remain owned by the existing combat system.
 
 Implementation details: [Battle tutorial integration contract at the reference commit](https://github.com/UQcsse3200/2026-studio-3/blob/6799025e6c2ed8bbc997293d79e82370245a1a54/docs/tutorial/battle-tutorial-integration.md).
-
-## Collaboration
-
-Jun participated in Team 2 discussions and decisions about how the tutorial UI should be designed and presented, then integrated the presentation with the existing progression and battle interfaces. This division kept UI work separate from step control, tutorial battle setup and shared rule text.
-
-Separately, Jun discussed the Campfire Upgrade interface with Team 7 and integrated the workbench entrance with their existing Card Upgrade screen. Card selection, validation and persistent upgrade rules remained in Team 7's system. That collaboration is related UI work, not part of the tutorial screenshots above.
 
 ## Verification
 
@@ -92,7 +83,7 @@ The preserved PR #410 checkout was compiled and tested on 7 October 2026 using J
 gradlew.bat :desktop:classes :core:test --tests "com.csse3200.game.tutorial.*" --offline --console plain --max-workers=2
 ```
 
-Result: **BUILD SUCCESSFUL; 32 tutorial tests passed.** Coverage includes step progression, action gates, component lifecycle, cleanup, prompt mapping and guidance placement calculations. The screenshots supplied by Jun provide visual evidence of the displayed stages. Jun also reported completing manual tutorial checks; this page does not invent per-scenario logs or claim that all shared acceptance-plan scenarios were recorded.
+Result: **BUILD SUCCESSFUL; 32 tutorial tests passed.** Coverage includes step progression, action gates, component lifecycle, cleanup, prompt mapping and guidance placement calculations. The gameplay screenshots illustrate the displayed stages, but are not exhaustive evidence for all shared acceptance-plan scenarios.
 
 The initial tutorial uses an ordinary enemy. These results do not establish a tutorial-only no-player-death guarantee. Dedicated buff/status, drawing and full outcome lessons are outside the current reference route; see the shared [feature overview](New-Player-Battle-Tutorial-and-Contextual-Event-Help).
 
