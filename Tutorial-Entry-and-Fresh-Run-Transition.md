@@ -10,7 +10,7 @@
 
 My contribution provides the New Game tutorial choice, the shared transition into a fresh normal run, and pixel-art polish for the tutorial-choice dialog and Dice/Card Fusion Help controls. The entry/reset work was integrated through [PR #377](https://github.com/UQcsse3200/2026-studio-3/pull/377) and [PR #398](https://github.com/UQcsse3200/2026-studio-3/pull/398). The visual polish was merged from `tutorial-help-ui` in [PR #412](https://github.com/UQcsse3200/2026-studio-3/pull/412).
 
-The tutorial/tooltips group branch was merged into `main` on 7 October 2026 through [PR #418](https://github.com/UQcsse3200/2026-studio-3/pull/418), with merge commit [`3c6f656c`](https://github.com/UQcsse3200/2026-studio-3/commit/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5). Earlier verification records below refer to their original PRs/builds. Final integrated manual acceptance remains to be recorded.
+The tutorial/tooltips group branch was merged into `main` on 7 October 2026 through [PR #418](https://github.com/UQcsse3200/2026-studio-3/pull/418), with merge commit [`3c6f656c`](https://github.com/UQcsse3200/2026-studio-3/commit/3c6f656c0d040e9807cd08bfc88932f4dd2fa6e5). Earlier verification records below refer to their original PRs/builds. Joel's entry and fresh-run acceptance checks were completed on 9 October 2026 against the frozen submission commit. Results, screenshots and the selected reset-test output are linked under Final Integrated Acceptance. Team 1 safety acceptance remains separate.
 
 ## Ownership and Integration
 
@@ -78,7 +78,7 @@ This visual work preserves Yihan's Help behaviour and rule text. Opening or clos
 
 ## Recorded Verification
 
-These are existing implementation records; automated checks were not re-run for this documentation update.
+The table below summarises historical PR verification records. The separate 9 October 2026 acceptance run, including one re-executed reset regression, is documented under Final Integrated Acceptance.
 
 | Evidence | Recorded result | Coverage and limit |
 | --- | --- | --- |
@@ -126,35 +126,45 @@ When recording another run, retain its actual commit, results and test count; ne
 
 ## Final Integrated Acceptance
 
+**Executed by:** Joel Zhan (@Joel9368)
+**Execution date:** 9 October 2026 (AEST)
+**Environment:** Windows, Git Bash, Java 21.0.4
+**Tested commit:** `ff81a12a587472d2a90df0ae922e2d698975cfb6`
+
 The Sprint 3 code cutoff was 8 October 2026 at 15:00 AEST.
-The main-branch commit at that cutoff was
-[`ff81a12a587472d2a90df0ae922e2d698975cfb6`](https://github.com/UQcsse3200/2026-studio-3/commit/ff81a12a587472d2a90df0ae922e2d698975cfb6),
-including the tutorial compatibility repair merged through PR #424.
+These checks were executed after the cutoff against the frozen
+main-branch submission commit, including PR #424.
 
-Earlier manual checks recorded for #377, #398 and #412 apply to their
-respective builds. Final integrated acceptance requires a separate record
-identifying the actual tested commit, execution date, environment,
-observed results and supporting evidence.
+[Full execution record, screenshots, automated command and terminal output](https://github.com/UQcsse3200/2026-studio-3/issues/364#issuecomment-6073217147)
 
-| ID | Scenario | Evidence status |
-| --- | --- | --- |
-| J1 | Skip Tutorial starts a normal fresh run through opening narration and Map. | Final-build execution evidence not yet recorded here. |
-| J2 | Tutorial victory starts a fresh normal run with normal starting state. | Final-build execution evidence not yet recorded here. |
-| J3 | Voluntary Exit Tutorial starts a fresh normal run and removes tutorial guidance. | Final-build execution evidence not yet recorded here. |
-| J4 | Re-entering the tutorial and subsequently playing a normal battle leaves no stale guidance or duplicated transitions. | Final-build execution evidence not yet recorded here. |
-| J5 | Tutorial health, deck, gold, items and pending rewards do not leak into the normal run. | Final-build execution evidence not yet recorded here. |
+| ID | Check | Observed result | Status |
+| --- | --- | --- | --- |
+| J1 | Skip Tutorial → opening narration → Map | Map opened at 100 HP/50 gold; an available node could be entered. No tutorial UI remained. | PASS |
+| J2 | Tutorial victory → opening narration → fresh Map | Normal combat victory progressed to Map. HP/gold changed from 95/50 before victory to 100/50. No normal reward screen, stale guidance or duplicate transition appeared. | PASS |
+| J3 | Voluntary Exit Tutorial → opening narration → fresh Map | Map opened at 100 HP/50 gold. Tutorial guidance and Exit button were removed; no duplicate transition appeared. | PASS |
+| J4 | Re-entry and normal-battle regression | Teaching restarted at the first step without duplicate UI. Normal-battle card dragging, energy changes and turn switching worked; continued play was reported without anomalies. | PASS |
+| J5 | Post-transition deck and item comparison | Skip and tutorial-exit paths produced matching 11-card starter decks and empty item inventories. No extra reward screen appeared. | PASS for the tested post-transition state |
+| A1 | Existing fresh-run reset regression | One selected test was re-executed and passed; BUILD SUCCESSFUL in 34 seconds. | PASS |
 
-These statuses describe the evidence currently recorded on this page;
-they do not assert that the scenarios have never been tested.
+A1 checks disposal before reset, default player state, starter-deck
+restoration, empty new-run inventory, and clearing of pending rewards,
+the Temple reward flag and the Fusion allowance. Its evidence is the
+command and terminal output retained in the linked execution record.
 
-For each executed scenario, record the actual tested commit, date,
-environment, expected result, actual result, PASS/FAIL status and
-screenshot or recording link. Record any test performed after the
-submission cutoff using its actual execution date.
+### Validation Limits
 
-Team 1's safe-enemy behaviour and guaranteed tutorial completion remain
-separate acceptance requirements under
-[#365](https://github.com/UQcsse3200/2026-studio-3/issues/365).
+- These results cover the tested entry, victory, voluntary-exit,
+  re-entry and fresh-run paths. They do not establish complete
+  acceptance of every tutorial requirement.
+- Access to an existing normal run's items during the tutorial,
+  rapid exit/victory callback races, ESC interruption and window
+  resizing were not tested in this session.
+- One successful playthrough does not establish the planned
+  no-player-death or guaranteed-completion behaviour. These remain
+  separate acceptance requirements under
+  [#365](https://github.com/UQcsse3200/2026-studio-3/issues/365).
+- Deferred Buff/status, drawing and full win/loss lessons are outside
+  this execution record.
 
 ## Reflection and Extension Points
 
