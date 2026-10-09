@@ -40,7 +40,7 @@ flowchart TD
 
 New Game shows Enter Tutorial and Skip Tutorial before a normal run starts. Enter launches the teaching battle without selecting a Map node. Skip uses the existing normal-run path. Tutorial victory and voluntary Exit Tutorial call the same fresh-run method.
 
-Dismissal of the final Health explanation ends the guidance overlay and allows free play; it does not itself start a normal run. The battle may continue until victory, loss, or a supported exit.
+In the frozen build, Health is followed by End Turn guidance. Dismissing the End Turn explanation allows free play without ending the actual turn or starting a normal run. The battle may continue until victory, loss, or a supported exit.
 
 ## Entry and Fresh-Run Implementation
 
