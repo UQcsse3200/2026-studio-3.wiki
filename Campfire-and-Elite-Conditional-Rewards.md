@@ -17,6 +17,8 @@ My Sprint 3 contribution integrated the Campfire encounter and a hidden reward f
 
 Jun's later Campfire scene refinements are separate contributions: [#323](https://github.com/UQcsse3200/2026-studio-3/pull/323), [#410](https://github.com/UQcsse3200/2026-studio-3/pull/410), and [#414](https://github.com/UQcsse3200/2026-studio-3/pull/414). The latter adds a rune-altar Upgrade entrance that delegates to the existing card-upgrade flow. The scene-based Campfire and rune-altar entrance are present in frozen commit `ff81a12a587472d2a90df0ae922e2d698975cfb6`. On 9 October, I performed the debug-assisted manual checks C1–C4 for Rest, upgrade cancellation/confirmation, and persistence into Map or a subsequent ordinary battle. [The acceptance record and screenshots](https://github.com/UQcsse3200/2026-studio-3/issues/270#issuecomment-6073687444) document those tested paths; the later scene implementation remains attributed to Jun.
 
+On the same frozen build, I also completed [Elite and Temple acceptance E1–E5](https://github.com/UQcsse3200/2026-studio-3/issues/270#issuecomment-6074015553). These checks record the 79/100 versus 80/100 HP boundary, Portal/Temple navigation, all three blessing effects, and reward persistence into subsequent ordinary battles. E5 records Vitality after an earlier Focus reward in the same run.
+
 ## Encounter Flow
 
 ```mermaid
@@ -56,6 +58,8 @@ I implemented the Campfire map routing and Rest flow in [PR #285](https://github
 
 `BattleActions` checks eligibility before completing the active battle node. The hidden Temple reward is available only if the player wins on an `ELITE` node with remaining HP **at least 80% of maximum HP**.
 
+In frozen commit `ff81a12a`, the Portal screen uses the completed Elite encounter's background, selected through `game.getBackgroundId()`; it does not always use a dungeon background. The portal artwork itself is `images/elite_portal.png`. The Ancient Temple and Blessing of War card-selection screens use their own backgrounds, `images/ancient_temple.png` and `images/blessing_of_war_bg.png`, respectively. See the frozen [Portal background source](https://github.com/UQcsse3200/2026-studio-3/blob/ff81a12a587472d2a90df0ae922e2d698975cfb6/source/core/src/main/com/csse3200/game/screens/ElitePortalScreen.java#L73) and [battle background selection](https://github.com/UQcsse3200/2026-studio-3/blob/ff81a12a587472d2a90df0ae922e2d698975cfb6/source/core/src/main/com/csse3200/game/screens/BattleScreen.java#L199).
+
 For an eligible victory, `RunState` records a pending Temple reward. After the Victory screen, `EndBattleScreen` opens the Elite Portal. Other battle results follow the normal route. The Portal leads to the Ancient Temple, where the player chooses one blessing:
 
 | Blessing | Effect |
@@ -87,9 +91,9 @@ I implemented the condition, Portal routing, Temple rewards, and run-state updat
 - [PR #361](https://github.com/UQcsse3200/2026-studio-3/pull/361) records the final automated-suite run and manual Campfire entry, Rest, Forge confirmation/cancellation, eligible Elite Portal, Temple blessing choices, persistent rewards, and return to Map.
 - [EncounterSeedSaveTest](https://github.com/UQcsse3200/2026-studio-3/blob/3f880bd8ea24cb75738d39700aaf9fc48b23f05d/source/core/src/test/com/csse3200/game/save/EncounterSeedSaveTest.java) covers persistence/restoration of pending encounter reward state, including the Temple flag. This does not establish correctness of every on-screen reward interaction.
 - [PR #414](https://github.com/UQcsse3200/2026-studio-3/pull/414) records later Upgrade-entrance regression tests and group-suite checks by Jun. The 9 October C1–C4 manual record below checks the integrated Rest and Upgrade paths in the frozen build.
-- The automated results cited above are historical records and were not re-run for this 9 October page update. The new C1–C4 results below are manual checks against the frozen build.
+- The automated results cited above are historical records and were not re-run for this 9 October page update. The new C1–C4 and E1–E5 results below are manual checks against the frozen build.
 
-Useful focused automated follow-ups are the Elite HP boundary immediately below and at 80%, Forge cancellation versus confirmation, and clearing the pending flag after either blessing. This page does not claim those dedicated automated scenarios have passed. Manual Forge cancellation and confirmation are now recorded in C3 and C4; earlier manual Elite/reward-flow evidence remains in #361.
+Useful focused automated follow-ups are the Elite HP boundary immediately below and at 80%, Forge cancellation versus confirmation, and clearing the pending flag after either blessing. This page does not claim those dedicated automated scenarios have passed. The new manual C1–C4 and E1–E5 records cover the observed Campfire and Elite paths separately from historical automated results; earlier manual feature evidence remains in #361.
 
 
 ## Frozen-build Campfire Acceptance — 9 October 2026
@@ -110,11 +114,30 @@ These checks were executed after the code cutoff against the frozen implementati
 
 No anomalies were observed in these checks. Inventory inspection occurred before playing cards in the subsequent battles. C4 compares the displayed card effect; damage dealt by playing the upgraded card was not separately measured. Debug-assisted entry does not establish natural map traversal or Campfire reachability. Elite eligibility and Temple reward paths are outside C1–C4.
 
+
+## Frozen-build Elite and Temple Acceptance — 9 October 2026
+
+**Tested commit:** `ff81a12a587472d2a90df0ae922e2d698975cfb6`  
+**Tester:** Joel  
+**Evidence:** [Issue #270 acceptance comment — E1–E5 and screenshots](https://github.com/UQcsse3200/2026-studio-3/issues/270#issuecomment-6074015553)
+
+Existing `listnodes` and `goto` commands select generated encounters, while `sethealth` and `skipbattle` prepare exact HP conditions and exercise the existing victory flow. Ordinary victory rewards are Gold. Portal entry, Pray and blessing claims use gameplay UI. E1/E2/E4 use the guided fresh-run setup; E3 continues E2. E5 uses a run where an earlier Elite reward had already granted Focus.
+
+| ID | Actual observation | Result |
+| --- | --- | --- |
+| E1 — Below the threshold | At 79 HP in the 100-max-HP setup, Gold claim returned directly to Map at 79 HP, without a Portal or Temple. The Elite node was completed. | PASS |
+| E2 — Exactly at the threshold | At 80/100 HP and energy 3, Gold claim led to a Portal whose background matched the preceding battle. The Portal opened the Temple; Pray displayed both blessing choices, with Eternal Focus offered. | PASS |
+| E3 — Focus persistence | Claiming Focus returned to Map at 100/100 HP. The subsequent battle began at 100/100 HP and 4/4 energy; the next player turn had 4 energy. Its Gold reward returned to Map without another Portal or Temple. | PASS |
+| E4 — War card persistence | Blood Price was added to the initial 11-card deck. The subsequent battle's Card Inventory contained 12 cards: exactly 1 Blood Price and all original 11 cards. Its later Gold reward returned normally without another Portal or Temple. | PASS |
+| E5 — Vitality after Focus | HP changed from 80/100 to 120/120 on Map. The subsequent battle began at 120 HP and 4/4 energy, consistent with retaining the earlier Focus bonus. After that battle and Gold claim, Map HP remained 120/120 and no Portal or Temple reopened. | PASS |
+
+No anomalies were observed in these checks. E1/E2 are debug-assisted victories rather than natural combat completions at the threshold. The later ordinary victories provide observable evidence that the consumed Temple reward does not reopen; the pending flag was not inspected directly in memory and repeated-click races were not tested. E4 checks acquisition and deck persistence, not Blood Price's combat effects. E5 checks Vitality together with an existing Focus reward rather than a fresh-run energy-3 case.
+
 ## Reflection
 
 The first Campfire implementation provided Rest while Forge awaited integration with the shared card-upgrade system. Connecting Forge through the existing selection and deck committer avoided duplicating upgrade rules and made the change apply to the run's `PlayerDeck`.
 
-The pending reward flag solved a similar integration problem in the Elite flow: the battle node must finish before the player moves through the Victory and Temple screens, but reward eligibility must remain available until the choice is resolved. The 9 October frozen-build checks now retain concrete Campfire evidence: Rest from 50 to 80 HP, the 100 HP cap, cancellation without a deck change, and one confirmed Strike upgrade persisting into a later battle. Focused frozen-build validation of the Elite HP threshold and reward-state cleanup remains a follow-up.
+The pending reward flag solved a similar integration problem in the Elite flow: the battle node must finish before the player moves through the Victory and Temple screens, but reward eligibility must remain available until the choice is resolved. The 9 October frozen-build checks now retain concrete Campfire evidence: Rest from 50 to 80 HP, the 100 HP cap, cancellation without a deck change, and one confirmed Strike upgrade persisting into a later battle. The Elite checks now retain the 79/100 versus 80/100 boundary and subsequent ordinary-battle returns after each blessing. E5 also showed why the starting state matters: Vitality claimed after Focus should preserve 4/4 energy while changing HP to 120/120. I recorded that reward sequence instead of treating it as a fresh energy-3 case. Remaining validation gaps include rapid repeated UI actions and natural traversal to the tested nodes.
 
 ## Implementation Evidence
 
@@ -136,5 +159,4 @@ The pending reward flag solved a similar integration problem in the Elite flow: 
 
 ## AI Assistance Disclosure
 
-ChatGPT assisted with drafting and reviewing this Wiki page. Technical descriptions were checked against issue #270, the cited pull requests, and the relevant main/feature integration records. The 7 October documentation update checked the later group source at `3f880bd8`. For the 9 October update, ChatGPT helped prepare the manual check instructions and evidence wording; I executed C1–C4 on frozen commit `ff81a12a`, reported the observations, and uploaded the screenshots in the linked acceptance record. These are focused manual checks, not a new full automated-suite run. Implementation ownership is attributed separately above.
-
+ChatGPT assisted with drafting and reviewing this Wiki page. Technical descriptions were checked against issue #270, the cited pull requests, and the relevant main/feature integration records. The 7 October documentation update checked the later group source at `3f880bd8`. For the 9 October update, ChatGPT helped prepare the manual check instructions and evidence wording; I executed C1–C4 and E1–E5 on frozen commit `ff81a12a`, reported the observations and E5's prior Focus state, and uploaded the screenshots in the linked acceptance records. These are focused manual checks, not a new full automated-suite run. Implementation ownership is attributed separately above.
