@@ -6,7 +6,7 @@
 **Task:** [#364 — New Game Tutorial Entry, Fresh Run Transition and Help UI Polish](https://github.com/UQcsse3200/2026-studio-3/issues/364)  
 **Feature:** [#339 — New Player Battle Tutorial and Contextual Event Help](https://github.com/UQcsse3200/2026-studio-3/issues/339)  
 **Integration branch:** `Feature-2-Sprint3-TutorialTooltips`  
-**Last updated:** 7 October 2026
+**Last updated:** 9 October 2026
 
 My contribution provides the New Game tutorial choice, the shared transition into a fresh normal run, and pixel-art polish for the tutorial-choice dialog and Dice/Card Fusion Help controls. The entry/reset work was integrated through [PR #377](https://github.com/UQcsse3200/2026-studio-3/pull/377) and [PR #398](https://github.com/UQcsse3200/2026-studio-3/pull/398). The visual polish was merged from `tutorial-help-ui` in [PR #412](https://github.com/UQcsse3200/2026-studio-3/pull/412).
 
@@ -103,7 +103,6 @@ The 24-test figure in #412 consists of ChanceEncounterDisplayTest, CardFusionCon
 | Fusion introduction Help opening and closing | PASS |
 | Fusion selection Help closing with selections retained | PASS |
 | Hover and pressed feedback on the styled controls | PASS |
-| Final integrated tutorial victory/exit/reset | PASS on main build `The commit actually tested` — fresh-run state, repeated entry and guidance cleanup verified. |
 
 ### Re-running Relevant Checks
 
@@ -127,21 +126,35 @@ When recording another run, retain its actual commit, results and test count; ne
 
 ## Final Integrated Acceptance
 
-[Task #364](https://github.com/UQcsse3200/2026-studio-3/issues/364) keeps final manual verification open. On the latest integrated group build, record:
+The Sprint 3 code cutoff was 8 October 2026 at 15:00 AEST.
+The main-branch commit at that cutoff was
+[`ff81a12a587472d2a90df0ae922e2d698975cfb6`](https://github.com/UQcsse3200/2026-studio-3/commit/ff81a12a587472d2a90df0ae922e2d698975cfb6),
+including the tutorial compatibility repair merged through PR #424.
 
-- Tutorial victory and voluntary Exit Tutorial followed by opening narration and a fresh Map.
-- Normal starting health, deck, currency and rewards after tutorial changes.
-- Guidance/observer cleanup, repeated entry, and absence of tutorial controls in a normal battle.
-- ESC exit and defensive loss routing, with no unexpected queued navigation afterward.
-- Relevant normal-game regression after synchronising newer main changes.
+Earlier manual checks recorded for #377, #398 and #412 apply to their
+respective builds. Final integrated acceptance requires a separate record
+identifying the actual tested commit, execution date, environment,
+observed results and supporting evidence.
 
-Team 1 safety and reachable-victory checks remain tracked separately in [#365](https://github.com/UQcsse3200/2026-studio-3/issues/365). Add actual build-specific results to the [Tutorial Acceptance Test Plan](https://github.com/UQcsse3200/2026-studio-3/wiki/Tutorial-Acceptance-Test-Plan).
+| ID | Scenario | Evidence status |
+| --- | --- | --- |
+| J1 | Skip Tutorial starts a normal fresh run through opening narration and Map. | Final-build execution evidence not yet recorded here. |
+| J2 | Tutorial victory starts a fresh normal run with normal starting state. | Final-build execution evidence not yet recorded here. |
+| J3 | Voluntary Exit Tutorial starts a fresh normal run and removes tutorial guidance. | Final-build execution evidence not yet recorded here. |
+| J4 | Re-entering the tutorial and subsequently playing a normal battle leaves no stale guidance or duplicated transitions. | Final-build execution evidence not yet recorded here. |
+| J5 | Tutorial health, deck, gold, items and pending rewards do not leak into the normal run. | Final-build execution evidence not yet recorded here. |
 
-## Reflection and Extension Points
+These statuses describe the evidence currently recorded on this page;
+they do not assert that the scenarios have never been tested.
 
-Using one fresh-run method keeps Skip and tutorial completion aligned with the game's normal start path. Disposing before reset prevents outgoing screens from restoring old state. Integrating Team 6's opening story through that same method retained the story flow without adding a second run-initialisation path.
+For each executed scenario, record the actual tested commit, date,
+environment, expected result, actual result, PASS/FAIL status and
+screenshot or recording link. Record any test performed after the
+submission cutoff using its actual execution date.
 
-Centralising the Help frame and button feedback keeps the supported views visually consistent. Future presentation changes should reuse these shared styles and preserve the existing Help callbacks and state ownership.
+Team 1's safe-enemy behaviour and guaranteed tutorial completion remain
+separate acceptance requirements under
+[#365](https://github.com/UQcsse3200/2026-studio-3/issues/365).
 
 ## Related Documentation
 
