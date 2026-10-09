@@ -156,6 +156,12 @@ Team 1's safe-enemy behaviour and guaranteed tutorial completion remain
 separate acceptance requirements under
 [#365](https://github.com/UQcsse3200/2026-studio-3/issues/365).
 
+## Reflection and Extension Points
+
+Using one fresh-run method keeps Skip and tutorial completion aligned with the game's normal start path. Disposing before reset prevents outgoing screens from restoring old state. Integrating Team 6's opening story through that same method retained the story flow without adding a second run-initialisation path.
+
+Centralising the Help frame and button feedback keeps the supported views visually consistent. Future presentation changes should reuse these shared styles and preserve the existing Help callbacks and state ownership.
+
 ## Related Documentation
 
 - [Tutorial feature overview](https://github.com/UQcsse3200/2026-studio-3/wiki/New-Player-Battle-Tutorial-and-Contextual-Event-Help).
