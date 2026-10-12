@@ -12,6 +12,7 @@ Related pages:
 - [Card Loading and Validation](Card-Loading-and-Validation)
 - [Round 2 Master Card List](Round-2-Master-Card-List)
 - [Card Art Specification](Card-Art-Specification)
+- [Card Upgrade Standard](Card-Upgrade-Standard)
 
 Artwork standards are **not** covered here. Dimensions, format, file size, the shared prompt and the asset audit all live on [Card Art Specification](Card-Art-Specification), owned by Member 4. This page covers IDs, configuration fields and effect/target rules only.
 
@@ -85,16 +86,18 @@ Every effect on a card must be valid for that card's `target`.
 
 | Target | Valid effects |
 | --- | --- |
-| `SELF` | `BLOCK`, `HEAL`, `STRENGTH`, `ENERGY_GAIN` |
+| `SELF` | `BLOCK`, `HEAL`, `STRENGTH`, `ENERGY_GAIN`, `CLEANSE`, `FORTIFY` |
 | `SINGLE_ENEMY` or `ALL_ENEMIES` | `DAMAGE`, `PIERCE`, `SUNDER`, `POISON`, `VULNERABLE`, `FEEBLE` |
 
 A single card cannot mix enemy damage with self block under the current schema, because there is one target for the whole card.
 
-### Upgrade constraint
+### Upgrades
 
-`isCompatibleWithTarget()` is called only from `validateUpgradeEffect()`. For non-`SELF` targets it accepts only `DAMAGE`, or effects where `usesDuration()` is true. `SUNDER`, `PIERCE` and `ENERGY_GAIN` satisfy neither, so none of them can appear in an **upgrade** card's effects without a whitelist change. Base cards are unaffected.
+`CardValidator.isCompatibleWithTarget()` now runs on base effects and upgrade effects alike, using the table above. For enemy targets it accepts `DAMAGE`, `PIERCE`, `SUNDER` and any effect that uses a duration; for `SELF` it accepts `BLOCK`, `HEAL`, `STRENGTH`, `ENERGY_GAIN`, `CLEANSE` and `FORTIFY`. Verified against `main` at `d06674fb`, 13 October 2026.
 
 Upgrades use an inline `upgrade` object nested in the card's config, with `name`, `description`, `cost`, `rarity` and `effects`. There is no separate `<id>_upgraded` config entry. Upgraded card names use a `+` suffix — `Strike+`, not `strike_upgraded`. Upgrade state is tracked by `CardInstance.isUpgraded()`.
+
+What an upgrade may and may not change is on [Card Upgrade Standard](Card-Upgrade-Standard).
 
 ## Effect Resolution Order
 
