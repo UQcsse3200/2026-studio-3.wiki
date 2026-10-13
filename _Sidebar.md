@@ -78,6 +78,8 @@
   * [Battle Tutorial Steps and Progression](Battle-Tutorial-Steps-and-Progression)
   * [Contextual Event Help and Tutorial Content](Contextual-Event-Help-and-Tutorial-Content)
   * [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan)
+  * [Card Keyword Tooltips](Card Keyword Tooltips)
+
 
 </details>
 
