@@ -64,6 +64,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Battle Tutorial Guidance UI](Battle-Tutorial-Guidance-UI) — Tutorial instructions with eight gameplay screenshots, implementation details and version compatibility notes.
 * [New Player Battle Tutorial and Contextual Event Help](New-Player-Battle-Tutorial-and-Contextual-Event-Help) — Feature overview, player flow, contributor documentation, and acceptance testing.
 * [Tutorial-Entry-and-Fresh-Run-Transition](https://github.com/UQcsse3200/2026-studio-3/wiki/Tutorial-Entry-and-Fresh-Run-Transition)
+* [Card Keyword Tooltips](Card-Keyword-Tooltips)
 
 ## Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)
