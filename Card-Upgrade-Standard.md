@@ -53,6 +53,8 @@ Breaking one of these rules on purpose (for example, adding a new effect on upgr
 
 ## Choosing what to upgrade
 
+VULNERABLE: the damage multiplier is a fixed 1.5x and the effect value is not used. Always configure VULNERABLE with value 1. Upgrades increase duration, never value. Card text says 'Apply Vulnerable for N turns' without a number before 'Vulnerable'. Re-applying Vulnerable currently overwrites the existing duration (reported to Team 7).
+
 - **Vulnerable**: the damage bonus is a fixed 1.5x multiplier while the status is active (`StatusEffectCalculator`), so a higher `value` does nothing in combat. Upgrade Vulnerable by **duration**.
 - **Poison**: `value` is damage per tick and `duration` is the number of ticks. Either can be upgraded.
 - **Damage, Pierce, Block, Heal, Strength, Fortify, Sunder**: upgrade the `value`.
