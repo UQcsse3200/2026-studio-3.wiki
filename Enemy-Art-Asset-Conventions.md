@@ -1,6 +1,6 @@
 # Enemy Art Asset Conventions
 
-> Owner: `@xiaojaxon` · Last updated: 2026-09-09
+> Owner: `@xiaojaxon` · Last updated: 2026-10-14 (action and form regions added for #438)
 
 ## Why this page exists
 
@@ -21,6 +21,15 @@ Every enemy ships a full animation set. Region names must match **exactly**:
 | `hurt` | 1 | One-shot flinch (played at 0.15 s) |
 | `death` | 1+ | One-shot defeat |
 
+Optional regions, only for enemies whose AI can produce the matching intent (see
+[Enemy Action and Form Animations](Enemy-Action-and-Form-Animations)):
+
+| Region | Frames | Purpose |
+| --- | --- | --- |
+| `defend` | 1+ | One-shot block pose when the enemy defends; falls back to `idle` if missing |
+| `cast` | 1+ | One-shot pose when the enemy applies an effect (e.g. taunt); falls back to `idle` |
+| `<animation>_<form>` | as the base animation | A form's version of an animation, e.g. `idle_enraged`, `hurt_taunt`; falls back to the base animation |
+
 A sprite sheet and atlas pair is named `<enemy_id>.png` and `<enemy_id>.atlas`, where
 `<enemy_id>` is the enemy's `id` in `enemies.json`. The engine finds the files by this name
 automatically — naming them correctly **is** the registration.
@@ -30,6 +39,8 @@ automatically — naming them correctly **is** the registration.
 - One frame = **512 × 512 px**.
 - One sheet = **1024 × 1024 px** (4 frames in a 2×2 grid).
 - A full set (5 frames) needs a **2048 × 1024 px** sheet (4×2 grid).
+- With optional regions, up to 8 frames still fit 2048 × 1024; 9–16 frames use a **2048 × 2048 px**
+  sheet (4×4 grid). The original five frames keep their positions, so `default` never moves.
 - Keep every dimension a power of two (512 / 1024 / 2048).
 - Every frame of an enemy shares the same canvas size and pivot, so the animation doesn't "jump".
 
@@ -119,7 +130,8 @@ Field meanings:
 One person owns packing this sprint to keep style and format consistent:
 
 1. Artist finishes the frames at 512×512.
-2. Run libGDX TexturePacker, or hand-write the `.atlas` from the template above.
+2. Run `assets/enemies/tools/PackEnemy.java` (it lays out every `<enemy_id>_<animation>_<index>.png`
+   and writes the `.atlas`), libGDX TexturePacker, or hand-write the `.atlas` from the template above.
 3. Save `<enemy_id>.png` and `<enemy_id>.atlas` together.
 4. Verify in game: idle loops, hurt flashes, death plays on defeat.
 5. Commit both files; keep working files in `assets/`.
@@ -127,7 +139,8 @@ One person owns packing this sprint to keep style and format consistent:
 ## Checklist
 
 - [ ] 512×512 frames on a power-of-two sheet
-- [ ] Regions named exactly `default`, `idle`, `attack`, `hurt`, `death`
+- [ ] Regions named exactly `default`, `idle`, `attack`, `hurt`, `death` (plus `defend`, `cast` or
+      `<animation>_<form>` where the enemy needs them)
 - [ ] `default` has `index: -1`; each animation uses sequential `index: 0,1,…`
 - [ ] `enemies.json` has a matching `id`, `tier`, and `behaviour`
 - [ ] Both `.png` and `.atlas` committed
