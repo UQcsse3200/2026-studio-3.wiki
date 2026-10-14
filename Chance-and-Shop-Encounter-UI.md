@@ -200,3 +200,28 @@ The Sprint 1 sizing update in [PR #109](https://github.com/UQcsse3200/2026-studi
 - [PR #109 - UI sizing update](https://github.com/UQcsse3200/2026-studio-3/pull/109)
 - [Issue #170 - Sprint 2 Chance and Shop UI/UX Improvements](https://github.com/UQcsse3200/2026-studio-3/issues/170)
 - [PR #205 - Sprint 2 polished Shop and encounter UI integration](https://github.com/UQcsse3200/2026-studio-3/pull/205)
+
+## Sprint 4: Confirmed Results and Event Preview (integration PR #471)
+
+**Status (15 October 2026):** The implementation is on the upstream [task branch and draft PR #471](https://github.com/UQcsse3200/2026-studio-3/pull/471), based on Yihan's Event branch. It is not yet evidence of an integrated main playthrough. Owner: Guoqing Sun; related [Team 2 feature #439](https://github.com/UQcsse3200/2026-studio-3/issues/439), [Event items #442](https://github.com/UQcsse3200/2026-studio-3/issues/442) and [Team 7 item definitions #447](https://github.com/UQcsse3200/2026-studio-3/issues/447).
+
+### Player flow and UI boundary
+
+- From the main menu, **Demo Event** opens a picker containing the configured Events and **Random Event**. Cancel returns to the menu. Selecting a named Event opens an isolated preview and returns to the menu on completion. This shortcut helps inspect screens but does not test a Map-to-Event journey.
+- After a Chance choice is successfully applied, the existing Outcome remains visible under a scrollable **Results** panel. The panel can show confirmed cards, items, health, gold and other positive or negative entries together. Card preview artwork is used when managed assets exist; the result name and description remain readable without it. Quantities and explicit effect duration are separate.
+- **Continue** closes the result and completes the encounter once. **Close** dismisses the panel and exposes the original Outcome/Continue control, without reapplying any change. Four-choice Shrine and Mine scenes use two rows at the virtual 1280 × 800 layout; existing two-choice scenes keep their layouts.
+- A successful Shop purchase displays the receipt's confirmed acquisition; a rejected purchase displays no result. Dismissing the panel resumes the Shop and cannot charge or grant again.
+
+The display implements Zixuan's AcquisitionView interface; AcquisitionPresentation guards against repeated or stale callbacks. ChanceAcquisitionResults uses committed before/after values, reward IDs and the selected choice's player-facing description. The UI never changes health, gold, inventory, deck or map progression itself. Yihan's Event branch supplies item rewards; Team 7 owns the final item definitions and effects.
+
+| Step | Owner | Result |
+| --- | --- | --- |
+| Player chooses or purchases | Chance or Shop service | Validates and applies once |
+| Service returns committed resolution or receipt | AcquisitionPresentation | Rejects duplicate or stale result |
+| Presenter shows read-only entries | AcquisitionResultDisplay | Continue completes; Close resumes outcome |
+
+### Evidence and pending acceptance
+
+- [PR #471](https://github.com/UQcsse3200/2026-studio-3/pull/471) contains the implementation and focused tests for the picker, mixed results, Chance/Shop result lifecycle, four-choice layout and one-time Curse choice dispatch. GitHub Actions **Java Format** and **Game Unit Tests** both passed on commit 82d3410.
+- Manual visual and end-to-end acceptance remains **pending**: inspect each configured Event at normal and narrow window sizes; complete a successful Shop purchase and a failed purchase; check Close/Continue and one-time reward behaviour; then enter Event and Shop from Map and return to the same run after the branches and Team 7 definitions are integrated. Record actual results and screenshots when performed.
+- For integration notes and reproducible checks, see [the Sprint 4 guide in this PR](https://github.com/UQcsse3200/2026-studio-3/blob/task/439-guoqing-event-results-integration/docs/sprint4-event-preview-and-acquisition-display.md).
