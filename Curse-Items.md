@@ -1,5 +1,5 @@
 ## Overview
- 
+
 Curse items are a type of item with a negative passive effect. They add a risk-and-reward trade-off to a run: players can only receive them from Chance Events, usually as the cost of a choice that also gives them something useful.
  
 Curse items are stored in the player's item inventory like any other item, and their effects are applied automatically. They never appear in post-battle item rewards.
@@ -95,10 +95,23 @@ These statuses are not shown in the player's status row, and Cleanse does not re
 As part of this work, `EnergyComponent.setMaxEnergy` now clamps max energy between 1 and `EnergyComponent.MAX_ENERGY_CAP` (5), regardless of the source. This was requested by Team 2 so Chance Events cannot push max energy above 5.
  
 ## User interface
- 
+
 - **Inventory popup:** shows each curse item with its icon and a short penalty description.
 - **Item Library:** curse items appear under the **Curses** filter, with their full description and "Obtained from: Chance Events".
 - **Icons:** `images/ui/ashen-ember.png`, `images/ui/brand-of-the-damned.png`, `images/ui/shattered-aegis.png`, `images/ui/blood-oath-sigil.png`. The Item Library loads `images/ui/<item-name>.png` automatically, so a new item needs an icon with a matching file name.
+
+### Battle feedback for reduced gains (Team 7 UI)
+
+When **Brand of the Damned** or **Shattered Aegis** actually reduces a Strength or Block gain, a brief non-modal cue explains the result. It first shows the requested amount (for example, `+3 STRENGTH`); a purple crack flashes across the number, which then changes to the amount that really took effect (for example, `+1 STRENGTH`). If the penalty cancels the gain completely, the final value is shown as `+0`.
+
+The cue appears near the top centre of the battle view while the inventory popup is closed. It does not pause combat or change the applied value. It is driven by `CursePenalties.GAIN_REDUCED_EVENT`, which includes both the requested and actual amounts, and is rendered by `InventoryPopupComponent`. No cue is shown when a gain is not reduced, or for **Ashen Ember**'s max-energy penalty and **Blood-Oath Sigil**'s turn-start Health loss; those effects use different paths.
+
+Relevant implementation and test files:
+
+- `source/core/src/main/com/csse3200/game/rewards/CursePenalties.java`
+- `source/core/src/main/com/csse3200/game/components/battle/InventoryPopupComponent.java`
+- `source/core/src/test/com/csse3200/game/components/battle/InventoryPopupComponentTest.java`
+
 ## Adding a new curse item
  
 1. Add the value to `ItemType` and include it in `isCurse()`.
@@ -117,4 +130,3 @@ As part of this work, `EnergyComponent.setMaxEnergy` now clamps max energy betwe
 | `RewardGeneratorTest` | Curse items never appear in battle rewards |
 | `EnergyComponentTest` | Max energy cap and minimum |
 | `ItemFormattingTest` | Display names and Chance Events as the acquisition source |
- 

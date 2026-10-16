@@ -139,6 +139,7 @@
   * [Reward System](Reward-System)
   * [Victory Screen and Reward Feedback](Victory-Screen-and-Reward-Feedback)
   * [Defeat Screen and Return Flow](Defeat-Screen-and-Return-Flow)
+  * [Curse Items](Curse-Items)
 </details>
 
 ## Troubleshooting
