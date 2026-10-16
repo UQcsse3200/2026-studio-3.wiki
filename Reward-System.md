@@ -205,6 +205,8 @@ Reward-side components do not emit their own events; they write into existing pl
 
 ## Related Pages
 
+- Victory Screen and Reward Feedback
+- Defeat Screen and Return Flow
 - Economy System
 - Energy System
 - Game Screens

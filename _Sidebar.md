@@ -133,6 +133,14 @@
     * [Debug Terminal Test Plan](Debug-Terminal-Test-Plan)
 </details>
 
+<details>
+  <summary>Rewards and Battle Settlement (Team 7)</summary>
+
+  * [Reward System](Reward-System)
+  * [Victory Screen and Reward Feedback](Victory-Screen-and-Reward-Feedback)
+  * [Defeat Screen and Return Flow](Defeat-Screen-and-Return-Flow)
+</details>
+
 ## Troubleshooting
 
 [MacOS Setup Guide](MacOS-Setup-Guide)
