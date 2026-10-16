@@ -50,6 +50,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Economy System](https://github.com/UQcsse3200/2026-studio-3/wiki/Economy-System)
 * [Reward System](https://github.com/UQcsse3200/2026-studio-3/wiki/Reward-System)
 * [Inventory and Item Persistence](https://github.com/UQcsse3200/2026-studio-3/wiki/Inventory-and-Item-Persistence)
+* [Curse Item](https://github.com/UQcsse3200/2026-studio-3/wiki/Curse-Items)
 
 ## Non-Battle Encounters
 * [Non-Battle Encounter Framework](https://github.com/UQcsse3200/2026-studio-3/wiki/Non-Battle-Encounter-Framework)
