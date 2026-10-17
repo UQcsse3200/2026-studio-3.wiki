@@ -21,7 +21,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Corruption Cards and PIERCE Effect](Corruption-Cards-and-PIERCE-Effect)
 * [Card Upgrade System](Card-Upgrade-System)
 * [Card Upgrade Standard](Card-Upgrade-Standard)
-* [Card Values and Balance Review] (Card-Values-and-Balance-Review)
+* [Card Values and Balance Review](Card-Values-and-Balance-Review)
 
 ## Story
 * [The Fall of the Pantheon — Story](The-Fall-of-the-Pantheon-Story)
