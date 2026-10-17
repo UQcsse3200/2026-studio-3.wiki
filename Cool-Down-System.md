@@ -101,3 +101,74 @@ The full selection (including the still-cooling-down picks) becomes the new `han
 `BattleScreen`, so a reserved cooldown card shows up dimmed in its slot and automatically
 un-dims itself the moment `CardCooldownTracker` retrieves it. No special-casing needed, because
 that's just the normal dimming check described above.
+
+```mermaid
+sequenceDiagram
+    actor Player
+    participant UI as BattleScreen (battleUi)
+    participant DE as DeckEditorComponent
+    participant Popup as PopupDisplay
+    participant CPS as CardPlayService
+    participant Deck as BattleDeck
+    participant Pool as ClickableFactory (poolFactory)
+    participant Disp as Deck editor displays
+
+    Note over Player,Disp: Opening the editor
+    Player->>UI: click "Card Inventory"
+    UI->>DE: "openMenu" event, open()
+    DE->>CPS: currentHand(), allInstances(), discardedInstances()
+    CPS->>Deck: read hand, all piles, discard pile
+    Note right of DE: pool = hand first, then the rest<br/>selected = current hand<br/>scrollRow = 0
+    DE->>Popup: show()
+    Popup-->>DE: onShow, onOpened()
+    DE->>Disp: OPENED
+    DE->>Pool: rebuildByTrigger("toggleDeckCard", page of card records)
+    DE->>Pool: show scroll buttons (if > 2 rows) and "Set Deck"
+    DE->>Disp: BADGES, PREVIEW, SUMMARY, ERROR("")
+    DE->>Pool: bringToFront()
+
+    Note over Player,Disp: Selecting cards
+    Player->>Pool: click a card
+    Pool->>DE: "toggleDeckCard"(instanceId), toggleSelection()
+    alt already selected
+        DE->>DE: remove from selected
+    else hand already has 5
+        DE->>Disp: ERROR("Hand is full...")
+    else
+        DE->>DE: add to selected (selection order = hand order)
+    end
+    DE->>Disp: PREVIEW, BADGES (numbered), SUMMARY
+
+    Note over Player,Disp: Scrolling
+    Player->>Pool: click ^ or v (or mouse wheel)
+    Pool->>DE: "deckScrollUp"/"deckScrollDown", scrollBy(±1)
+    DE->>Pool: rebuildByTrigger("toggleDeckCard", new page)
+
+    Note over Player,Disp: Confirming
+    Player->>Pool: click "Set Deck"
+    Pool->>DE: "deckSetDeck", onSetDeckClicked()
+    alt selected != 5
+        DE->>Disp: ERROR("Hand must contain exactly 5 cards...")
+    else
+        DE->>CPS: rearrangeHand(selected)
+        CPS->>CPS: drop cards still in the discard pile (on cooldown)
+        alt playable cards match the current hand
+            CPS-->>DE: false (no change, no energy spent)
+        else not enough energy
+            CPS-->>DE: throws IllegalStateException
+            DE->>Disp: ERROR("Not enough energy...")
+        else
+            CPS->>CPS: spend 1 energy
+            CPS->>Deck: setHandInstances(playable)
+            Note right of Deck: old hand + draw pile reshuffled<br/>discard pile untouched
+            CPS-->>DE: true
+        end
+        DE->>UI: onDeckChanged(selected), onDeckRearranged()
+        UI->>UI: handRowOrder = selected, rebuildHandWidgets()
+        DE->>Popup: hide()
+        Popup-->>DE: onHide, onClosed()
+        DE->>Disp: CLOSED (clears badges, preview, text)
+        DE->>Pool: remove card widgets, hide scroll and "Set Deck"
+    end
+
+```
