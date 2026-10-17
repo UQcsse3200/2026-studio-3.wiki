@@ -77,8 +77,8 @@ The progression value moves through the following components:
 
 | Enemy Tier | Health Increase | Attack Increase |
 | --- | ---: | ---: |
-| Normal | 8% per progression step | 5% per progression step |
-| Elite | 10% per progression step | 7% per progression step |
+| Normal | 5% per progression step | 3% per progression step |
+| Elite | 8% per progression step | 5% per progression step |
 
 The scaled statistic is calculated using:
 
