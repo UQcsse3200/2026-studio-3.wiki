@@ -6,8 +6,6 @@ This review documents configured card values, compares their intended roles and 
 
 All 26 cards currently define an upgrade. This confirms configuration coverage, not final gameplay balance. The base Poison group has completed its first round of functional playtesting. Other findings below are configuration observations, theoretical calculations or recommendations requiring further testing.
 
-The reviewed local version contains the team branch updates. The attempted merge from `main` was cancelled, so findings about status interactions and energy availability must be checked again on the final integrated build.
-
 ## Review method
 
 Damage, healing and prevention per Energy are starting points rather than complete balance measures. Comparisons also consider:
