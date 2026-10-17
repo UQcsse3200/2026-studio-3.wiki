@@ -32,25 +32,44 @@ All of these return/accept `com.csse3200.game.cards.runtime.CardInstance`.
 
 ```mermaid
 sequenceDiagram
-    participant Player
-    participant CardPlayService
-    participant BattleDeck
-    participant CardCooldownTracker
+    actor Player
+    participant BC as BattleController
+    participant CPS as CardPlayService
+    participant CD as CardCooldown
+    participant Tr as CardCooldownTracker
+    participant Deck as BattleDeck
+    participant UI as BattleScreen
 
-    Player->>CardPlayService: playCard("strike")
-    CardPlayService->>BattleDeck: discardCardInstance("strike")
-    BattleDeck-->>CardPlayService: the exact CardInstance that moved
-    CardPlayService->>CardCooldownTracker: trackDiscard(instance, rounds)
-    Note over CardCooldownTracker: entries: [instance → roundsRemaining]
+    Note over Player,UI: Turn N: playing a card
+    Player->>BC: play card (instanceId, target)
+    BC->>CPS: playCard(request)
+    CPS->>CPS: validate, spend energy, resolve effects
+    CPS->>Deck: discardCardInstance(instanceId)
+    CPS->>CD: roundsFor(card)
+    CD-->>CPS: 1, 2 or 3 rounds
+    CPS->>Tr: trackDiscard(instance, rounds)
+    CPS-->>BC: CardPlayResult
+    BC->>UI: "handChanged", card shown greyed out (disabled)
 
-    loop Every player round start
-        CardPlayService->>CardCooldownTracker: tickRoundAndRetrieve()
-        CardCooldownTracker->>CardCooldownTracker: roundsRemaining-- for every entry
-        alt roundsRemaining <= 0
-            CardCooldownTracker->>BattleDeck: retrieveInstanceFromDiscard(instance)
-            BattleDeck-->>CardCooldownTracker: moved back to hand
-            CardCooldownTracker-->>CardPlayService: cardId retrieved
+    Note over Player,UI: Enemy turn: cooldowns do not tick
+
+    Note over Player,UI: Turn N+1: start of player round
+    BC->>BC: enterPlayerStart(): refill energy, reset block, ...
+    BC->>CPS: onPlayerRoundStart()
+    CPS->>Tr: tickRoundAndRetrieve()
+    loop each tracked card
+        Tr->>Tr: roundsRemaining - 1
+        opt roundsRemaining <= 0
+            Tr->>Deck: retrieveInstanceFromDiscard(instance)
+            Deck->>Deck: discard pile to hand
+            Tr->>Tr: stop tracking it
         end
+    end
+    Tr-->>CPS: retrieved instances
+    CPS-->>BC: retrieved instances
+    opt any retrieved
+        BC->>BC: narrate("A card cooled down and returned to your hand.")
+        BC->>UI: "handChanged", card playable again
     end
 ```
 
