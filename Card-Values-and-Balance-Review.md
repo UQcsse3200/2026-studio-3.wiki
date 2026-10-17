@@ -1,4 +1,4 @@
-# Sprint 4 Card Values and Balance Review
+# Card Values and Balance Review
 
 ## Purpose and evidence
 
