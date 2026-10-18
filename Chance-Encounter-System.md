@@ -549,6 +549,14 @@ These are the adapter contract and integration requirements, not a claim of acce
 
 For the shared API and ownership boundary, see [`docs/shop-refresh-and-acquisition-integration.md`](https://github.com/UQcsse3200/2026-studio-3/blob/70189e6db6c0a57125ecad80b43feec77060e1f7/docs/shop-refresh-and-acquisition-integration.md). #442 owns settlement and result mapping, Zixuan owns the shared contracts, and Guoqing owns display/layout/navigation wiring.
 
+### Sprint 4 player-visible result presentation (Guoqing, PR #499)
+
+[PR #499](https://github.com/UQcsse3200/2026-studio-3/pull/499) proposes the read-only `AcquisitionResultDisplay` on the upstream `task/439-guoqing-sp4-results` branch. The view receives Zixuan's immutable `AcquisitionResult` through `AcquisitionView`; it lists actual signed Gold/HP changes, card and item quantities, and configured effect descriptions. Available cards use the existing `CardWidget` preview. It neither calculates a reward nor invokes a purchase.
+
+After a successful Event choice, `ChanceEncounterDisplay` asks the retained `ChanceAcquisitionSession` to present the committed result. **Continue** dismisses the view and follows the original Event completion action; **Close** dismisses it and reveals the settled Outcome page with its original Continue. Empty and unsuccessful results retain the existing Outcome flow. Shop uses the same view only after a successful purchase receipt, and dismissing it does not purchase again. Four Mysterious Shrine choices occupy separate full-width rows; the existing two-choice presentation remains.
+
+The PR adds `AcquisitionResultDisplayTest`, `ChanceCurseChoiceDispatchTest`, `ChanceEncounterDisplayTest`, and `ShopDisplayTest` checks for signed data, one-time dispatch, layout bounds, and purchase count. The branch is pending final automated checks, in-game visual/manual verification, review, and integration. Do not count this proposal as verified player-visible acceptance until those checks are recorded. A concise [source note](https://github.com/UQcsse3200/2026-studio-3/blob/task/439-guoqing-sp4-results/docs/encounter-acquisition-results.md) lists the manual paths.
+
 ## Encounter Lifecycle and Completion
 
 `EncounterFlowController` permits one active Chance or Shop encounter at a time.
