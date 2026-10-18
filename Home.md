@@ -101,6 +101,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Bestiary System](Bestiary-System)
   * [Bestiary System Test Plan](Bestiary-System-Test-Plan)
 * [Enemy Memory System Test Plan Sprint 3](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy_Memory_System-Test-Plan-Springt3)
+* [Boss dialogue box](https://github.com/UQcsse3200/2026-studio-3/wiki/Boss-dialogue-box)
 
 ## Miscellaneous
 * [AudioService (Sound and Music)](https://github.com/UQcsse3200/2026-studio-3/wiki/AudioService-(Sound-and-Music))
