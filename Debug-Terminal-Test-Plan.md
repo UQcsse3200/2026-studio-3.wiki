@@ -1,6 +1,6 @@
 # Debug Terminal Test Plan
 
-**Team 5, Sprint 3** | Formal automated and manual test plan for terminal input, parsing, screen wiring and cheat commands
+**Team 5, Sprint 3 (updated Sprint 4)** | Formal automated and manual test plan for terminal input, parsing, screen wiring and cheat commands
 
 This plan complements [Debug Terminal — Commands and Cheats](Debug-Terminal-—-Commands-and-Cheats). It records what each case proves, why it exists, its normal/boundary/invalid condition, expected behaviour and actual evidence. A command is not treated as verified merely because it compiles or appears in a command list.
 
@@ -9,8 +9,8 @@ This plan complements [Debug Terminal — Commands and Cheats](Debug-Terminal-�
 Production components in scope are:
 
 - `Terminal`, `TerminalDisplay`, `KeyboardTerminalInputComponent` and `TouchTerminalInputComponent`;
-- Battle and Map screen command registration and F1 input wiring;
-- `DebugCommand`, `SkipBattleCommand`, `GiveGoldCommand`, `SetHealthCommand`, `GiveItemCommand`, `UnlockNodeCommand`, `ListNodesCommand`, `GotoCommand` and `DiscoverAllCardsCommand`;
+- Battle and Map screen command registration and F1 input wiring, including the Sprint 4 F1 help panel (`Terminal.getHelpLines()` and the `TerminalDisplay` panel);
+- `DebugCommand`, `SkipBattleCommand`, `GiveGoldCommand`, `SetHealthCommand`, `GiveItemCommand`, `GiveOwnedItemCommand`, `UnlockNodeCommand`, `ListNodesCommand`, `GotoCommand` and `DiscoverAllCardsCommand`;
 - the real game services each command invokes, rather than mock-only replacement game flows.
 
 Deterministic parser and command behaviour should receive JUnit coverage. Scene2D rendering, keyboard focus, screen transitions and the visible gameplay consequences need a live manual check. Each manual case remains pending until a tester records the build/commit, date and screenshot or video evidence.
@@ -35,6 +35,10 @@ On Windows, use `gradlew.bat` in place of `./gradlew`.
 | DT03 | `TouchTerminalInputComponentTest` | Touch input must use the same terminal state and message-processing contract as keyboard input. | Normal | Open/close the terminal and submit text through touch input. | Terminal state and submitted message match the core terminal contract. | Pass — existing test. |
 | DT04 | `KeyboardTerminalInputComponentTest` extension | `giveitem ENERGY_CRYSTAL` depends on underscores reaching the parser. | Boundary | Type `giveitem ENERGY_CRYSTAL` character by character. | `_` is appended and the command parser receives the full enum token. | **Pending — implementation accepts `_`, but no focused automated assertion exists yet.** |
 | DT05 | `KeyboardTerminalInputComponentTest` extension | Hyphenated IDs require `-` to reach the parser if a future command such as `start-event` is exposed. | Boundary | Type a message containing `-`. | The agreed terminal-input contract must be documented and tested. Current merged input rejects `-`; do not document hyphenated commands as usable until this is changed and tested. | **Open implementation/documentation gap.** |
+| DT06 | `TerminalTest.helpLinesListEveryCommandSortedByName` | The F1 help panel must list every registered command in a stable order. | Normal | Register `zeta` and `alpha` with help text; call `getHelpLines()`. | Lines are sorted by name (`alpha - does a` first, `zeta <n> - does z` last) and include the built-in `debug on\|off` line. | Pass — PR #496, local run and CI. |
+| DT07 | `TerminalTest.commandWithoutHelpTextIsListedByName` | Commands registered with the old two-argument `addCommand` must not disappear from the panel. | Boundary | Register `bare` without help text; call `getHelpLines()`. | `bare` is listed by name only. | Pass — PR #496. |
+| DT08 | `TerminalTest.contextNameDefaultsAndCanBeChanged` | The panel heading must identify the screen and have a safe default. | Normal | Read the default context name; call `setContextName("Map commands")`. | Default is `Terminal`; the new name is returned after the change. | Pass — PR #496. |
+| DT09 | `TerminalTest.commandsAddedWithHelpTextStillRun` | Adding help text must not change how commands are parsed and actioned. | Normal | Register `ping` with help text, enter `ping`, call `processMessage()`. | `processMessage()` returns the command's result and the command's `action` is called. | Pass — PR #496. |
 
 ## Command Cases
 
@@ -57,6 +61,7 @@ On Windows, use `gradlew.bat` in place of `./gradlew`.
 | DM01 | Confirm terminal availability on supported screens. | Open a Battle screen and a Map screen; press F1; repeat after navigating away and back. | The visible terminal opens once per F1 press, accepts input and closes after a successful command without duplicated UI or input handling. | Pending manual execution. |
 | DM02 | Confirm command feedback and real game effects. | Run DC01–DC09's normal paths in a live build, returning to the relevant Library or encounter after each command. | Logs and visible state agree: battle ends normally, HUD values update, map selection transitions, and Card Library shows all cards after discovery. | Pending manual execution; attach a short walkthrough or screenshots. |
 | DM03 | Confirm invalid input is safe. | Submit each command's malformed form and an unknown command while on its supported screen. | No crash, no unintended battle/map/player mutation, and the terminal remains usable for the next command. | Pending manual execution. |
+| DM04 | Confirm the F1 help panel (Sprint 4, PR #496). | On the map, press F1; start a battle and press F1 again; then press F1 once more on each screen. Run `goto <floor> <roomtype>` with a node that exists while the panel is open. | The map shows "Map commands" with `debug`, `discoverallcards`, `goto`, `listnodes`, `unlocknode`; the battle shows "Battle commands" with `debug`, `givegold`, `giveitem`, `giveowneditem`, `sethealth`, `skipbattle`. The text is readable over the hand and the map art, the panel closes with F1, and `goto` still works. | Pass — 18 Oct 2026, local run of the `feature/terminal-help-panel` branch; screenshots of the map and battle panels are attached to PR #496. |
 
 ## Exit Criteria
 
