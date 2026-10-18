@@ -10,9 +10,11 @@ This work re-wires the existing terminal into the two screens players actually s
 
 Press **F1** on either the map or in battle to toggle the terminal open. Type a command (optionally with arguments) and hit **Enter** to run it. The terminal closes automatically after a successful command.
 
-Commands are just `Map<String, Command>` entries on a `Terminal` component — see `Terminal.addCommand(name, command)`. Adding a new one means implementing `Command.action(ArrayList<String> args)` and registering it where the terminal is created (`BattleScreen.createUI()` or `MapScreen.createUi()`).
+Pressing F1 also opens a **help panel** above the input line listing the commands available on the current screen (see [F1 help panel](#f1-help-panel-sprint-4) below), so there is no need to remember the command names.
 
-The terminal accepts letters, digits, spaces, underscores, and hyphens as input — both matter since enum-based arguments (like `ItemType` names below) use underscores, and some newer string-ID arguments (like Chance encounter IDs) use hyphens.
+Commands are just `Map<String, Command>` entries on a `Terminal` component — see `Terminal.addCommand(name, usage, description, command)`. Adding a new one means implementing `Command.action(ArrayList<String> args)` and registering it, with its usage and a one-line description, where the terminal is created (`BattleScreen.createUI()` or `MapScreen.createUi()`). The older `addCommand(name, command)` overload still works, but a command registered that way is listed in the help panel by name only.
+
+The terminal accepts letters, digits, spaces and underscores as input. Underscores matter because enum-based arguments (like `ItemType` names below) use them. Hyphens are not accepted yet (see Known limitations).
 
 ## Architecture
 
@@ -24,9 +26,9 @@ graph TB
     end
 
     subgraph TerminalCore["Terminal Core"]
-        Terminal["Terminal<br/>(Component, holds command map)"]
+        Terminal["Terminal<br/>(Component, holds command map + help lines)"]
         KeyInput["KeyboardTerminalInputComponent<br/>(F1 toggle, keystrokes)"]
-        Display["TerminalDisplay<br/>(renders '> message' label)"]
+        Display["TerminalDisplay<br/>(renders '> message' label + F1 help panel)"]
     end
 
     subgraph Commands["Command implementations"]
@@ -35,6 +37,7 @@ graph TB
         GoldCmd["GiveGoldCommand<br/>'givegold &lt;amt&gt;'"]
         HealthCmd["SetHealthCommand<br/>'sethealth &lt;amt&gt;'"]
         ItemCmd["GiveItemCommand<br/>'giveitem &lt;ItemType&gt;'"]
+        OwnedCmd["GiveOwnedItemCommand<br/>'giveowneditem &lt;ItemType&gt;'"]
         UnlockCmd["UnlockNodeCommand<br/>'unlocknode &lt;id&gt;'"]
         ListCmd["ListNodesCommand<br/>'listnodes'"]
         GotoCmd["GotoCommand<br/>'goto &lt;floor&gt; &lt;roomtype&gt;'"]
@@ -46,6 +49,7 @@ graph TB
         Inventory["InventoryComponent<br/>addGold()"]
         CombatStats["CombatStatsComponent<br/>setHealth()"]
         ItemApplier["ItemEffectApplier<br/>applyItemEffect()"]
+        RunState["PlayerRunState<br/>addOwnedItem()"]
         MapGraph["MapGraph<br/>connectNodes(), node state"]
         MapSelection["MapSelectionController<br/>onNodeClicked()"]
         CardDiscovery["CardDiscoveryService<br/>recordSeenAll()"]
@@ -59,7 +63,7 @@ graph TB
     MapScreen -->|attaches| Display
 
     KeyInput -->|F1 toggles, keystrokes forwarded to| Terminal
-    Terminal -->|renders entered text via| Display
+    Terminal -->|renders entered text and help lines via| Display
     Terminal -->|processMessage looks up & runs| Commands
 
     BattleScreen -.registers.-> DebugCmd
@@ -67,6 +71,7 @@ graph TB
     BattleScreen -.registers.-> GoldCmd
     BattleScreen -.registers.-> HealthCmd
     BattleScreen -.registers.-> ItemCmd
+    BattleScreen -.registers.-> OwnedCmd
     MapScreen -.registers.-> UnlockCmd
     MapScreen -.registers.-> ListCmd
     MapScreen -.registers.-> GotoCmd
@@ -76,12 +81,30 @@ graph TB
     GoldCmd --> Inventory
     HealthCmd --> CombatStats
     ItemCmd --> ItemApplier
+    OwnedCmd --> RunState
     UnlockCmd --> MapGraph
     ListCmd --> MapGraph
     GotoCmd --> MapGraph
     GotoCmd --> MapSelection
     DiscoverCmd --> CardDiscovery
 ```
+
+## F1 help panel (Sprint 4)
+
+Pressing **F1** now shows a panel above the `>` input line listing every command registered on the current screen, each as `usage - description`, under a heading that says where you are: **Map commands** on the map, **Battle commands** in a battle. Pressing F1 again closes both the panel and the input line.
+
+<p align="center">
+<img src="https://github.com/user-attachments/assets/5ef2d29a-7a91-4ca2-8909-03fd1ba86ce1" width="500" alt="F1 help panel on the map">
+<img src="https://github.com/user-attachments/assets/9bc1a4ea-4c60-43c0-b927-b7775bb5fd65" width="500" alt="F1 help panel in battle">
+</p>
+
+*Map (left) and battle (right). Added in PR #496.*
+
+How it works:
+- `Terminal` keeps a help line per command (`addCommand(name, usage, description, command)`), a context name (`setContextName("Map commands")`) and exposes `getHelpLines()`, sorted by command name.
+- `TerminalDisplay` draws the heading and lines in a second label with a translucent dark backdrop, so the text stays readable over the hand of cards and the map art. The text is rebuilt only when it changes, and the panel is only visible while the terminal is open.
+- Because each screen creates its own `Terminal` and registers its own commands, the panel is automatically specific to the screen. Nothing is hard-coded in the display.
+- `MapScreen` and `BattleScreen` register the usage and description of every command. `MainGameScreen` (not reachable in normal play) still creates a plain `Terminal`, so it lists `debug` only.
 
 ## Available commands
 
@@ -92,6 +115,7 @@ graph TB
 - `skipbattle` — instantly wins the current battle. Deals piercing damage (bypasses block/armour, same as a real killing blow) to every enemy, then lets the normal battle-outcome check fire naturally — this reuses the real win path (`queueBattleOutcomeIfOver()`), rather than faking a VICTORY transition directly. Required a small addition to `BattleTransitions` (`PLAYER_TURN → ENEMIES_DEFEATED → VICTORY`), since every other phase already allowed this transition but the idle player-turn phase didn't.
 - `givegold <amount>` — adds gold to the player's `InventoryComponent`.
 - `sethealth <amount>` — sets the player's current health via `CombatStatsComponent`.
+- `giveowneditem <ItemType>` — adds the item to the run's owned items (`PlayerRunState.addOwnedItem`), so it appears in the Item Inventory and is saved and restored with the run. Unlike `giveitem`, it does not apply the effect directly. Takes any `ItemType` enum name (e.g. `giveowneditem IRON_AEGIS`).
 - `giveitem <ItemType>` — applies an item's effect directly via the existing `ItemEffectApplier`, without needing to win it as a battle reward (e.g. `giveitem ENERGY_CRYSTAL`). Takes any `ItemType` enum name, so new item types added later this sprint are automatically supported with no command changes.
 
 ### Map screen
@@ -114,6 +138,7 @@ Since map layouts (and node IDs/floors) regenerate on every new run, there's no 
 
 ## Known limitations / follow-ups
 
+- The help panel lists commands only; it does not validate arguments or show examples beyond the one in the `goto` description. The `goto` example (`goto 2 COMBAT`) is just an example: the map is regenerated every run, so a given floor/room type may not exist.
 - Cheats are currently only wired into `BattleScreen` and `MapScreen` — not the shop/event encounter screen.
 - Hyphenated input is currently rejected; use the documented command names only until the input contract is extended and tested.
 - No precise deck-manipulation commands yet (`give-card <id>` requested by Team 2, not yet built — no blocker, `PlayerDeck.addCard(String cardId)` already exists for it).
