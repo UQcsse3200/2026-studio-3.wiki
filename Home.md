@@ -8,6 +8,7 @@ You can use the navigation bar on the right to find the page you're looking for.
 * [Dynamic Card Faces and Post‐Battle Card Rewards](https://github.com/UQcsse3200/2026-studio-3/wiki/Dynamic-Card-Faces-and-Post%E2%80%90Battle-Card-Rewards)
 * [Card Data Model](Card-Data-Model)
 * [Card System Diagrams](https://github.com/UQcsse3200/2026-studio-3/wiki/Card-System-Diagrams)
+* [Sprint 4: Story and Upgrade Diagrams](https://github.com/UQcsse3200/2026-studio-3/wiki/Sprint-4-Story-and-Upgrade-Diagrams)
 * [Card Library API](Card-Library-API)
 * [Card Discovery and Library Lore](Card-Discovery-and-Library-Lore)
 * [Initial Cards](Initial-Cards)
