@@ -289,3 +289,9 @@ These are review findings, not approved numerical changes. No card values were m
 Configuration review is complete for all 26 cards, but final balance approval remains pending documented deck-level playtests.
 
 Complete two playtest and revision rounds using starter and realistically acquired or upgraded decks, multiple seeds and low-health entry states. Record the tested build, deck, modifiers, actions, route, choices and realised outcomes. Separate correctness bugs from balance concerns, document decisions and retest accepted changes before final acceptance.
+
+## Sprint 4 outcome
+
+**Reviewed and unchanged:** Defend, Sealed Pact, Iron Oath, Humble Sanctuary and Consecrated Rampart. Their current values are retained based on the available verification and playtest evidence. This is a provisional balance decision; it does not confirm every upgraded version or status interaction.
+
+**Boss-fight Strength:** Known risk; retest after the Strength stacking change lands on main. Existing individual-card checks do not establish that combined Strength effects behave correctly during the boss fight. Final verification should record the tested main commit, Strength applications and resulting attack damage.
