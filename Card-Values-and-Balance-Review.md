@@ -1,5 +1,3 @@
-# Card Values and Balance Review
-
 ## Purpose and evidence
 
 This review documents configured card values, compares their intended roles and identifies priorities for further validation.
