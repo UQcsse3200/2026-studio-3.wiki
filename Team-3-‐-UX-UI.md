@@ -54,13 +54,14 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 `CombatBackgroundConfigsTest` covers matching IDs, unknown IDs, null IDs, and empty collections. Manually check image scaling, rendering order, fallback behaviour, and leaving/reopening battles.
 
 *Based on `task/background-framework`, commit `a702bee`.*
-# player stats icons references 
-* money/gold icon: https://lovelyov.click/product_details/13883108.html
-* piety/level icon: https://www.flaticon.com/free-icon/trophy_1683698
-* energy icon: https://uxwing.com/lightning-icon/
+# Player Stats Icons References 
+* Money/Gold icon: `https://lovelyov.click/product_details/13883108.html`
+* Piety/Level icon: `https://www.flaticon.com/free-icon/trophy_1683698`
+* Energy icon: `https://uxwing.com/lightning-icon/`
+* Player cloud platform: `https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art`
 
-# player image reference 
-* player image from: @mariadeniseanda
+# Player image reference 
+* Player image from: @mariadeniseanda
 
-# enemy stats icon references 
-* armour icon: https://dinopixel.com/iron-armor-pixel-art-25532
+# Enemy Stats Icon References 
+* Armour icon: https://dinopixel.com/iron-armor-pixel-art-25532
