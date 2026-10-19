@@ -186,3 +186,136 @@ scroll. The controller compares displayed presentation fields, not calculated co
 The explicit F toggle avoids competing automatic hover panels. Modal input deliberately
 requires dismissal before another drag; Escape pass-through preserves existing pause
 ownership. Bounded layout prevents overflow but does not replace visual readability testing.
+
+# Test Plan:
+
+## Scope and environment
+
+Verify read-only presentation, exact-copy identity, discovery permissions, input lifecycle
+and weighted reward generation independently, then verify their gameplay integration.
+Automated Scene2D tests use headless/mocked rendering; they cannot establish human readability,
+final composition, usability or balanced difficulty.
+
+The verification below uses Java **21.0.8**, Gradle **8.5**, JUnit 5 and the existing game test
+fixtures. Commands run from `source/`. Use an installed Java 21 JDK, and set `JAVA_HOME` and
+`Path` to that installation if needed. `--offline` requires dependencies already cached;
+omit it for a first-time build that must download dependencies.
+
+## Automated coverage
+
+The first five rows are useful starting points for reviewing the new interaction contracts;
+the remaining rows verify their data, renderer and production-flow dependencies.
+
+| Contract | Representative tests and assertions |
+| --- | --- |
+| Explicit F inspection | [CardInspectionControllerTest](../../source/core/src/test/com/csse3200/game/components/cards/CardInspectionControllerTest.java): 14 tests cover repeat-key suppression, pinned selection, pointer/focus precedence, duplicate/upgraded copies, no play/pile mutation, text/console input, Escape pass-through, blocking/drag state, refresh, removal, scroll, resize and disposal. |
+| All-card read-only upgrades | [CardUpgradePreviewTest](../../source/core/src/test/com/csse3200/game/cards/CardUpgradePreviewTest.java): resolve all 26 upgrades, preserve deck/progress/configuration, deep-copy effects, reject unknown/locked/relocked/missing previews. |
+| Library controls | [CardLibraryDisplayTest](../../source/core/src/test/com/csse3200/game/components/library/CardLibraryDisplayTest.java): toggle all 26 previews back to base, retain per-card choice, verify Purify's changed cost, guard hidden/filtered/disposed controls, preserve query on resize and keep artwork paths out of details. |
+| Enemy Library search | [BestiaryDisplayTest](../../source/core/src/test/com/csse3200/game/components/bestiary/BestiaryDisplayTest.java): discovered-name-only results, tier intersections, stale callbacks, encountered-versus-defeated details, typing/paste/resize, scrolling and cleanup. |
+| Weighted selection | [WeightedCardRewardSelectionTest](../../source/core/src/test/com/csse3200/game/rewards/WeightedCardRewardSelectionTest.java): exact cumulative boundaries, uniform within-bucket selection, exhaustion/renormalization, zero exclusions, empty/small pools, large finite weights, reproducibility and immutable distinct offers. |
+| Frame, glyph and tint contracts | [CommonCardWidgetTest](../../source/core/src/test/com/csse3200/game/components/cards/CommonCardWidgetTest.java), [FramedCardFaceTest](../../source/core/src/test/com/csse3200/game/components/cards/FramedCardFaceTest.java), [CardWidgetTest](../../source/core/src/test/com/csse3200/game/components/cards/CardWidgetTest.java): landscape art, safe opaque-window layering, all rarity slots, equal bounds, last-line glyph size, green/brown colours, rebind resets and shared-font isolation. |
+| Keyword matching | [CardKeywordHighlighterTest](../../source/core/src/test/com/csse3200/game/components/cards/CardKeywordHighlighterTest.java): six whole words, original casing, literal-bracket escaping and no partial-word matches. |
+| Upgrade content and actual copies | [CardUpgradeStandardTest](../../source/core/src/test/com/csse3200/game/cards/CardUpgradeStandardTest.java), [CardResolverTest](../../source/core/src/test/com/csse3200/game/cards/runtime/CardResolverTest.java), [CardUpgradeSelectionTest](../../source/core/src/test/com/csse3200/game/components/cards/CardUpgradeSelectionTest.java), [CardUpgradeDisplayTest](../../source/core/src/test/com/csse3200/game/components/cards/CardUpgradeDisplayTest.java): complete upgrade inventory, configured values/order, inherited fields, exact-copy commit and refreshed eligibility. |
+| Literal name matching | [LibraryNameSearchTest](../../source/core/src/test/com/csse3200/game/ui/LibraryNameSearchTest.java): empty/trimmed/mixed-case substrings, literal punctuation and independence from the default locale. |
+| Policy schema and distribution | [CardRewardPolicyTest](../../source/core/src/test/com/csse3200/game/rewards/CardRewardPolicyTest.java), [CardRewardPolicyLoaderTest](../../source/core/src/test/com/csse3200/game/rewards/CardRewardPolicyLoaderTest.java), [CardRewardSamplingTest](../../source/core/src/test/com/csse3200/game/rewards/CardRewardSamplingTest.java): strict schema/numeric validation, current defaults and 10,000 seeded offers per profile. |
+| Encounter handoff and fixed offers | [BattleRewardProfileTest](../../source/core/src/test/com/csse3200/game/components/battle/BattleRewardProfileTest.java), [GdxGameTest](../../source/core/src/test/com/csse3200/game/GdxGameTest.java), [RewardDisplayTest](../../source/core/src/test/com/csse3200/game/components/spritedisplay/displaying/RewardDisplayTest.java): capture before node clearing, normal/elite/final classification, normal–elite–normal screen isolation, defeat/tutorial separation, fixed offers, claim/retry guards and discovery on display. |
+| Gameplay and persistence | [AllCardsLiveCombatRegressionTest](../../source/core/src/test/com/csse3200/game/cards/AllCardsLiveCombatRegressionTest.java), [PostBattleCardRewardPersistenceTest](../../source/core/src/test/com/csse3200/game/rewards/PostBattleCardRewardPersistenceTest.java), [AutosaveCoordinatorTest](../../source/core/src/test/com/csse3200/game/save/AutosaveCoordinatorTest.java): live effects, representative upgraded Astral plays, delayed healing/order/energy outcomes, exact discard identity and acquisition → autosave/restore → next battle. |
+
+All-card preview coverage does not mean every upgraded effect has a separate full live-combat
+scenario. The live suite covers every base definition and representative upgraded behaviour.
+Its energy assertions use actual starting energy under the current cap, not an old fixture's
+uncapped value. Resolution tests and gameplay tests also distinguish configured status values
+from the combat system's existing non-stacking status representation.
+
+Exception tests construct inputs before `assertThrows`, leaving only the intended operation
+inside its lambda. This prevents a fixture/list factory failure from falsely passing an
+argument-validation test. Complexity refactors preserve inspection event order, stable reward
+bucket order and random-call sequencing; the fixed-seed distribution is unchanged.
+
+## Running the checks
+
+Full automated verification:
+
+```powershell
+.\gradlew.bat --offline --no-daemon core:test spotlessJavaCheck desktop:compileJava core:javadoc
+```
+
+Focused interaction, preview and search checks:
+
+```powershell
+.\gradlew.bat --offline --no-daemon core:test `
+  --tests 'com.csse3200.game.components.cards.*' `
+  --tests '*CardUpgradePreviewTest' `
+  --tests '*CardUpgradeStandardTest' `
+  --tests '*CardLibraryDisplayTest' `
+  --tests '*BestiaryDisplayTest' `
+  --tests '*LibraryNameSearchTest' spotlessJavaCheck
+```
+
+Focused reward checks and sampling report regeneration:
+
+```powershell
+.\gradlew.bat --offline --no-daemon core:test `
+  --tests 'com.csse3200.game.rewards.*' `
+  --tests '*BattleRewardProfileTest' `
+  --tests '*RewardDisplayTest' `
+  --tests '*GdxGameTest' `
+  --tests '*AutosaveCoordinatorTest' spotlessJavaCheck
+```
+
+The HTML report is `source/core/build/reports/tests/test/index.html`; XML results are under
+`source/core/build/test-results/test/`. The sampling CSV is
+`source/core/build/reports/card-reward-probabilities.csv`; Javadoc is generated under
+`source/core/build/docs/javadoc/`.
+
+A later filtered test run replaces the current Gradle test report; export the full result
+before running a subset if both must be retained. Build reports are ignored local artifacts,
+not permanent repository/wiki evidence. The sampling CSV's default revision label is generic;
+attach the actual `git rev-parse HEAD` value and policy/catalogue when exporting it.
+
+## Recorded verification
+
+Verified **20 October 2026**, source revision **`68446fa4`**, branch
+`feature/sprint4-cards-game`; only Markdown documentation was added during this verification.
+
+| Check | Result |
+| --- | --- |
+| Full `core:test` | **2,395 tests across 306 suites; 0 failures, 0 errors, 0 skipped.** Counts read from Gradle XML. |
+| `spotlessJavaCheck` | Passed. |
+| `desktop:compileJava` | Passed. |
+| `core:javadoc` | Passed with **100 reported documentation warnings**, including missing comments/tags and an external documentation URL redirect. This is not a warning-free build. |
+| Seeded reward experiment | 10,000 offers per profile, seed `20261013`; current results match the [probability table](card-reward-probabilities.md#interpreting-the-probabilities). |
+| Current in-game visual/keyboard acceptance | Not rerun for this documentation update. Use the scenarios below; automated passes do not complete them. |
+
+No measured coverage percentage, new remote SonarCloud clearance or final-main acceptance is
+inferred from this local run. Repeat checks after integration changes.
+
+## Manual gameplay and visual acceptance
+
+Run at **1280 × 720** and **1920 × 1080**. For a smaller stress allocation, use **480 × 640**
+to check clamping/scrolling; it is not a promise of complete small-screen usability.
+For every run record revision, viewport, setup, expected/actual behaviour and screenshot/video.
+The following scenarios are repeatable acceptance tests, not claims of newly completed runs.
+
+Use injected in-memory discovery fixtures or disposable test progress for locked-state tests.
+Do not delete ordinary player progress or use a globally persisted reveal-all command merely
+to prepare a screenshot.
+
+| ID | Steps | Expected result |
+| --- | --- | --- |
+| UI-01 | Show short/long Common, Uncommon and Rare cards together in Library/rewards and at hand scale. | Equal face bounds; no orb/title overlap; type/target in separate slots; art fills the landscape window without covering ornaments; every description line has the same glyph size. Record whether compact text is actually readable. |
+| IN-01 | Point at the top of overlapping hand cards, press F, move away, then press F again. | Exact pointed copy opens over a dim backdrop, remains pinned, then closes without playing or moving any card. |
+| IN-02 | Hold F; dismiss/reopen; use Close/Enter/Space; then press Escape and F1 in separate attempts. | One toggle per physical press; close controls work; Escape/F1 reach existing pause/console behaviour. |
+| IN-03 | Open a text console or start dragging; try F. Open inspection and click the backdrop. | Text remains text; drag/blocking states suppress opening; backdrop cannot activate the hand. Play/drag works normally after dismissal. |
+| IN-04 | Keyboard-focus a registered card, open it, resize, remove/rebuild its source and leave/re-enter battle. | Focus targeting and scroll remain usable; removal closes it; no stale panel, listener or held-key state survives. Broader hand focus navigation must be reviewed in the owning input system. |
+| UP-01 | For each discovered card, tick/untick Upgraded; include Strike and Purify. Switch cards, filter, clear, resize and reopen. | Face/details agree; Strike shows 6→12 damage, Purify 1→0 cost; green styling resets; per-card choice survives matching navigation but not a new display. Owned deck/progress are unchanged. |
+| UP-02 | Create two owned copies of one definition; upgrade only one through actual upgrade selection, save/load and play both. | Only the selected ID upgrades; its resolved values survive restore; the correct copy is played/discarded. Previewing alone never commits. |
+| SE-01 | Search discovered and locked exact names, mixed case, whitespace and punctuation in Card Library. | Only permitted base-name matches for nonempty queries; locked names/paths/lore never leak; Clear restores original ordering/placeholders. |
+| SE-02 | Search each enemy tier; encounter and then defeat a matching enemy; clear the field. | Tier and name form an intersection; encounter exposes identity/art only; defeat reveals details; Clear retains tier; filtered-out artwork/details cannot return through an old button. |
+| RW-01 | Complete normal, elite, then normal victories; separately verify final/Temple routing and defeat. | Explicit profiles do not leak between screens; Gold/Item/route handling remains intact. Do not judge configured probability from a single outcome. |
+| RW-02 | Open Card, resize, rapidly choose a candidate twice, then save/load and enter another battle. | Offer does not reroll; opening alone grants nothing; one fresh base copy is granted after successful selection and survives restore. Pending-offer resume after quitting is not promised. |
+
+The inspector's glossary/comparison controls, non-battle F consumers, compact-font floors and
+overflow indicator remain extension work. Do not mark their scenarios complete based on tests
+of the narrower delivered interaction.
+
