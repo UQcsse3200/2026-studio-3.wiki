@@ -58,11 +58,13 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 * Money/Gold icon: [https://lovelyov.click/product_details/13883108.html](https://lovelyov.click/product_details/13883108.html)
 * Piety/Level icon: [https://www.flaticon.com/free-icon/trophy_1683698](https://www.flaticon.com/free-icon/trophy_1683698)
 * Energy icon: [https://uxwing.com/lightning-icon/](https://uxwing.com/lightning-icon/)
-* Player cloud platform: [https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art](https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art)
-* Enemy cloud platforn: [https://www.vecteezy.com/png/76338619-large-red-chinese-cloud-cluster-icon-pixel-art-graphic-element](https://www.vecteezy.com/png/76338619-large-red-chinese-cloud-cluster-icon-pixel-art-graphic-element)
 
 # Player image reference 
 * Player image from: @mariadeniseanda
+
+# Cloud platform image references
+* Player cloud platform: [https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art](https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art)
+* Enemy cloud platforn: [https://www.vecteezy.com/png/76338619-large-red-chinese-cloud-cluster-icon-pixel-art-graphic-element](https://www.vecteezy.com/png/76338619-large-red-chinese-cloud-cluster-icon-pixel-art-graphic-element)
 
 # Enemy Stats Icon References 
 * Armour icon: [https://dinopixel.com/iron-armor-pixel-art-25532](https://dinopixel.com/iron-armor-pixel-art-25532)
