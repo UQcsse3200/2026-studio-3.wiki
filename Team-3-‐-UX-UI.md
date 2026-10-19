@@ -55,9 +55,9 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 
 *Based on `task/background-framework`, commit `a702bee`.*
 # Player Stats Icons References 
-* Money/Gold icon: `https://lovelyov.click/product_details/13883108.html`
-* Piety/Level icon: `https://www.flaticon.com/free-icon/trophy_1683698`
-* Energy icon: `https://uxwing.com/lightning-icon/`
+* Money/Gold icon: [https://lovelyov.click/product_details/13883108.html](https://lovelyov.click/product_details/13883108.html)
+* Piety/Level icon: [https://www.flaticon.com/free-icon/trophy_1683698](https://www.flaticon.com/free-icon/trophy_1683698)
+* Energy icon: [https://uxwing.com/lightning-icon/](https://uxwing.com/lightning-icon/)
 * Player cloud platform: [https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art](https://www.vecteezy.com/png/79510015-pixel-art-cloud-simple-sky-weather-icon-design-art)
 * Enemy cloud platforn: [https://www.vecteezy.com/png/76338619-large-red-chinese-cloud-cluster-icon-pixel-art-graphic-element](https://www.vecteezy.com/png/76338619-large-red-chinese-cloud-cluster-icon-pixel-art-graphic-element)
 
@@ -65,4 +65,4 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 * Player image from: @mariadeniseanda
 
 # Enemy Stats Icon References 
-* Armour icon: https://dinopixel.com/iron-armor-pixel-art-25532
+* Armour icon: [https://dinopixel.com/iron-armor-pixel-art-25532](https://dinopixel.com/iron-armor-pixel-art-25532)
