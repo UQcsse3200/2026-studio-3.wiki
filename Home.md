@@ -95,6 +95,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
   * [Enemy Action and Form Animations](Enemy-Action-and-Form-Animations)
     * [Enemy Action and Form Animations Test Plan](Enemy-Action-and-Form-Animations-Test-Plan)
 * [Votive Attendant Tutorial Enemy](Votive-Attendant-Tutorial-Enemy)
+* [Tutorial Enemy Integration, Debug Commands and Forms](Tutorial-Enemy-Integration-Debug-Commands-and-Forms)
 * [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
 * [Boss AI System Test Plan](https://github.com/UQcsse3200/2026-studio-3/wiki/Boss-AI-Test-Plan-Sprint-3)
 * [Enemy Memory System](https://github.com/UQcsse3200/2026-studio-3/wiki/Enemy_Memory_System)
