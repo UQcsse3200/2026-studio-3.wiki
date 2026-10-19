@@ -89,6 +89,8 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Taunt System Test Plan (Sprint 3)](Taunt-System-Test-Plan-Sprint-3)
 * [Encounter-Composition-Test-Plan-Sprint-3](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-Composition-Test-Plan-Sprint-3)
 * [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
+* [Status Icons and Tooltips](Status-Icons-and-Tooltips)
+  * [Status Icons and Tooltips Test Plan (Sprint 4)](Status-Icons-and-Tooltips-Test-Plan-Sprint-4)
 * [Enemy Art Asset Conventions](Enemy-Art-Asset-Conventions)
   * [Enemy Action and Form Animations](Enemy-Action-and-Form-Animations)
     * [Enemy Action and Form Animations Test Plan](Enemy-Action-and-Form-Animations-Test-Plan)
