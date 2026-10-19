@@ -90,6 +90,8 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Encounter-Composition-Test-Plan-Sprint-3](https://github.com/UQcsse3200/2026-studio-3/wiki/Encounter-Composition-Test-Plan-Sprint-3)
 * [Boss Status Effects and Animations](Boss-Status-Effects-and-Animations)
 * [Enemy Art Asset Conventions](Enemy-Art-Asset-Conventions)
+  * [Enemy Action and Form Animations](Enemy-Action-and-Form-Animations)
+    * [Enemy Action and Form Animations Test Plan](Enemy-Action-and-Form-Animations-Test-Plan)
 * [Votive Attendant Tutorial Enemy](Votive-Attendant-Tutorial-Enemy)
 * [Boss AI System](https://github.com/UQcsse3200/2026-studio-3/wiki/BossAI)
 * [Boss AI System Test Plan](https://github.com/UQcsse3200/2026-studio-3/wiki/Boss-AI-Test-Plan-Sprint-3)
