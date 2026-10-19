@@ -5,7 +5,8 @@ Team 7 | Issues: #143, #133, #144
 This page describes the post-battle reward system: how rewards are generated, displayed to the player, claimed, applied, and how owned items carry through a run. The work is split across two owners:
 
 - **Rewards Logic & Data** (Team 7 / Keira): `RewardService`, `RewardGenerator`, `GoldReward`, `RewardOption`, `RewardType`, `ItemEffectApplier`, `ItemInventory`. Decides what gets rewarded and how the selected reward is written into `InventoryComponent` / `PlayerRunState`.
-- **Settlement UI, Inventory UI and Shop integration** (Team 7 / Celeste): `RewardDisplay`, the inventory popup, the Item Library, the shop discount display, and the `PlayerRunState` / `BattleScreen` wiring. Decides how rewards and items are shown, claimed, and carried across screens.
+- **Settlement UI, Inventory UI and Shop integration** (Team 7 / Celeste): `RewardDisplay`, the inventory popup, the shop discount display, and the `PlayerRunState` / `BattleScreen` wiring. Decides how rewards and run-owned items are shown, claimed, and carried across screens.
+- **Item Library discovery and presentation** (Team 5): `ItemDiscoveryService`, `ItemAcquisitionService`, `ItemDiscoveryStore` and the Item Library screen. Decides when a permanent Library record is revealed and how locked records are presented. See [Item Library and Discovery](Item-Library-and-Discovery).
 
 ## Quick Start
 
@@ -57,7 +58,7 @@ rewardService.claimReward(player, option);
 | `RewardType` | `GOLD`, `ITEM` |
 | `ItemType` | `LUCKY_COIN`, `ENERGY_CRYSTAL`, `MERCHANTS_FAVOR`, `IRON_AEGIS`, `WARRIORS_CREST` |
 
-**Display names.** Players see the names below. Code, enum values and test names keep the original identifiers. All screens (reward cards, inventory, shop, Item Library) get the name from one lookup, `ItemFormatting.formatItemName(ItemType)`.
+**Display names.** Players see the names below. Code, enum values and test names keep the original identifiers. Reward cards, inventory, shop and **discovered** Item Library records get the name from `ItemFormatting.formatItemName(ItemType)`; locked Library records intentionally display `???` instead.
 
 | Display name | Code name |
 |---|---|
@@ -157,10 +158,10 @@ Reward-side components do not emit their own events; they write into existing pl
 | `REWARD_CLAIMED_EVENT` | none | Fired on the settlement UI entity once a reward is claimed |
 | `EndBattleDisplay.RETURN_TO_MENU_EVENT` | none | Fired by `RewardDisplay` after claiming, to return to the map |
 
-## Inventory and Item Library (UI)
+## Inventory and Item Library
 
 - **Inventory popup**: aggregates owned items by type with counts and a per-item description computed from the count. Opens from the battle screen and from the map screen (button below the map legend; its position is recalculated on window resize).
-- **Item Library**: a read-only catalogue of every `ItemType` reachable from the Library menu, styled to match the Card Library. Names and artwork come from `ItemFormatting` and the item icons, so it always matches the reward cards.
+- **Item Library**: Team 5's read-only permanent collection catalogue, reachable from the Library menu. It contains every `ItemType`, but records stay as `???` with a blank silhouette until the player has legitimately obtained that item. A successful normal item reward is granted through `ItemAcquisitionService` with `NORMAL_REWARD`, which adds the item to the run and reveals its Library record. Debug grants do not reveal records. See [Item Library and Discovery](Item-Library-and-Discovery).
 
 ## Testing
 
@@ -177,6 +178,7 @@ Reward-side components do not emit their own events; they write into existing pl
 | `IntegratedShopTransactionGatewayTest` | The gateway charges the price it is given and does not discount again; rollback paths; an end-to-end test through `ShopService.purchaseWithGateway` asserts the discount is applied exactly once |
 | `ShopDisplayTest` | Shop item states |
 | `ItemLibraryScreenTest` | Texture preload list and distinct display names |
+| `ItemDiscoveryServiceTest`, `ItemDiscoveryStoreTest`, `ItemAcquisitionServiceTest`, `ItemLibraryDisplayTest` | Permanent discovery state, profile persistence, source-aware acquisition, locked-state UI and live refresh |
 
 ## Design Decisions
 
@@ -211,3 +213,4 @@ Reward-side components do not emit their own events; they write into existing pl
 - Energy System
 - Game Screens
 - Event System
+- [Item Library and Discovery](Item-Library-and-Discovery)

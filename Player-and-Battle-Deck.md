@@ -1,14 +1,14 @@
-## Overview
+# Player and Battle Deck
 
-This page describes Team 5's deck-side card systems. These systems manage where cards are before and during combat. They do not define card data, apply card effects, calculate damage, or handle drag-and-drop card targeting.
+This page describes Team 5's deck-side card systems. `PlayerDeck` owns the cards collected by the player across a run, while `BattleDeck` owns the temporary draw, hand and discard state for one combat encounter. These systems do not define card data, calculate gameplay effects or render the battle UI.
 
-Team 6 owns the static card definitions such as `CardConfig`, card IDs, costs, targets, and effects. Team 5's deck systems store and move card IDs, then other systems can look up full card data through Team 6's card library when needed.
+Team 6 owns the static card definitions such as `CardConfig`, card IDs, costs, targets and effects. Team 5 stores each owned copy as a `CardInstance(instanceId, cardId, upgradeLevel)`: the `cardId` resolves the Team 6 definition, while `instanceId` identifies one exact physical copy. This prevents duplicate copies or independently upgraded copies from being confused.
 
 ---
 
 ## Cross-Team Integration
 
-The latest test branch now has `CardPlayService` as the main bridge between the deck state and the wider combat flow.
+`CardPlayService` is the bridge between deck state and the wider combat flow in `main`.
 
 ```mermaid
 flowchart LR
@@ -34,11 +34,11 @@ flowchart LR
     T3 --> T7Stats
 ```
 
-Team 3 is expected to provide the combat timing, selected card, and selected target. Team 5 validates that request, spends energy through Team 7, resolves the card effects, updates the battle deck, and returns a structured `CardPlayResult` to Team 3. Team 3 / battle flow is then responsible for distributing `enemyEffects()` to Team 1 and `playerEffects()` to Team 7.
+Team 3 provides the combat timing, selected card instance and selected target. Team 5 validates that request, spends energy through Team 7, resolves the card effects, updates the battle deck, and returns a structured `CardPlayResult` to Team 3. Team 3 / battle flow then distributes `enemyEffects()` to Team 1 and `playerEffects()` to Team 7.
 
 The intended communication flow is:
 
-1. Team 3 confirms a card play attempt and sends the card ID / target information to Team 5.
+1. Team 3 confirms a card play attempt and sends the selected `instanceId` / target information to Team 5.
 2. Team 5 reads the card config from Team 6's card library.
 3. Team 5 calls Team 7's energy function, such as `spendEnergy(card.cost)`, to check whether the card can actually be played.
 4. If the player does not have enough energy, Team 5 returns a failed `CardPlayResult` to Team 3. No card effects are resolved, no effects are applied, and the card remains in hand.
@@ -54,12 +54,10 @@ The intended communication flow is:
 
 ### What it does
 
-- Stores card IDs in deck order.
-- Allows cards to be added to the player's deck.
-- Allows cards to be removed by card ID or deck position.
-- Supports checking whether a card exists in the deck.
-- Supports counting duplicate copies of the same card.
-- Provides an immutable snapshot of the current card IDs.
+- Stores `CardInstance` values in deck order.
+- Adds a card definition as a fresh instance, or restores an existing instance without changing its identity or upgrade level.
+- Removes or upgrades one exact owned copy by `instanceId`, while still allowing counts by shared `cardId`.
+- Provides immutable snapshots of both the `CardInstance` collection and the card-ID view.
 - Can create an independent copy of the deck.
 - Keeps persistent player-owned cards separate from combat-only state.
 
@@ -67,16 +65,16 @@ The intended communication flow is:
 
 `PlayerDeckFactory` creates the starter player deck using Team 6's initial card IDs:
 
-| Card ID | Purpose |
-|---|---|
-| `strike` | Basic attack |
-| `defend` | Basic defence |
-| `poison_dagger` | Attack plus poison |
-| `expose` | Enemy vulnerable effect |
-| `inner_focus` | Strength buff |
-| `bandage` | Healing card |
+| Card ID | Copies | Purpose |
+|---|---:|---|
+| `strike` | 4 | Basic attack |
+| `defend` | 2 | Basic defence |
+| `poison_dagger` | 1 | Attack plus poison |
+| `expose` | 1 | Enemy vulnerable effect |
+| `inner_focus` | 1 | Strength buff |
+| `bandage` | 2 | Healing card |
 
-The current starter deck contains multiple copies of `strike` and `defend`, plus one copy of each of the other initial cards.
+The starter deck currently has **11** individually identified cards. New-run setup creates the deck through `PlayerDeckFactory`; `RunState.getOrCreatePlayerDeck()` preserves it through screen transitions, and Save/Load preserves every instance ID and upgrade level.
 
 ### Important boundary
 
@@ -110,7 +108,7 @@ The intended flow is:
 
 ```mermaid
 flowchart TD
-    A[PlayerDeck: owned card IDs] --> B[Create BattleDeck at battle start]
+    A[PlayerDeck: owned CardInstances] --> B[Create BattleDeck at battle start]
     B --> C[Copy cards into draw pile]
     C --> D[Shuffle draw pile]
     D --> E[Draw cards]
@@ -128,7 +126,7 @@ flowchart TD
     M -- No --> E
 ```
 
-`BattleDeck.playCard(cardId)` only moves the card from hand to discard pile. Card validation, target selection, energy spending, and effect resolution should happen before or around this call in the wider combat flow.
+`BattleDeck.playCard(instanceId)` moves one exact card from hand to discard. Card validation, target selection, energy spending and effect resolution happen around this call in the wider combat flow.
 
 ### Card play service
 
@@ -140,19 +138,15 @@ flowchart TD
 - Team 5 card effect resolution.
 - Immutable post-play `DeckSnapshot` data for Team 3/UI.
 
-The expected request object is `CardPlayRequest`, which contains the played card ID and a `CardPlayTarget` such as `SELF`, `SINGLE_ENEMY`, or `ALL_ENEMIES`. A successful play returns `CardPlayResult.success(...)` with resolved effects and updated draw/hand/discard snapshots. A failed play returns a `CardPlayFailureReason` and does not spend energy or move the card.
+`CardPlayRequest` contains the played card's `instanceId` and a `CardPlayTarget` such as `SELF`, `SINGLE_ENEMY`, or `ALL_ENEMIES`. A successful play returns `CardPlayResult.success(...)` with resolved effects and updated draw/hand/discard snapshots. A failed play returns a `CardPlayFailureReason` and does not spend energy or move the card.
 
 ---
 
-## Demo UI
+## Runtime and Save/Load Integration
 
-A temporary card display UI exists for demonstration. It adds a `Cards` button under the top-right `Exit` button. Pressing it opens a full-screen card library overlay with six demo cards.
+`RunState` owns the durable `PlayerDeck`; gameplay screens use that shared deck instead of creating a fresh starter deck whenever a screen changes. `BattleDeck` is a separate per-combat copy, so shuffling, drawing, discarding and playing a card do not mutate long-term ownership.
 
-![Team 5 demo card library overlay](images/team5-card-library-demo.jpg)
-
-This UI is only a visual prototype for showing card-hand/card-library behaviour. It currently uses demo card data and is not yet connected to the real `PlayerDeck`, `BattleDeck`, or Team 6 `CardService`.
-
-The demo exists because Team 6's final card data and card assets have not been merged into `main` yet. For Sprint 1, this gives Team 5 a runnable interface preview without blocking on the full card pipeline. In the next stage, once the real cards are available through Team 6's card library, this UI should be updated to load real card data, display the real card art/values, and better match the final in-combat card presentation.
+The save format writes each owned card as `CardInstanceSaveData(instanceId, cardId, upgradeLevel)`. Restore validates the card definition and upgrade compatibility before rebuilding the deck, so duplicate cards and independently upgraded copies retain their identity across a full save/reload.
 
 ---
 
@@ -160,12 +154,12 @@ The demo exists because Team 6's final card data and card assets have not been m
 
 | Item | Current state |
 |---|---|
-| Real card data lookup | Decks store IDs only; full card data should be retrieved through Team 6's Card Library |
+| Real card data lookup | Decks store instances that reference Team 6 card IDs; full static data is still resolved through the Card Library |
 | Drag-and-drop | Out of scope for Team 5 deck logic; expected to integrate with Team 3 |
 | Effect resolution | Handled by Team 5's Card Effect Resolution system, not by `PlayerDeck` or `BattleDeck` |
 | Damage/status application | Out of scope for deck logic; resolved effects are returned to Team 3, then Team 3 distributes them to the relevant gameplay systems |
-| UI integration | Demo overlay exists, but it is not yet wired to live battle deck state |
-| Full combat integration | `CardPlayService` exists on the test branch, but still needs to be wired into Team 3's real battle UI/input flow |
+| UI integration | Battle presentation and drag-and-drop input remain Team 3's responsibility; deck APIs expose immutable instance-aware snapshots for them |
+| Full combat integration | Cross-team battle flow owns when to submit a `CardPlayRequest`; Team 5 owns validation, deck movement and effect-resolution results |
 
 ---
 

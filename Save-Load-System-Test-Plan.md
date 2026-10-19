@@ -1,4 +1,4 @@
-**Team 5** | Save/Load System Test Plan — automated coverage plus a walked-through manual scenario checklist with evidence | Related: [Save/Load System](https://github.com/UQcsse3200/2026-studio-3/wiki/Save-Load-System) | Sprint 3 work reaches main via #405
+**Team 5** | Save/Load System Test Plan — automated coverage plus a walked-through manual scenario checklist with evidence | Related: [Save/Load System](https://github.com/UQcsse3200/2026-studio-3/wiki/Save-Load-System) and [Item Library and Discovery](https://github.com/UQcsse3200/2026-studio-3/wiki/Item-Library-and-Discovery) | Sprint 3 work reaches main via #405; Sprint 4 extensions via #520/#521
 
 ---
 
@@ -31,11 +31,9 @@ page's Testing section — not duplicated here to avoid the two pages drifting o
 - `PlayerRunStateTest` — durable player state apply/capture.
 - `saveRestorePreservesGeneratedMapTopologyAndNodeStates()` — round-trip against a real
   `MapGenerationController`-produced map, not just a small hand-built fixture.
-- `RunStateTest.restoringRunFixesNodeStuckMidBattle()`,
-  `restoringRunWithNoActiveEncounterLeavesNodesUnaffected()` and
-  `firstBattleOfARunAlwaysLeavesACompletedNeighbourToFallBackOn()` (#315) — a node interrupted by a
-  mid-battle save is recovered on restore (node state and `currentNode`), a normal restore is left
-  untouched, and the very first battle of a run still has a completed neighbour to fall back to.
+- Legacy `RunStateTest` coverage retains recovery for an old save captured mid-battle. Sprint 4 adds
+  `SaveLoadModeTest`, `SaveLoadPanelTest`, pause-menu tests and screen-transition tests so battle
+  and encounter contexts expose **Load only**, require confirmation, and cannot overwrite a just-restored run with stale state.
 - `AutosaveCoordinatorTest` — slot-4 isolation, successful encounter checkpoints, stale-run
   rejection, idempotent callbacks, previous-checkpoint preservation before reward selection,
   non-blocking repository failures, and save/relaunch/load after a reward is applied.
@@ -49,6 +47,11 @@ page's Testing section — not duplicated here to avoid the two pages drifting o
 - Card discovery tests (#379) — `CardDiscoveryService.mergeProgress` only upgrades `LOCKED` to
   `SEEN` and never re-locks a card, validates before applying, and restore rejects invalid card
   progress (`INVALID_PROGRESS_STATE`).
+- `ItemDiscoveryServiceTest`, `ItemDiscoveryStoreTest` and `ItemAcquisitionServiceTest` — permanent
+  item discovery, profile persistence, merge-on-load and the distinction between a legitimate
+  reward and a `DEBUG` grant.
+- `ItemLibraryDisplayTest` plus Save/Load snapshot/restore coverage — locked silhouette and `???`
+  presentation, live refresh, `progress.items`, legacy saves and no re-locking from an old save.
 
 Run locally from `source/`:
 
@@ -65,7 +68,7 @@ Automated tests prove the logic is correct in isolation. These scenarios prove t
 actually works end to end, in the real running game, against the real UI — the kind of thing unit
 tests can't catch (a crash on click, a screen that doesn't visually match, a button that's silently
 broken). Scenarios 1 to 5 were run during Save/Load's menu integration, and screenshots from those
-sessions are the evidence. Scenarios 6 to 11 are currently covered by automated tests, and each
+sessions are the evidence. Scenarios 6 to 12 are currently covered by automated tests, and each
 says what manual evidence is still outstanding.
 
 ### Current manual evidence video
@@ -195,20 +198,21 @@ loads with an empty item list rather than failing.
 **Automated evidence:** `PlayerItemEffectsSaveTest` covers every current item type and the legacy
 missing-field case through a real repository round trip.
 
-### Scenario 10 — Saving mid-battle does not strand the map
+### Scenario 10 — Loading during a battle or encounter is safe
 
-1. Start a run and enter a combat node. Do not finish the fight.
-2. Open the pause menu (Escape) and save to a slot.
-3. Return to the main menu, then load that slot.
-4. Confirm you land on the map and the node you were fighting at can be clicked and entered again.
-5. Repeat on the very first battle of a run, before any other node has been completed.
+1. Create a valid save from the map, then enter a battle or non-battle encounter without finishing it.
+2. Open the pause menu and select **Load Game**.
+3. Confirm there is no Save or Delete action in this context.
+4. Select the earlier save and confirm the warning before loading.
+5. Confirm the game resumes on the saved map state and that the outgoing battle/encounter cannot overwrite it.
 
-**Expected result:** the interrupted node returns to a selectable state and the next nodes stay
-reachable. Before the fix (#315), the node stayed unselectable and the run could not progress.
+**Expected result:** battle and encounter screens are `LOAD_ONLY`. The player must explicitly confirm
+the replacement of the current activity; successful load resumes from the saved map state without a
+stale combat/encounter capture or a stranded node.
 
-**Automated evidence:** `RunStateTest` covers the interrupted node, the unaffected normal restore,
-and the first-battle case. **Manual evidence:** Pending manual execution on the current `main` build.
-PR #390 is now merged, so this scenario is no longer blocked by the pause-menu save integration.
+**Automated evidence:** `SaveLoadModeTest`, `SaveLoadPanelTest`, pause-menu tests and transition
+tests cover permissions, confirmation and post-load hand-off. **Manual evidence:** Pending execution
+on the current `main` build.
 
 ### Scenario 11 — Card discovery survives a load and never re-locks
 
@@ -223,6 +227,21 @@ re-locked. Bestiary progress still follows the loaded save.
 **Automated evidence:** the card discovery tests (#379). **Manual evidence:** Pending manual
 execution on the current `main` build.
 
+### Scenario 12 — Item discovery is permanent and never re-locks
+
+1. Start a run, claim a normal item reward and open the Item Library.
+2. Confirm that item's real name, artwork, source and effect are revealed, while another undiscovered entry still shows `???` and the blank silhouette.
+3. Save the run, discover a second item, then load the older save.
+4. Confirm both discovered entries remain revealed after loading the older save.
+5. Use the Debug item-grant command for an undiscovered item and confirm it is added to the run inventory without revealing its Library entry.
+
+**Expected result:** normal rewards permanently reveal items; a consumed item remains discovered;
+loading an older save cannot hide a later discovery; Debug grants do not change collection progress.
+
+**Automated evidence:** `ItemDiscoveryServiceTest`, `ItemDiscoveryStoreTest`,
+`ItemAcquisitionServiceTest`, `ItemLibraryDisplayTest` and Save/Load progress tests. **Manual
+evidence:** Pending execution on the current `main` build.
+
 ---
 
 ## What's still missing
@@ -236,5 +255,4 @@ execution on the current `main` build.
 - Direct screenshot or video evidence is still required for Scenario 8's post-reward Autosave
   sequence. Automated coverage is complete, but this manual UI flow must not be claimed as run
   until it has actually been performed.
-- Scenarios 10 and 11 still need a manual run and supporting evidence. PR #390 is already in
-  `main`, so Scenario 10 is ready to execute.
+- Scenarios 10 to 12 still need a manual run and supporting evidence on the current `main` build.

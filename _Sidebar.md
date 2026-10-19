@@ -126,6 +126,7 @@
   * [Save/Load System](Save-Load-System)
   * [Save/Load System Test Plan](Save-Load-System-Test-Plan)
   * [Inventory and Item Persistence](Inventory-and-Item-Persistence)
+  * [Item Library and Discovery](Item-Library-and-Discovery)
   * [Sprint 3 Test Plan — Items, Animation and Card Upgrades](Sprint-3-Test-Plan‐Animation,item,cardupdate)
   * [Enemy Bestiary](Enemy-Bestiary)
   * [Bestiary System](Bestiary-System)

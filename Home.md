@@ -57,6 +57,7 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [Victory Screen and Reward Feedback](Victory-Screen-and-Reward-Feedback)
 * [Defeat Screen and Return Flow](Defeat-Screen-and-Return-Flow)
 * [Inventory and Item Persistence](https://github.com/UQcsse3200/2026-studio-3/wiki/Inventory-and-Item-Persistence)
+* [Item Library and Discovery](Item-Library-and-Discovery)
 * [Curse Items](https://github.com/UQcsse3200/2026-studio-3/wiki/Curse-Items)
 
 ## Non-Battle Encounters

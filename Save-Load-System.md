@@ -1,4 +1,4 @@
-Team 5 | Save/Load System — Core, Game State Snapshot, Restore Logic, UI, and Sprint 3 autosave, item-state and card-discovery extensions connected to real run state | Initial integration merged to main via #226; Sprint 3 work reaches main via #405; later work is tracked by the PR links in each section
+Team 5 | Save/Load System — Core, Game State Snapshot, Restore Logic, UI, and Sprint 3–4 persistence and safe-load extensions connected to real run state | Initial integration merged to main via #226; Sprint 3 work reaches main via #405; Sprint 4 item discovery and safe load contexts merged via #520/#521
 
 ## Overview
 
@@ -12,7 +12,7 @@ Core rule for the whole system: nothing outside `GameStateSnapshotProvider` and 
 
 Important: player state is deliberately not read from a live `Entity`. Gameplay screens create and dispose their own player entities on every transition (e.g. Map → Battle → Map), so a screen-owned `Entity` cannot be a reliable source or destination for save/load. `RunState.getOrCreatePlayerState()` and `RunState.getOrCreatePlayerDeck()` hold the durable values instead — see [Why RunState, Not a Screen's Entity](#why-runstate-not-a-screens-entity).
 
-For discovery states and the monster manual UI, see [Bestiary System](../wiki/Bestiary-System). Bestiary progress shares this save format but is documented separately. Card discovery progress (Team 6) is also saved in this format — see [Card Discovery Progress](#card-discovery-progress-sprint-3).
+For discovery states and the monster manual UI, see [Bestiary System](../wiki/Bestiary-System). Bestiary progress shares this save format but is documented separately. Card discovery progress (Team 6) is also saved in this format — see [Card Discovery Progress](#card-discovery-progress-sprint-3). Item discovery (Team 5, Sprint 4) is documented in [Item Library and Discovery](Item-Library-and-Discovery).
 
 ## Quick Start
 
@@ -25,14 +25,15 @@ PlayerRunState playerState = runState.getOrCreatePlayerState();
 PlayerDeck playerDeck = runState.getOrCreatePlayerDeck(cardLibrary);
 BestiaryService bestiaryService = game.getBestiaryService();
 CardDiscoveryService cardDiscoveryService = game.getCardDiscoveryService();
+ItemDiscoveryService itemDiscoveryService = game.getItemDiscoveryService();
 
 SaveGameService saveGameService = new SaveGameService(
     new JsonSaveGameRepository(),
     new GameStateSnapshotProvider(
-        playerState, playerDeck, runState, bestiaryService, cardDiscoveryService));
+        playerState, playerDeck, runState, bestiaryService, cardDiscoveryService, itemDiscoveryService));
 SaveGameRestoreService restoreService =
     new SaveGameRestoreService(
-        playerState, playerDeck, runState, bestiaryService, cardDiscoveryService);
+        playerState, playerDeck, runState, bestiaryService, cardDiscoveryService, itemDiscoveryService);
 
 // SaveLoadPanel calls saveGameService.saveGame(slotId) and restoreService.restore(...)
 // internally, and shows readable errors via SaveErrorMessages on failure.
@@ -72,6 +73,7 @@ graph TB
         MapGraph["MapGraph<br/>nodes, currentNode"]
         BestiaryService["BestiaryService<br/>discovery progress"]
         CardDiscovery["CardDiscoveryService<br/>LOCKED / SEEN"]
+        ItemDiscovery["ItemDiscoveryService<br/>LOCKED / DISCOVERED"]
     end
 
     SaveLoadScreen -->|creates| SaveLoadPanel
@@ -94,6 +96,7 @@ graph TB
     SnapshotProvider -.reads.-> MapGraph
     SnapshotProvider -.reads.-> BestiaryService
     SnapshotProvider -.reads.-> CardDiscovery
+    SnapshotProvider -.reads.-> ItemDiscovery
 
     RestoreService -.writes.-> RunState
     RestoreService -.writes.-> PlayerRunState
@@ -101,11 +104,12 @@ graph TB
     RestoreService -.writes.-> MapGraph
     RestoreService -.writes.-> BestiaryService
     RestoreService -.merges.-> CardDiscovery
+    RestoreService -.merges.-> ItemDiscovery
 ```
 
 ### Loading
 
-`GameStateSnapshotProvider` and `SaveGameRestoreService` both take `PlayerRunState` (not a screen's `Entity`), `PlayerDeck`, `RunState`, the game's shared `BestiaryService`, and the shared `CardDiscoveryService`. These objects exist independently of whichever screen happens to be showing.
+`GameStateSnapshotProvider` and `SaveGameRestoreService` both take `PlayerRunState` (not a screen's `Entity`), `PlayerDeck`, `RunState`, the game's shared `BestiaryService`, `CardDiscoveryService` and `ItemDiscoveryService`. These objects exist independently of whichever screen happens to be showing.
 
 ### Why RunState, Not a Screen's Entity
 
@@ -122,6 +126,7 @@ This also fixes save/load itself: an earlier version of `SaveGameRestoreService`
    - **Map** — every `MapNode` in `RunState.getMapGraph().getNodes()`, converted to `MapNodeSaveData` (see [Why DTOs, Not Live Objects](#why-dtos-not-live-objects)). Current position comes from `MapGraph.getCurrentNode()`, not `RunState.getActiveNodeId()` — see the note below.
    - **Bestiary** — every non-`LOCKED` entry, converted to `BestiaryProgressSaveData` using its stable enemy ID and unlock-state name.
    - **Card discovery** — the discovery state of each card, converted to `CardProgressSaveData`.
+    - **Item discovery** — every non-`LOCKED` item entry, converted to `ItemProgressSaveData` using its stable `ItemType.name()` and unlock-state name.
    - **Progress** — `pendingRewardId` (always empty, see [Cross-Team Notes](#cross-team-notes)), `resumeScreen` (always `"MAP"`) and `encounterSeed`.
 3. The resulting `SaveGameData` is handed to `JsonSaveGameRepository`, which writes it to a temporary file, validates it round-trips correctly, then atomically replaces the destination file.
 4. `SaveResult` is returned — `success(SaveSlotMetadata)` or `failure(SaveError, message)`.
@@ -146,8 +151,8 @@ The original slot-4 implementation is in PR #287. The durable post-reward checkp
 
 1. `SaveGameService.loadGame(slotId)` reads the file via `JsonSaveGameRepository`, deserialises it, and returns a `LoadResult`. A malformed or missing file simply returns `LoadResult.failure(...)`.
 2. `SaveLoadPanel.onLoad()` only proceeds to restore if `loadResult.success()`.
-3. `SaveGameRestoreService.restore(data)` validates every part of the data (player values in range, owned item names valid, deck cards well-formed and compatible with `PlayerDeck`, map structure consistent, and Bestiary and card-discovery IDs/states well formed) before mutating anything. If any part fails, nothing is applied.
-4. On success: `PlayerRunState.restore(...)` is called directly (not a live `Entity`), its validated `ownedItems` list is replaced, `PlayerDeck` is rebuilt from `DeckSaveData` (each card reconstructed as a real `CardInstance`), the map graph is reconstructed from `MapSaveData`, Bestiary progress is replaced through `BestiaryService.replaceProgress()`, and card-discovery progress is **merged** through `CardDiscoveryService.mergeProgress()`.
+3. `SaveGameRestoreService.restore(data)` validates every part of the data (player values in range, owned item names valid, deck cards well-formed and compatible with `PlayerDeck`, map structure consistent, and Bestiary, card-discovery and item-discovery IDs/states well formed) before mutating anything. If any part fails, nothing is applied.
+4. On success: `PlayerRunState.restore(...)` is called directly (not a live `Entity`), its validated `ownedItems` list is replaced, `PlayerDeck` is rebuilt from `DeckSaveData` (each card reconstructed as a real `CardInstance`), the map graph is reconstructed from `MapSaveData`, Bestiary progress is replaced through `BestiaryService.replaceProgress()`, and card/item discovery progress is **merged** through their respective discovery services.
 5. `RestoreResult.resumeScreen()` tells the caller which screen to show — currently always `MAP`. `SaveLoadPanel`'s post-load callback checks `runState.isRunActive()` to decide between returning to `MAP` or falling back to `MAIN_MENU` if no run is active.
 
 ## Data Model
@@ -160,9 +165,10 @@ The original slot-4 implementation is in PR #287. The durable post-reward checkp
 | `CardInstanceSaveData` | `instanceId`, `cardId`, `upgradeLevel` | Mirrors `CardInstance`'s three fields. Duplicate copies of the same card (e.g. two base Strikes, or a base and an upgraded Strike) keep independent identity and upgrade state through a full save/restore — see [Card Instance Persistence](#card-instance-persistence). |
 | `MapSaveData` | `nodes: List<MapNodeSaveData>`, `currentNodeId`, `activeEncounterNodeId` | See the note on the two node-ID fields above. |
 | `MapNodeSaveData` | `nodeId`, `roomType`, `state`, `connectionIds: List<Integer>` | Connections are stored as IDs, not `MapNode` references. |
-| `ProgressSaveData` | `pendingRewardId`, `resumeScreen`, `bestiary: List<BestiaryProgressSaveData>`, `cards: List<CardProgressSaveData>`, `encounterSeed` | Missing Bestiary or card data in an old save is treated as an empty list. `completedEncounterIds` was removed — see [Cross-Team Notes](#cross-team-notes). `encounterSeed` is nullable, added in #312 — see Cross-Team Notes. |
+| `ProgressSaveData` | `pendingRewardId`, `resumeScreen`, `bestiary: List<BestiaryProgressSaveData>`, `cards: List<CardProgressSaveData>`, `items: List<ItemProgressSaveData>`, `encounterSeed` | Missing Bestiary, card or item discovery data in an old save is treated as an empty list. `completedEncounterIds` was removed — see [Cross-Team Notes](#cross-team-notes). `encounterSeed` is nullable, added in #312 — see Cross-Team Notes. |
 | `BestiaryProgressSaveData` | `enemyId`, `unlockState` | Stores only non-locked entries using stable Enemy System IDs. |
 | `CardProgressSaveData` | `cardId`, `unlockState` | Card discovery state (`LOCKED` or `SEEN`) keyed by stable card ID. |
+| `ItemProgressSaveData` | `itemId`, `unlockState` | Item Library discovery state (`LOCKED` or `DISCOVERED`) keyed by stable `ItemType.name()`. Only non-locked entries are saved. |
 
 ### Why DTOs, Not Live Objects
 
@@ -227,15 +233,25 @@ Saves are written via libGDX external storage to `DECO2800Game/saves/slot-{id}.j
 }
 ```
 
-Backward compatibility: saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Saves created before owned-item persistence omit `player.ownedItems`; these load with an empty item list and no derived item effects. Saves created before card-discovery persistence omit `progress.cards`; these merge no card progress. Saves that use `piety` instead of `level` still load, because `PlayerSaveData.read()` accepts `piety` when `level` is absent. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled. Saves created before `encounterSeed` existed simply omit it; restore gives them a fresh seed.
+Backward compatibility: saves created before Bestiary persistence omit `progress.bestiary`; these load with all records locked. Saves created before owned-item persistence omit `player.ownedItems`; these load with an empty item list and no derived item effects. Saves created before card-discovery persistence omit `progress.cards`; these merge no card progress. Saves created before item discovery omit `progress.items`; these add no item discoveries and leave the global profile unchanged. Saves that use `piety` instead of `level` still load, because `PlayerSaveData.read()` accepts `piety` when `level` is absent. Older files may also contain a `completedEncounterIds` field, which the JSON parser safely ignores because completion status now comes from each node's `state` in `MapSaveData`. Saves created before card-instance persistence landed used a flat `deck.cardIds: List<String>` — see [Card Instance Persistence](#card-instance-persistence) for how that migration was handled. Saves created before `encounterSeed` existed simply omit it; restore gives them a fresh seed.
 
 Writes go to a temporary file first, are validated, then atomically replace the real slot file.
 
 ## Reaching Save/Load In-Game
 
-The main menu has a load button, wired to `GdxGame.ScreenType.SAVE_LOAD` — `SaveLoadScreen` constructs a `SaveGameService` and `SaveGameRestoreService` from the current run's `RunState` and passes both into `SaveLoadPanel` (slot list, Save/Load/Delete buttons, status feedback). After a successful load, the panel navigates to `MAP` if a run is active, or back to `MAIN_MENU` otherwise.
+The main menu has a load button, wired to `GdxGame.ScreenType.SAVE_LOAD`. `SaveLoadScreen` constructs a load-only `SaveGameService` plus `SaveGameRestoreService`, then passes both into `SaveLoadPanel`. The main menu exposes **Load** and **Delete**, but cannot create or replace a save because it has no active run to snapshot. After a successful load, the panel navigates to `MAP` if a run is active, or back to `MAIN_MENU` otherwise.
 
-Team 4 (Jayden) added a Save and Load entry point to the in-game pause menu in PR #390. It embeds the same `SaveLoadPanel` in place and builds the same `SaveGameService` and `SaveGameRestoreService` wiring as the main screen. PR #390 is now merged into `main`; see [Cross-Team Notes](#cross-team-notes) for a real bug this integration surfaced and how it was fixed.
+Team 4 (Jayden) added a Save and Load entry point to the in-game pause menu in PR #390. Sprint 4 keeps the same shared restore wiring, but selects a `SaveLoadMode` appropriate to the current screen instead of exposing the same actions everywhere.
+
+### Safe Load Contexts (Sprint 4)
+
+| Context | `SaveLoadMode` | Available actions |
+|---|---|---|
+| Map / safe active-run screens | `SAVE_AND_LOAD` | Save, load and delete manual saves. |
+| Main menu | `LOAD_AND_DELETE` | Load or delete an existing save; no save action is available. |
+| Battle and non-battle encounter screens | `LOAD_ONLY` | Load an existing save only. Save and delete are blocked below the UI layer, and a confirmation is required before replacing the current activity. |
+
+Battle and encounter screens use `PauseMenuFactory.attachLoadOnly(...)`. After a confirmed load, the restored run resumes on the map. `LoadedSaveTransitionAware` prevents the outgoing battle/encounter screen from capturing its stale live state during disposal and overwriting the state that was just restored.
 
 ## Menu Integration & Styling
 
@@ -280,19 +296,27 @@ On load, `SaveGameRestoreService` **merges** the saved card progress into the li
 
 The Bestiary still uses `replaceProgress()`, so its progress follows the loaded save. Making it global like card discovery was discussed and parked, because several parallel changes touch the same files.
 
+## Item Discovery Progress (Sprint 4)
+
+Item discovery controls what the [Item Library and Discovery](Item-Library-and-Discovery) page reveals; it is not the same as the run's `ownedItems` list. Its progress is stored globally in `DECO2800Game/item_discovery.json` and is also captured in each save under `progress.items` as non-locked `ItemProgressSaveData` entries.
+
+On load, `SaveGameRestoreService` validates item IDs, duplicate entries and unlock states before changing live state. It then calls `ItemDiscoveryService.mergeProgress(...)`, so restoring an older save cannot re-lock an item the profile discovered later. Unknown item IDs from a changed future roster are skipped safely after validation. A missing `progress.items` field in an older save means there is no item discovery to merge.
+
+See [Item Library and Discovery](Item-Library-and-Discovery) for the user-facing lock state and source-aware acquisition rules.
+
 ## Cross-Team Notes
 
 **Team 4 (map):** `MapGraph.restoreCurrentNode(nodeId)` and `RunState.restoreRun(mapGraph, activeNodeId)` exist specifically to set position directly for a restore, bypassing the connectivity validation that `startRun()`/`moveToNode()` correctly enforce for normal gameplay.
 
 **Team 4 (menu):** Save/Load's UI remains its own screen, and is also embedded in the pause menu (#390). A real pause-menu integration issue was found and fixed this sprint: exiting a battle via the pause menu's "Return to Main Menu" left the map node permanently stuck, since `PauseMenuActions.onExitToMenu()` never told `RunState` the encounter was abandoned. Fixed with `RunState.abandonEncounter()` / `MapGraph.abandonCurrentNode()`.
 
-Later in Sprint 3, Jayden (Team 4) added an actual save/load entry point to the pause menu itself — and this surfaced a related but distinct bug: **saving mid-battle**, then loading that save, left the node permanently stuck too. Entering a battle marks that node `CURRENT`; only a completed encounter flips it to `COMPLETED`. Since a load always resumes to the Map (never mid-battle), a node still `CURRENT` after restore is one whose encounter never actually finished — and `MapSelectionController` only allows selecting `AVAILABLE` nodes. Worse, `MapGraph.currentNode` was separately restored to point at that same interrupted node, so even reverting the node's own state to `AVAILABLE` wasn't enough — `moveToNode()` requires the target to be a connection of `currentNode`, and a node is never its own connection. `previousNode` isn't persisted (the same known gap Zaidan flagged in #220 for the abandon case), so it can't be used to recover the correct prior position directly. Fixed in `RunState.restoreRun()` (PR #315): a node found `CURRENT` on restore reverts to `AVAILABLE`, and `currentNode` is moved to a real `COMPLETED` neighbour of that node via `restoreCurrentNode()`, which sets it directly without the connectivity check that would otherwise reject the move. This is safe at the very first battle too: entering any encounter closes off the node the player came from, so a mid-battle save always has a `COMPLETED` neighbour (Zaidan's review question, covered by a test). This state combination (a save made mid-battle) was previously unreachable before the pause-menu save button existed.
+Earlier pause-menu work exposed a bug in saves captured mid-battle: restoring such a save could leave the map node unavailable. Sprint 3 added recovery for legacy saves with that state. Sprint 4 prevents the unsafe snapshot from being created in normal gameplay: battle and encounter pause menus are `LOAD_ONLY`, require confirmation before a load replaces the current activity, and resume the restored run on the map without letting the outgoing screen write stale state back during disposal.
 
 **Team 2 (encounters):** `ProgressSaveData.pendingRewardId` is confirmed to always stay empty — Team 2's Chance and Shop outcomes apply immediately, so there's no "pending reward" state to persist. The resume rule (always return to `MAP`, never resume mid-encounter) was agreed for the same reason: nothing is ever left "in progress" that could be replayed or double-applied.
 
 **Team 6 (cards):** the `CardInstance` refactor (PR #236) and its downstream Save/Load work (PR #243, #248) — see [Card Instance Persistence](#card-instance-persistence) above. Card discovery (PR #379) added `progress.cards`, merge-on-load, and a fifth `CardDiscoveryService` argument to the `SaveGameRestoreService` constructor. It also made `PlayerSaveData` a custom serializer and renamed `piety` to `level` — see [Card Discovery Progress](#card-discovery-progress-sprint-3).
 
-**Team 7 (items):** items are persisted through `ownedItems` (#326, #393), reported by Team 7 (Keira). Team 7 and Team 5 also built the Item Library screen together (#362).
+**Team 7 (items):** run-owned items are persisted through `ownedItems` (#326, #393), reported by Team 7 (Keira). Sprint 4 adds Team 5's separate permanent Item Library discovery state, source-aware acquisition and merge-on-load behaviour; see [Item Library and Discovery](Item-Library-and-Discovery).
 
 **Team 1 (encounter composition):** a per-run `encounterSeed` was added to `RunState`, `ProgressSaveData`, and the save/restore paths (PR #312, Yan) so a node's chosen enemies stay fixed for the whole run, including after a reload — otherwise reloading a save could reroll a fight the player had already seen. Nullable in `ProgressSaveData` for backward compatibility; saves without a seed get a fresh one on restore.
 
@@ -319,12 +343,15 @@ Originally `ProgressSaveData.completedEncounterIds` was a `List<String>` that di
 - `PlayerItemEffectsSaveTest` (PR #393) — saves all current item types through the real JSON repository, recreates run-scoped objects, restores the owned-item list, and verifies the derived effects are rebuilt; a second test covers old saves with a missing item field.
 - `PlayerSaveDataTest` — the custom serializer, including the legacy `piety` fallback.
 - Card discovery tests (PR #379) — merge-on-load only upgrades state and never re-locks a card.
+- `ItemDiscoveryServiceTest`, `ItemDiscoveryStoreTest` and `ItemAcquisitionServiceTest` — permanent discovery state, profile storage and source-aware reward/debug behaviour.
+- `ItemLibraryDisplayTest` and Save/Load snapshot/restore tests — locked presentation, `progress.items`, legacy files and merge-on-load behaviour.
 
 ## Related Pages
 
 - [Card Effect Resolution](../wiki/Card-Effect-Resolution) (Team 5, Sprint 1 — documentation style reference)
 - [Player & Battle Deck](../wiki/Player-and-Battle-Deck) (Team 5)
 - [Bestiary System](../wiki/Bestiary-System) (Team 5, Sprint 2)
+- [Item Library and Discovery](Item-Library-and-Discovery) (Team 5, Sprint 4)
 - [Debug Terminal — Commands and Cheats](../wiki/Debug-Terminal-%E2%80%94-Commands-and-Cheats) (Team 5, Sprint 3)
 
 ## Members
