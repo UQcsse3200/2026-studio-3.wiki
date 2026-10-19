@@ -33,6 +33,21 @@ All known-source item grants should go through `ItemAcquisitionService.grant(pla
 
 This central entry point prevents previews, browsing and developer commands from accidentally changing player progression.
 
+### Discovery and Persistence Flow
+
+```mermaid
+flowchart LR
+    grant["Item grant"] --> acquire["ItemAcquisitionService.grant"]
+    acquire --> inventory["PlayerRunState ownedItems"]
+    acquire --> allowed{"Source can discover?"}
+    allowed -->|"NORMAL_REWARD or CHANCE_EVENT"| discover["ItemDiscoveryService"]
+    allowed -->|"DEBUG"| unchanged["No discovery change"]
+    discover --> store[("item_discovery.json")]
+    discover --> display["ItemLibraryDisplay refresh"]
+    saved["Saved progress.items"] --> merge["mergeProgress"]
+    merge --> discover
+```
+
 ## Persistent Discovery Storage
 
 `GdxGame` loads item discovery into the shared `ItemDiscoveryService` at startup and writes changed progress to `DECO2800Game/item_discovery.json` through `ItemDiscoveryStore`. The store records only non-locked entries using stable `ItemType.name()` identifiers. Missing, unreadable or obsolete entries leave the corresponding item locked rather than breaking startup.

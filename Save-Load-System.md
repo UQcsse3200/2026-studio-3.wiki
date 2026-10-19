@@ -253,6 +253,21 @@ Team 4 (Jayden) added a Save and Load entry point to the in-game pause menu in P
 
 Battle and encounter screens use `PauseMenuFactory.attachLoadOnly(...)`. After a confirmed load, the restored run resumes on the map. `LoadedSaveTransitionAware` prevents the outgoing battle/encounter screen from capturing its stale live state during disposal and overwriting the state that was just restored.
 
+```mermaid
+flowchart TD
+    open["Open Save/Load"] --> context{"Current context"}
+    context -->|"Map or safe run screen"| full["SAVE_AND_LOAD"]
+    context -->|"Main menu"| menu["LOAD_AND_DELETE"]
+    context -->|"Battle or encounter"| limited["LOAD_ONLY"]
+    full --> fullActions["Save, load or delete"]
+    menu --> menuActions["Load or delete"]
+    limited --> confirm{"Confirm load?"}
+    confirm -->|"No"| stay["Continue current activity"]
+    confirm -->|"Yes"| restore["Read and restore save"]
+    restore --> map["Resume on map"]
+    map --> guard["Prevent stale screen state overwrite"]
+```
+
 ## Menu Integration & Styling
 
 When Save/Load was tested against Team 4's new main menu, two real issues surfaced and were fixed:

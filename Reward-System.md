@@ -163,6 +163,19 @@ Reward-side components do not emit their own events; they write into existing pl
 - **Inventory popup**: aggregates owned items by type with counts and a per-item description computed from the count. Opens from the battle screen and from the map screen (button below the map legend; its position is recalculated on window resize).
 - **Item Library**: Team 5's read-only permanent collection catalogue, reachable from the Library menu. It contains every `ItemType`, but records stay as `???` with a blank silhouette until the player has legitimately obtained that item. A successful normal item reward is granted through `ItemAcquisitionService` with `NORMAL_REWARD`, which adds the item to the run and reveals its Library record. Debug grants do not reveal records. See [Item Library and Discovery](Item-Library-and-Discovery).
 
+```mermaid
+flowchart LR
+    rewards["RewardService"] --> selected["Player claims item reward"]
+    selected --> grant["ItemAcquisitionService.grant NORMAL_REWARD"]
+    grant --> inventory["PlayerRunState ownedItems"]
+    grant --> discovery["ItemDiscoveryService records discovery"]
+    discovery --> profile[("item_discovery.json")]
+    discovery --> library["Item Library reveals entry"]
+    debug["Debug item grant"] --> debugGrant["ItemAcquisitionService.grant DEBUG"]
+    debugGrant --> inventory
+    debugGrant --> unchanged["No discovery change"]
+```
+
 ## Testing
 
 | Test Class | Coverage |
