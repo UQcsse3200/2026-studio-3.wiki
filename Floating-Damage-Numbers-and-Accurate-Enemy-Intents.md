@@ -1,3 +1,5 @@
+# Floating Damage Numbers and Accurate Enemy Intents
+
 ## Overview
 
 This page documents the Team 1 implementation for Issue #437. The feature makes combat feedback
@@ -33,26 +35,20 @@ transparent. Multiple simultaneous values are offset into a small stack so that 
 ### Damage-event and rendering flow
 
 ```mermaid
-sequenceDiagram
-    participant Source as Card / Enemy / Poison tick
-    participant Stats as CombatStatsComponent
-    participant Event as Entity event bus
-    participant Display as FloatingDamageDisplay
-    participant Renderer as SpriteBatch
+flowchart TD
+    source[Card, enemy attack, or poison tick]
+    stats[CombatStatsComponent]
+    mitigation[Apply Block and Armour; calculate actual health lost]
+    hasLoss{Health lost greater than zero?}
+    event[Publish damageTaken with DamageTakenEvent]
+    display[FloatingDamageDisplay queues a value]
+    animate[Rise and fade for 0.8 seconds]
+    render[SpriteBatch draws the coloured number]
+    none[Do not publish an event or show a number]
 
-    Source->>Stats: takeDamage / takePiercingDamage / takePoisonDamage
-    Stats->>Stats: Apply mitigation and calculate actual health lost
-    alt healthLost > 0
-        Stats->>Event: trigger damageTaken(DamageTakenEvent)
-        Event->>Display: onDamageTaken(event)
-        Display->>Display: queue number with amount and DamageType
-        loop each frame for 0.8 seconds
-            Display->>Display: rise, fade, remove expired values
-            Display->>Renderer: draw coloured number
-        end
-    else no health lost
-        Stats-->>Display: no event; no floating number
-    end
+    source --> stats --> mitigation --> hasLoss
+    hasLoss -- Yes --> event --> display --> animate --> render
+    hasLoss -- No --> none
 ```
 
 ### Class diagram
