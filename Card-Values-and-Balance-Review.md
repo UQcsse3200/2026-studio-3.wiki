@@ -227,12 +227,12 @@ Its healing per Energy is lower than Bandage’s, but it provides more healing i
 
 ### Purify
 
-**Base:** 1 Energy, remove all negative effects.  
-**Upgrade:** 0 Energy, retain the same Cleanse effect.
+**Base:** 1 Energy, remove Poison, Vulnerable and Feeble from yourself.  
+**Upgrade:** 0 Energy, remove the same three status types.
 
-Reducing cost provides a meaningful upgrade. Increasing CLEANSE’s placeholder value would not improve an effect that already removes all negative statuses.
+Reducing the cost provides a meaningful upgrade without changing the supported cleansing effects. CLEANSE’s configured value is not a count of statuses removed.
 
-**Recommendation:** Accept provisionally. Verify multiple-debuff removal, positive-status preservation and repeated access. Zero cost alone does not prove an infinite loop.
+**Recommendation:** Retain provisionally. Verify removal of Poison, Vulnerable and Feeble, preservation of positive statuses, and repeated access. The earlier recording showed an unidentified negative-status indicator remaining after use; this alone does not establish a cleansing bug because other negative statuses are outside Purify’s supported scope.
 
 ## Forbidden cards
 
@@ -277,7 +277,7 @@ Armour should be evaluated through its actual absorption and persistence rules, 
 1. Resolve the Rift Lance+ Vulnerable configuration and wording inconsistency with its author.
 2. Establish a useful role for Warden’s Judgement relative to other attacks.
 3. Verify Restoring Light’s practical affordability on the final integrated build.
-4. Compare Strength setup cards under current runtime rules and realistic repeated access.
+4. Verify Inner Focus and Sealed Pact together in a boss fight on main with Strength stacking merged through #489. Record the build, Strength before and after each application, and resulting attack damage.
 5. Validate healing, zero-cost cleansing and Poison timing in actual encounters.
 
 These are review findings, not approved numerical changes. No card values were modified as part of this review.
@@ -292,4 +292,4 @@ Complete two playtest and revision rounds using starter and realistically acquir
 
 **Reviewed and unchanged:** Defend, Sealed Pact, Iron Oath, Humble Sanctuary and Consecrated Rampart. Their current values are retained based on the available verification and playtest evidence. This is a provisional balance decision; it does not confirm every upgraded version or status interaction.
 
-**Boss-fight Strength:** Known risk; retest after the Strength stacking change lands on main. Existing individual-card checks do not establish that combined Strength effects behave correctly during the boss fight. Final verification should record the tested main commit, Strength applications and resulting attack damage.
+**Boss-fight Strength — retest pending:** Strength stacking has now been merged into main through #489, as confirmed by the team lead. The combined Inner Focus / Sealed Pact boss-fight test has not yet been completed. Record the tested main commit, Strength applications and resulting attack damage before updating this item with a pass or fail result.
