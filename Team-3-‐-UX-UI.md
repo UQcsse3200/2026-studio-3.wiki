@@ -70,7 +70,7 @@ This function is dependent on the current node that player is on in the map. Tha
 
 Here is the UML diagram of the interactions between the classes for further clarification:
 
-```
+```mermaid
 sequenceDiagram
     autonumber
     participant Caller as Game Setup
@@ -146,7 +146,7 @@ sequenceDiagram
 
 Otherwise, this flow-chart also describes the process:
 
-```
+```mermaid
 flowchart TD
     A["Game setup"] --> B{"tutorialBattle?"}
 
