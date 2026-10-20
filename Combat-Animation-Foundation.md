@@ -63,11 +63,11 @@ Then in `BattleScreen`, add one line calling your `registerAll(effectVisualRegis
 | Effect | Style | Look | Demo |
 |---|---|---|---|
 | **Block** | Icon (`EffectVisualComponent`) | A shield icon grows over the player, drifts slightly upward and fades | <img width="700" alt="Block effect" src="https://github.com/user-attachments/assets/b0f25ca9-3c8b-46ef-a2e2-e1c926d04b9d" /> |
-| **Fortify** | Icon (`EffectVisualComponent`) | A fortify icon swells larger than Block's, with only a slight upward drift, then fades | <img width="700" alt="Fortify effect (Iron Oath)" src="https://github.com/user-attachments/assets/77bbee8f-ff51-4c1f-80d9-5aa0086b84ce" /> |
-| **Heal** | Icon (`EffectVisualComponent`) | A heal icon grows and floats clearly upward as it fades, reading as health rising | <img width="700" alt="Heal effect (Bandage)" src="https://github.com/user-attachments/assets/3b09fff7-9484-424c-a236-2853c3fdb6ef" /> |
-| **Strength** | Icon (`EffectVisualComponent`) | A buff icon swells to 1.5× in place with no drift, reading as powering up (placeholder art: enemy buff intent icon) | <img width="700" alt="Strength effect (Inner Focus)" src="https://github.com/user-attachments/assets/05759732-ab82-4413-bc29-166259306ca7" /> |
+| **Fortify** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, `ParticleMotion.SCATTER`) | Blue shards burst outward from the player like armour plates and fade | <img width="700" alt="Fortify effect (Iron Oath)" src="https://github.com/user-attachments/assets/f4e91942-3181-4cfd-abcd-435c8fdf7070" /> |
+| **Heal** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`, `ParticleMotion.RISE`) | Green dots drift upward off the player and fade, reading as health rising | <img width="700" alt="Heal effect (Bandage)" src="https://github.com/user-attachments/assets/7b832a4a-b936-4066-ad7b-de303b3c2248" /> |
+| **Strength** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, `ParticleMotion.RISE`) | Red shards shoot upward and spin, reading as powering up | <img width="700" alt="Strength effect (Inner Focus)" src="https://github.com/user-attachments/assets/4a95fb74-0f06-44f2-80d4-12c9300b83af" /> |
 | **Energy Gain** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.DOT`) | Yellow sparks scatter outward and shrink away to nothing | <img width="700" alt="Energy Gain effect (Astral Ward)" src="https://github.com/user-attachments/assets/6d7a1168-08cd-4b31-a050-a38fb99c98b5" /> |
-| **Cleanse** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, gravity on) | Purple shards spin off the player and fall away, like debuffs dropping off | <img width="700" alt="Cleanse effect (Purify)" src="https://github.com/user-attachments/assets/f7bbfa06-a15c-42f2-af1f-85dd9c7ca0f7" /> |
+| **Cleanse** | Burst / Particles (`EffectBurstComponent`, `ParticleShape.SHARD`, `ParticleMotion.FALL`) | Purple shards spin off the player and fall away, like debuffs dropping off | <img width="700" alt="Cleanse effect (Purify)" src="https://github.com/user-attachments/assets/f7bbfa06-a15c-42f2-af1f-85dd9c7ca0f7" /> |
 
 ## 7.Enemy Status Effect Animations(POISON, VULNERABLE, FEEBLE)
 
@@ -198,6 +198,5 @@ classDiagram
     EffectProjectileComponent --|> RenderComponent
     EnemyStatusEffectVisualComponent --|> RenderComponent
 ```
-
 
 Based on the effect type, dispatches to the matching visual component to play the animation.
