@@ -70,6 +70,7 @@ This function is dependent on the current node that player is on in the map. Tha
 
 Here is the UML diagram of the interactions between the classes for further clarification:
 
+```
 sequenceDiagram
     autonumber
     participant Caller as Game Setup
@@ -141,9 +142,11 @@ sequenceDiagram
         Forest->>Forest: Create Entity with CombatBackgroundComponent
         Forest->>Forest: spawnEntity(background)
     end
+```
 
 Otherwise, this flow-chart also describes the process:
 
+```
 flowchart TD
     A["Game setup"] --> B{"tutorialBattle?"}
 
@@ -185,6 +188,7 @@ flowchart TD
     V -- No --> X["Load texture from Resource Service"]
     X --> Y["Create background entity"]
     Y --> Z["Spawn entity"]
+```
 
 ## To change the rotating backgrounds
 1. Add the desired background .png file into the `images/` folder
