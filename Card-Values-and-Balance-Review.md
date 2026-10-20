@@ -288,8 +288,88 @@ Configuration review is complete for all 26 cards, but final balance approval re
 
 Complete two playtest and revision rounds using starter and realistically acquired or upgraded decks, multiple seeds and low-health entry states. Record the tested build, deck, modifiers, actions, route, choices and realised outcomes. Separate correctness bugs from balance concerns, document decisions and retest accepted changes before final acceptance.
 
-## Sprint 4 outcome
 
-**Reviewed and unchanged:** Defend, Sealed Pact, Iron Oath, Humble Sanctuary and Consecrated Rampart. Their current values are retained based on the available verification and playtest evidence. This is a provisional balance decision; it does not confirm every upgraded version or status interaction.
+### Playtest records
 
-**Boss-fight Strength — retest pending:** Strength stacking has now been merged into main through #489, as confirmed by the team lead. The combined Inner Focus / Sealed Pact boss-fight test has not yet been completed. Record the tested main commit, Strength applications and resulting attack damage before updating this item with a pass or fail result.
+I reviewed two recordings: one gameplay progression session and one debug-assisted boss session. These are not two controlled playtest-and-revision rounds. Seeds were not captured and are recorded as unavailable.
+
+**Session 1 — Gameplay progression**
+
+- **Evidence:** `play_test_1.mp4`, recorded 17 October, approximately 13 minutes.
+- **Build:** Previously recorded local baseline `4141880d`; the commit is not shown in the video.
+- **Seed:** Not recorded.
+- **Starting HP:** 100/100 in early combat; 100/100 at the recorded boss entry.
+- **Deck and choices:** I changed five-card selections through Card Inventory during the run. One early selection was Poison Dagger, Strike, Defend, Strike and Rift Lance. A boss-entry selection was Bandage, Strike, Defend, Poison Dagger and Consecrated Rampart. These selections are not a complete deck inventory.
+- **Progression and outcome:** I progressed through several encounters and reached the final boss. The boss encounter used a four-energy maximum and ended in defeat. Silence prevented card play during the later fight.
+- **Decision:** Retain the reviewed card values provisionally. The recording shows the practical use of defence, healing and delayed damage, but does not isolate a card that requires an immediate numerical change. Refer the Silence concern to the mechanic owner.
+- **Limits:** Exact map seed, complete deck history and every reward or route choice were not captured. This session does not validate the later integrated Strength stacking change.
+
+**Evidence:** [Watch playtest 1](https://drive.google.com/file/d/1X8hacOu_Itw8fYj_D1lA9ixDSTQDhHnj/view?usp=drive_link)
+
+
+**Session 2 — Debug-assisted boss test**
+
+- **Evidence:** `play_test_2.mp4`, recorded 20 October, approximately 2 minutes 34 seconds.
+- **Build:** Exact commit not captured.
+- **Seed:** Not recorded.
+- **Starting conditions:** 100/100 HP, 50 gold and a three-energy maximum at boss entry. The boss had a 150-HP maximum.
+- **Setup and choices:** The recording includes the map debug terminal and direct access to the final encounter. Card Inventory selections included Astral Ward, Poison Flask, Humble Sanctuary and Poison Blade+. Poison Mark was also visible in the combat hand.
+- **Observed result:** At approximately 2:15, player HP was 31 and boss HP was 46/150. The game displayed “You are silenced and cannot play cards.” Displayed player Strength increased from 1 to 3 across inspected frames.
+- **Decision:** Record this as an additional boss interaction check. It supports the Silence observation and confirms that Blade+ was available in combat, but does not independently verify its complete damage sequence.
+- **Limits:** Debug assistance and different conditions prevent a controlled comparison with Session 1. The final encounter outcome was not verified in this review. This is not the requested Inner Focus / Sealed Pact combination test.
+
+**Evidence:** [Watch playtest 2](https://drive.google.com/file/d/1A1MZ3IcB6cY16oIrA7KOKNYSLI2c9Vku/view?usp=drive_link)
+
+**Coverage statement:** One gameplay progression session and one supplementary debug-assisted boss session are documented. Two controlled revision rounds have not been completed. The separate nine-card base-effect tests remain supporting functional evidence rather than additional complete balance rounds.
+
+### Reward weights decision
+
+I agree with Raymond’s proposed reward rarity weights:
+
+- **Normal battle:** Common 70%, Uncommon 25%, Rare 5%.
+- **Elite battle:** Common 40%, Uncommon 40%, Rare 20%.
+
+Normal rewards favour Common cards while keeping higher-rarity cards available. Elite rewards increase access to Uncommon and Rare cards, providing a stronger reward for the more demanding encounter.
+
+This is my approval of the proposed settings, not a claim that I implemented them or statistically verified the runtime distribution. Keep these settings provisionally and monitor acquisition and deck outcomes.
+
+### Implemented changes and retention decisions
+
+**Poison upgrades — implemented**
+
+Commit `a6c805df`, included in PR #456, added previously absent upgrade definitions:
+
+- **Poison Flask+:** cost 1; 7 Poison for 3 turns. The base remains 5 Poison for 3 turns. The upgrade strengthens its single-target delayed-damage role.
+- **Poison Cloud+:** cost 2; 4 Poison to all enemies for 3 turns. The base remains 3 Poison for 3 turns. The upgrade strengthens its group-damage role.
+- **Poison Blade+:** cost 2; 12 piercing damage and 5 Poison for 2 turns. The base remains 10 piercing damage and 4 Poison for 2 turns. Both existing damage components improve without changing effect order.
+- **Poison Mark+:** cost 1; Vulnerable for 2 turns and 3 Poison for 2 turns. The base retains 2 Poison for 2 turns. The upgrade improves Poison while preserving the existing support window.
+
+These additions preserve base-card costs, targeting and rarity. They are new upgrade definitions, not increases to base-card values. Final upgraded-card numerical approval remains provisional.
+
+**Poison Mark standards correction — implemented**
+
+Commit `0bf9299a` changed VULNERABLE value 2 to 1 in the base and upgraded definitions and revised their descriptions. Duration remained 2 turns. This follows Card-Upgrade-Standard: the multiplier is fixed at 1.5×, so increasing the value field does not strengthen it.
+
+**Reviewed and unchanged**
+
+Defend, Sealed Pact, Iron Oath, Humble Sanctuary and Consecrated Rampart retain their current values based on the available configuration review and historical or current playtest evidence. Their intended roles remain useful, and the evidence does not justify an immediate numerical adjustment. This does not certify every upgraded version or interaction.
+
+**Purify clarification**
+
+Purify removes Poison, Vulnerable and Feeble; it does not remove every negative status. Earlier observations of an unidentified Debuff remaining after use do not independently prove a cleansing failure. Further checks must use an identified, supported status.
+
+Other members’ upgrade additions are configuration coverage, not changes I personally implemented. Their numerical rationale and validation should be attributed to their owners.
+
+### Rift Lance upgrade decision
+
+I recommend changing Rift Lance+ VULNERABLE from **value 2, duration 2** to **value 1, duration 3**, while retaining its existing damage increase from 4 to 6 and its 1-energy cost.
+
+Value 2 does not increase the fixed 1.5× multiplier, so there is no demonstrated balance benefit to retaining it as an exception. Duration 3 provides a real improvement to the follow-up attack window and follows the upgrade standard.
+
+**Status:** Recommended, not yet confirmed implemented or playtested. The duration extension is provisional and should be checked alongside the existing damage increase. The card owner should make and verify the configuration and wording change.
+
+### Remaining validation
+
+Strength stacking is on main through #489, as confirmed by the team lead. The specific Inner Focus / Sealed Pact boss test remains pending; the current recordings do not complete it.
+
+Successful confirmation and combat behaviour of all four Poison upgrades also remain incompletely verified. These items should remain open rather than being reported as passed.
