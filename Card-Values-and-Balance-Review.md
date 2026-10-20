@@ -277,7 +277,7 @@ Armour should be evaluated through its actual absorption and persistence rules, 
 1. Resolve the Rift Lance+ Vulnerable configuration and wording inconsistency with its author.
 2. Establish a useful role for Warden’s Judgement relative to other attacks.
 3. Verify Restoring Light’s practical affordability on the final integrated build.
-4. Verify Inner Focus and Sealed Pact together in a boss fight on main with Strength stacking merged through #489. Record the build, Strength before and after each application, and resulting attack damage.
+4. Inner Focus / Sealed Pact boss stacking verified: Strength increased from 0 to 2 to 5, persisted into the next player turn, and Strike reported 11 damage. Broader repeated-access balance remains under review.
 5. Validate healing, zero-cost cleansing and Poison timing in actual encounters.
 
 These are review findings, not approved numerical changes. No card values were modified as part of this review.
@@ -368,8 +368,25 @@ Value 2 does not increase the fixed 1.5× multiplier, so there is no demonstrate
 
 **Status:** Recommended, not yet confirmed implemented or playtested. The duration extension is provisional and should be checked alongside the existing damage increase. The card owner should make and verify the configuration and wording change.
 
-### Remaining validation
+### Targeted combat verification update
 
-Strength stacking is on main through #489, as confirmed by the team lead. The specific Inner Focus / Sealed Pact boss test remains pending; the current recordings do not complete it.
+These recordings supersede the earlier pending status for the specific Strength combination and provide upgraded Poison combat evidence. Tests used the local debug-assisted setup with main merged into the upgrade UI test branch. Exact commit and seed were not captured in the clips.
 
-Successful confirmation and combat behaviour of all four Poison upgrades also remain incompletely verified. These items should remain open rather than being reported as passed.
+**Inner Focus / Sealed Pact — recorded case passed.** Inner Focus produced 2 Strength. Sealed Pact increased the total to 5, which remained on the following player turn. Strike reported DAMAGE 11, matching 6 + 5. The boss had defence, so this does not mean it lost 11 HP.
+
+**Poison Flask+ — recorded case passed.** Energy changed 3 → 2. Boss HP changed 150 → 143 → 136 → 129, confirming three ticks of 7. Later turns showed no additional Poison damage.
+
+**Poison Blade+ — recorded case passed.** Energy changed 3 → 1. Boss HP changed 150 → 138 from the direct hit, followed by 133 and 128 from two Poison ticks of 5. Later turns showed no additional Poison damage.
+
+**Poison Cloud+ — single-target sequence passed.** Energy changed 2 → 0. Boss HP changed 147 → 143 → 139 → 135, confirming three ticks of 4. The clip does not verify upgraded multi-target coverage or a complete extra turn after the final tick.
+
+**Poison Mark+ — cost, Poison output and attack amplification supported.** Energy changed 3 → 2. Two Poison ticks of 3 were observed. Strike reported DAMAGE 9 while Vulnerable was active. The HP sequence was 150 → 147, then 146 after the defended Strike, then 143 after the second Poison tick. A controlled attack comparison after Vulnerable expires remains unverified.
+
+**Evidence files:**
+- `Inner Focus＋Sealed Pact.mp4(https://drive.google.com/file/d/14ePuZom77C1G4DR2pYay7Vn1DYUMvHiF/view?usp=sharing)`
+- `poison_flask+.mp4(https://drive.google.com/file/d/1WtuWFhCbUr7ISjNJ1p1mg3lZJgTW8PmB/view?usp=sharing)`
+- `poison_blade+.mp4(https://drive.google.com/file/d/1UUysvIwKnZoFE7qmM-wDFgNssBOzJiDL/view?usp=sharing)`
+- `poison_cloud+.mp4(https://drive.google.com/file/d/126gfa6gET3rf4PX6Bqdt_EgdgbvLUXdc/view?usp=sharing)`
+- `poison_mark+.mp4(https://drive.google.com/file/d/1VmYUJEepHi7apbA3B7Rt3SMAQvaKU4me/view?usp=sharing)`
+
+**Decision:** Retain the implemented values provisionally. The specific boss Strength stacking check is complete, and the four Poison upgrades have runtime evidence. Remaining checks include Cloud+ multi-target coverage and post-expiry observation, Mark+ post-expiry attack damage, and separate evidence of campfire upgrade confirmation. These checks do not constitute a second complete progression playtest round.
