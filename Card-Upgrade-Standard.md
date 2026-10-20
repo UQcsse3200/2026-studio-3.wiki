@@ -76,6 +76,6 @@ Added in the #431 PR from `task/sprint4-story-and-upgrades`. Values are pending 
 | --- | --- | --- |
 | Defend | Gain 5 block | Gain 8 block |
 | Poison Dagger | Deal 4 damage, 3 Poison for 3 turns | Deal 6 damage, 4 Poison for 3 turns |
-| Expose | 2 Vulnerable to all enemies for 2 turns | 2 Vulnerable to all enemies for 3 turns |
+| Expose | Apply Vulnerable to all enemies for 2 turns | Apply Vulnerable to all enemies for 3 turns |
 | Inner Focus | Gain 2 Strength (2 energy) | Gain 3 Strength (2 energy) |
 | Bandage | Heal 6 | Heal 9 |
