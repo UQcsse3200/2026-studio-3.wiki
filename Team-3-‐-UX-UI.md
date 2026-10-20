@@ -59,12 +59,14 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 Currently GdxGame.java holds a private member variable `List<String>` of background ids: `private static final String[] BACKGROUND_IDS`.
 It also has a method to retrieve the current `backgroundId`.
 
-`/**
+```
+/**
    * Returns the background id of the current battle instance
    *
    * @return String background id for the current battle
    */
-  public String getBackgroundId()`
+  public String getBackgroundId()
+```
 
 This function is dependent on the current node that player is on in the map. That is how the background changes from level to level. This backgroundId is passed to `BattleGameArea` via `BattleScreen`, and `BattleGameArea` passes it to `ForestGameArea` where the id the evaluated and the background is rendered. 
 
