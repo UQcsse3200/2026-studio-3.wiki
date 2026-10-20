@@ -2,7 +2,7 @@
 
 This review documents configured card values, compares their intended roles and identifies priorities for further validation.
 
-All 26 cards currently define an upgrade. This confirms configuration coverage, not final gameplay balance. The base Poison group has completed its first round of functional playtesting. Other findings below are configuration observations, theoretical calculations or recommendations requiring further testing.
+All 26 cards currently define an upgrade. This confirms configuration coverage, not final gameplay balance. The base Poison group has completed its first round of functional playtesting. Other findings below are configuration observations, theoretical calculations or recommendations requiring further testing.Subsequent targeted tests also verified the Inner Focus / Sealed Pact Strength combination and the principal upgraded Poison effects; detailed results and limitations are recorded under Sprint 4 outcome.
 
 ## Review method
 
@@ -282,11 +282,15 @@ Armour should be evaluated through its actual absorption and persistence rules, 
 
 These are review findings, not approved numerical changes. No card values were modified as part of this review.
 
-## Final acceptance
+## Final balance approval
 
-Configuration review is complete for all 26 cards, but final balance approval remains pending documented deck-level playtests.
+As Team 6’s card balance reviewer, I approve retaining the current card values for Sprint 4 based on the configuration review, recorded gameplay and targeted combat tests. No further numerical adjustments are recommended for this release, except for the proposed Rift Lance+ standards correction.
 
-Complete two playtest and revision rounds using starter and realistically acquired or upgraded decks, multiple seeds and low-health entry states. Record the tested build, deck, modifiers, actions, route, choices and realised outcomes. Separate correctness bugs from balance concerns, document decisions and retest accepted changes before final acceptance.
+Defend, Sealed Pact, Iron Oath, Humble Sanctuary and Consecrated Rampart are approved unchanged. The four implemented Poison upgrades are accepted at their current values. The recorded Inner Focus / Sealed Pact boss test confirms Strength stacking and the expected Strike damage calculation.
+
+This is a release balance decision within the available evidence. Two complete playtest-and-revision rounds were not completed. Remaining coverage includes Cloud+ multi-target and post-expiry checks, Mark+ post-expiry attack comparison, and separate campfire confirmation evidence.
+
+Rift Lance+ is excluded from unchanged approval: I recommend Vulnerable value 1 / duration 3, retaining 6 damage and cost 1, subject to implementation and verification by its owner. I also approve Raymond’s proposed rarity weights: normal 70/25/5 and elite 40/40/20 for Common/Uncommon/Rare.
 
 
 ## Sprint 4 outcome
@@ -391,4 +395,4 @@ These recordings supersede the earlier pending status for the specific Strength 
 - [poison_cloud+.mp4](https://drive.google.com/file/d/126gfa6gET3rf4PX6Bqdt_EgdgbvLUXdc/view?usp=sharing)
 - [poison_mark+.mp4](https://drive.google.com/file/d/1VmYUJEepHi7apbA3B7Rt3SMAQvaKU4me/view?usp=sharing)
 
-**Decision:** Retain the implemented values provisionally. The specific boss Strength stacking check is complete, and the four Poison upgrades have runtime evidence. Remaining checks include Cloud+ multi-target coverage and post-expiry observation, Mark+ post-expiry attack damage, and separate evidence of campfire upgrade confirmation. These checks do not constitute a second complete progression playtest round.
+**Decision:** Accept the implemented Poison upgrade values for Sprint 4, with the documented testing limitations. The specific boss Strength stacking check is complete, and the four Poison upgrades have runtime evidence. Remaining checks include Cloud+ multi-target coverage and post-expiry observation, Mark+ post-expiry attack damage, and separate evidence of campfire upgrade confirmation. These checks do not constitute a second complete progression playtest round.
