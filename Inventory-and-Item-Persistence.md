@@ -63,12 +63,17 @@ Artwork is mapped through `ItemArtwork`: inventory/reward UI use transparent `im
 The save file stores owned enum names (not pre-applied passive bonuses). Restore validates names before changing the run. When `applyTo()` runs for a newly created player, it rebuilds derived effects. Eternal Vitality already changed the durable max-Health snapshot when acquired, so it must **not** add another 20 on every recreation. Ember and Ashen Ember are combined as one net Energy adjustment to avoid order-dependent results. Combat consumables remain owned until successful use, then one copy is removed. This is why the popup reads state rather than applying effects.
 
 ## Code and tests for an interview
-- `source/core/src/main/com/csse3200/game/rewards/ItemInventory.java` — owned-copy collection.
-- `source/core/src/main/com/csse3200/game/maps/PlayerRunState.java` — `claimGoldReward()`, `addOwnedItem()`, `grantEternalVitality()`, `useBattleItem()`, `applyTo()`, `captureFrom()`.
-- `source/core/src/main/com/csse3200/game/rewards/RewardGenerator.java`, `RewardService.java`, `ItemEffectApplier.java` — offer, claim and effect dispatch.
-- `source/core/src/main/com/csse3200/game/components/battle/InventoryPopupComponent.java` — `refresh()`, `describeItem()`, `createItemRow()`, `createUseButton()`.
-- `source/core/src/main/com/csse3200/game/ui/ItemArtwork.java` / `ItemIconView.java` — framed/cutout icon mapping.
-- `source/core/src/main/com/csse3200/game/save/PlayerSaveData.java`, `GameStateSnapshotProvider.java`, `SaveGameRestoreService.java` — save boundary.
-- Focused tests: `ItemInventoryTest`, `PlayerRunStateTest`, `RewardGeneratorTest`, `RewardServiceTest`, `ItemEffectApplierTest`, `InventoryPopupComponentTest`, `PlayerSaveDataTest`, `PlayerItemEffectsSaveTest`.
 
-**Related integration:** [PR #327](https://github.com/UQcsse3200/2026-studio-3/pull/327) (Sprint 3) and [PR #479](https://github.com/UQcsse3200/2026-studio-3/pull/479) (Sprint 4 UI/event items). A current in-game inventory screenshot would be useful beside the popup section; no older mockup is presented as final visual evidence here.
+| Interview question | Jump to source |
+|---|---|
+| Where are owned copies stored? | [ItemInventory.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/ItemInventory.java) |
+| Where are item claims, uses and restoration handled? | [PlayerRunState.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/maps/PlayerRunState.java#L82) — `claimGoldReward()`, `addOwnedItem()`, `grantEternalVitality()`, `useBattleItem()`, `applyTo()`, `captureFrom()` |
+| How are normal reward options generated and claimed? | [RewardGenerator.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/RewardGenerator.java), [RewardService.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/RewardService.java#L88) |
+| How is an item's effect dispatched? | [ItemEffectApplier.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/ItemEffectApplier.java) |
+| How is the popup built and refreshed? | [InventoryPopupComponent.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/battle/InventoryPopupComponent.java) |
+| Which icon variant appears? | [ItemArtwork.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/ui/ItemArtwork.java), [ItemIconView.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/ui/ItemIconView.java) |
+| How are items saved/restored? | [PlayerSaveData.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/save/PlayerSaveData.java), [GameStateSnapshotProvider.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/save/GameStateSnapshotProvider.java), [SaveGameRestoreService.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/save/SaveGameRestoreService.java) |
+
+Focused tests include `ItemInventoryTest`, `PlayerRunStateTest`, `RewardGeneratorTest`, `RewardServiceTest`, `ItemEffectApplierTest`, `InventoryPopupComponentTest`, `PlayerSaveDataTest` and `PlayerItemEffectsSaveTest`. These verify logic/UI units; use a current gameplay capture for the final visual layout.
+
+**Related integration:** [PR #327](https://github.com/UQcsse3200/2026-studio-3/pull/327) (Sprint 3) and [PR #479](https://github.com/UQcsse3200/2026-studio-3/pull/479) (Sprint 4 UI/event items). A current in-game inventory screenshot would help beside the popup section; no older mockup is presented as final visual evidence here.
