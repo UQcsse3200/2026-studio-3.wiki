@@ -4,7 +4,7 @@ The Chance Encounter System handles non-combat EVENT rooms. Each encounter prese
 
 Encounters are loaded from validated JSON configuration and selected using configured weights. The runtime integrates with persistent player state, the shared Card Library, the shared `PlayerDeck`, and the run-owned Item Inventory. Stable encounter and choice IDs allow display text to change without breaking configuration, resolution logic, or tests.
 
-**Documentation baseline:** Team 2's `Feature-2-Sprint4` at [`70189e6d`](https://github.com/UQcsse3200/2026-studio-3/commit/70189e6db6c0a57125ecad80b43feec77060e1f7), checked on 17 October 2026. This includes Team 7's formal Curse Item dependency from PR #480. Sprint 4 extends the Sprint 2/3 system with Item acquisition, Shrine contracts, Mine risk, and acquisition-result data. Acquisition Display UI integration and complete player-visible acceptance remain pending.
+**Documentation baseline:** Team 2's `Feature-2-Sprint4` at [`9f9d354c`](https://github.com/UQcsse3200/2026-studio-3/commit/9f9d354c54cb65ccaa78cc76760d337854987fa3), checked on 20 October 2026. This includes Team 7's formal Curse Item dependency from PR #480, the final Choice text/order cleanup in `7cb6b696`, and Guoqing/Jun's merged result UI refinements. Sprint 4 extends the Sprint 2/3 system with Item acquisition, Shrine contracts, Mine risk, and acquisition-result data. Merged UI code is not final acceptance: complete player-visible, real-map verification remains pending.
 
 ## Main Architecture and Components
 
@@ -25,7 +25,8 @@ Encounters are loaded from validated JSON configuration and selected using confi
 | `ItemRewardGateway`, `PlayerRunStateItemAdapter` | Validate Item IDs and track ownership additions, commit, and duplicate-safe rollback against Team 7's inventory. |
 | `ChanceResolution` | Records application status, resolved outcome, and health/currency before and after settlement. |
 | `ChanceAcquisitionResults` | Converts a successful resolution into immutable display data without applying rewards. |
-| `ChanceAcquisitionSession` | Exposes cached results and an optional encounter-scoped presentation lifecycle. |
+| `ChanceAcquisitionSession` | Exposes cached results and an encounter-scoped presentation lifecycle, retaining the Outcome fallback. |
+| `AcquisitionResultDisplay` | Read-only Event/Shop result tiles, Item artwork, card previews and presentation-only feedback; does not grant rewards. |
 | `AcquisitionResult`, `AcquisitionPresentation`, `AcquisitionView` | Shared result contract, one-shot display coordination, and view boundary; not reward-granting APIs. |
 | `CardFusionEncounterFlow` | Bridges a delegated Event session to the existing Card Fusion domain service and completes the Event after success or Leave. |
 | `CardFusionService` | Owns Fusion validation, deck mutation, Rare reward selection, and the once-per-run rule; it is not reimplemented in the Event layer. |
@@ -170,7 +171,7 @@ Paths below are relative to the game repository:
 | Configuration and encounter domain/behaviours | `source/core/assets/configs/chanceEncounters.json`; `source/core/src/main/com/csse3200/game/chance/` and its `configs/` package |
 | Session, application, gateways, and presentation adapter | `source/core/src/main/com/csse3200/game/encounters/integration/` |
 | Shared result contract and Chance mapper | `source/core/src/main/com/csse3200/game/encounters/results/` |
-| Production wiring and legacy UI | `source/core/src/main/com/csse3200/game/areas/EncounterGameArea.java`; `source/core/src/main/com/csse3200/game/components/chance/` |
+| Production wiring and Event UI | `source/core/src/main/com/csse3200/game/areas/EncounterGameArea.java`; `source/core/src/main/com/csse3200/game/components/chance/` |
 | Durable state and shared Item effects | `source/core/src/main/com/csse3200/game/maps/PlayerRunState.java`; `source/core/src/main/com/csse3200/game/rewards/` |
 | Unit and integration tests | Corresponding packages under `source/core/src/test/com/csse3200/game/` |
 
@@ -245,7 +246,7 @@ The production `abandoned-mine/search-tunnels` choice uses this shape:
 ```json
 {
   "id": "search-tunnels",
-  "description": "Explore the Mine: gain 60 Gold; 50% chance of one random, lasting Curse.",
+  "description": "Explore the Mine.",
   "outcome": {"healthDelta": 0, "currencyDelta": 60},
   "curseRisk": {
     "triggerChance": 0.5,
@@ -278,31 +279,37 @@ The seven configured Events have a total weight of **10**. Wishing Fountain, Dic
 | `wishing-fountain` | 2 | `make-wish`: runtime Wishing Fountain outcome; `leave`: no effect |
 | `dice-game` | 2 | `low` / `high`: begin a staged two-dice game; later stages offer `take` / `double-down` or `cash-out` / `continue` |
 | `card-fusion` | 2 | `fuse`: delegate to the Fusion flow; `leave`: normal no-effect Event outcome before delegation |
-| `mysterious-shrine` | 1 | `make-offering`: −10 HP, +25 Gold; `leave`: no effect; `accept-brand`: +50 Gold and one Brand; `swear-blood-oath`: +70 Gold and one Blood-Oath Sigil |
+| `mysterious-shrine` | 1 | In order: `make-offering`: −10 HP, +25 Gold; `accept-brand`: +50 Gold and one Brand; `swear-blood-oath`: +70 Gold and one Blood-Oath Sigil; `leave`: no effect |
 | `wandering-healer` | 1 | `purchase-remedy`: +20 health and −10 gold; `accept-bandage`: add `bandage`; `decline`: no effect |
 | `flooded-crossing` | 1 | `hire-ferryman`: −8 gold; `ford-river`: −8 health |
 | `abandoned-mine` | 1 | `search-tunnels`: +60 Gold, no immediate HP cost, 50% chance of one random Curse; `leave`: no effect |
 
 ### Mysterious Shrine — fixed contracts
 
-The Shrine offers **deterministic risk–reward choices**, retaining its original offering and Leave alongside two contracts:
+The Shrine offers **deterministic risk–reward choices**: each Choice ID has a fixed outcome. Buttons use short narrative actions, not reward previews or a second confirmation.
 
-| Choice ID | Player-facing action | Immediate HP delta | Gold delta | Item acquired |
-| --- | --- | ---: | ---: | --- |
-| `make-offering` | Make Offering | −10 | +25 | None |
-| `leave` | Leave | 0 | 0 | None |
-| `accept-brand` | Accept the Brand | 0 | +50 | `BRAND_OF_THE_DAMNED` ×1 |
-| `swear-blood-oath` | Swear the Blood Oath | 0 | +70 | `BLOOD_OATH_SIGIL` ×1 |
+**Description:** A cracked sanctum shrine still burns with a god's spoiled light.
 
-A contract is an alternative to the offering, not another execution of its HP-for-Gold trade. Choice descriptions identify the Gold, Item, and future battle penalty before selection. Four-choice configuration and settlement are implemented; the themed four-button layout still requires Guoqing's integration and manual verification.
+The table follows the JSON/UI order; the reward columns document settlement, not text shown on the buttons.
+
+| Order (index) | Choice ID | Exact Choice text | Immediate HP delta | Gold delta | Item acquired |
+| --- | --- | --- | ---: | ---: | --- |
+| 1 (0) | `make-offering` | Make an Offering. | −10 | +25 | None |
+| 2 (1) | `accept-brand` | Accept the Brand. | 0 | +50 | `BRAND_OF_THE_DAMNED` ×1 |
+| 3 (2) | `swear-blood-oath` | Swear the Blood Oath. | 0 | +70 | `BLOOD_OATH_SIGIL` ×1 |
+| 4 (3) | `leave` | Leave the Shrine. | 0 | 0 | None |
+
+A contract is an alternative to the offering, not another execution of its HP-for-Gold trade. Choice buttons contain no reward numbers or Curse mechanics, and no pre-choice reward preview is added. Detailed Item names, quantities and future-effect metadata remain in `AcquisitionResult`. The Offering animation is keyed by `make-offering`, not the position of Leave. The merged layout places the three actions across the first row and Leave below; final visual acceptance remains pending.
 
 ### Abandoned Mine — optional unknown risk
 
-The Mine has exactly two configured choices: **Explore the Mine** (`search-tunnels`) and **Leave** (`leave`). Exploration awards **60 Gold** and has a **50%** chance to add **one** Curse. When triggered, the four listed Curses are equally likely: each has a 25% conditional probability, or 12.5% per exploration. Otherwise the player receives Gold alone.
+**Description:** Beneath the sanctum, old workings still hold relics of the fallen.
+
+The Mine has exactly two configured choices, in order: **Explore the Mine.** (`search-tunnels`, index 0) and **Leave the Mine.** (`leave`, index 1). These are narrative button labels; the following numbers describe actual settlement, not button copy. Exploration awards **60 Gold** and has a **50%** chance to add **one** Curse. When triggered, Brand of the Damned, Blood-Oath Sigil, Shattered Aegis and Ashen Ember have equal weight 1: each has a 25% conditional probability, or 12.5% per exploration. Otherwise the player receives Gold alone.
 
 There is **no immediate HP cost**. The former −12 HP/+30 Gold exploration and the intermediate fixed Mine contracts (`claim-shattered-aegis`, `take-ashen-ember`) are not current choices. Leave grants nothing and performs no risk roll.
 
-Unlike the Shrine's known contract, the Mine asks the player to opt into an uncertain lasting penalty. The choice states the Gold and trigger probability; the encounter description names all four Curses and their per-copy effects. The 60 Gold, 0.5 probability, and equal weights are implemented initial balance parameters, not final balance acceptance. Event selection weights are unchanged.
+Unlike the Shrine's fixed contracts, Mine exploration has an uncertain lasting penalty. The Choice and main Description no longer enumerate rewards, probabilities or Curse effects; effect details remain in result metadata. This text cleanup does not change the 60 Gold, 0.5 probability or equal weights. They remain implemented initial balance parameters, not final balance acceptance. Event selection weights are unchanged.
 
 ### Wishing Fountain
 
@@ -315,6 +322,8 @@ The player predicts `low` (total 2–6) or `high` (8–12) on two six-sided dice
 Cashing out awards the stake. Continuing risks it in round two, where successful paths preserve the stake and award one, two, or three cards according to the completed Lucky Seven tier; an incorrect prediction loses everything. The final tier treats another 7 as the jackpot and does not nest again. Dice rewards are applied only at terminal resolution. Dice card draws use the same registered-ID eligibility rule as Wishing Fountain and may produce duplicate card IDs.
 
 ### Card Fusion
+
+**Acquisition exception:** successful Fusion returns `CardFusionResult` and uses its dedicated result animation. It does not create a normal `ChanceResolution`, run `ChanceAcquisitionResults`, or open the ordinary `ChanceAcquisitionSession` result view. Initial Leave remains a normal empty result. Unifying this delegated flow would require a separate adapter/lifecycle decision, not another award through `ChanceOutcomeApplier`.
 
 Card Fusion is selected by the same weighted EVENT selector as every other encounter. Its initial `fuse` choice delegates the session; the initial `leave` choice instead resolves a normal no-effect outcome, after which Continue completes the Event. These two exits must not be conflated with `CardFusionEncounterFlow.leave()` after delegation.
 
@@ -332,7 +341,7 @@ See [Contextual Event Help and Tutorial Content](Contextual-Event-Help-and-Tutor
 
 `EncounterGameArea` loads the catalog-validated pool, calls `ChanceEncounterSelector.select()`, creates the selected `ChanceEncounterBehaviour`, and asks `EncounterFlowController.startChance(nodeId, encounter, behaviour)` to start a session. Fixed trades use `FixedChanceEncounterBehaviour`; configured Mine exploration uses `AbandonedMineEncounterBehaviour`; Wishing Fountain and Dice use their existing runtime behaviours; Card Fusion uses a behaviour that returns a delegated result for `fuse`.
 
-For an ordinary or terminal runtime outcome, the display submits a choice to the session, which applies the outcome. A successful result locks the choice buttons and reveals Continue. The map completion callback is sent only after Continue is selected. Dice instead returns `AWAITING_CHOICE` at intermediate stages; the session exposes the current choices, prompt, stage feedback, and latest dice roll, and `ChanceEncounterDisplay` refreshes the choices.
+For an ordinary or terminal runtime outcome, the display submits a choice to the session, which applies the outcome. A successful result locks the choice buttons and prepares the Outcome fallback. Nonempty mapped results open the shared acquisition view; Continue runs presentation-only feedback and then the existing completion action. Empty results or display failures retain Outcome/Continue. Displaying or animating results does not settle again. Dice instead returns `AWAITING_CHOICE` at intermediate stages; the session exposes the current choices, prompt, stage feedback, and latest dice roll, and `ChanceEncounterDisplay` refreshes the choices.
 
 ```mermaid
 sequenceDiagram
@@ -523,11 +532,13 @@ See [Curse Items](Curse-Items), [Inventory and Item Persistence](Inventory-and-I
 | Entry kind | Mapping |
 | --- | --- |
 | `GOLD` | `Entry.gold(currencyAfter - currencyBefore)`: the signed, actual settled change. |
-| `HP` | `Entry.hp(healthAfter - healthBefore)`: the signed, actual change after clamping; e.g. a requested +20 that heals only 5 is +5. |
+| `HP` | Positive healing displays the configured amount (e.g. +20), even if the HP cap permits only +5 or no actual recovery. Damage uses the actual signed before/after delta. Actual capped health remains recorded in `ChanceResolution`. |
 | `CARD` | Applied card IDs grouped by ID, with actual acquired-copy counts and Card Service names/descriptions when available. |
 | `ITEM` | Applied Item IDs grouped by ID, with actual acquired-copy counts, shared `ItemFormatting` names, and effect descriptions. |
 
-Zero resource changes are omitted. Leave/no-effect outcomes, failed settlement, and outcomes with no valid entries produce no `AcquisitionResult`. A cost-only successful outcome can still produce a negative resource Entry. Existing HP/Gold/Card outcomes are supported by the mapper without forcing their dedicated UI to migrate.
+Zero display amounts are omitted. Positive configured healing still creates an HP entry at full health; it must not be interpreted as proof of that much actual recovery. Leave/no-effect outcomes, failed settlement, and outcomes with no valid entries produce no `AcquisitionResult`. A cost-only successful outcome can produce a negative resource entry.
+
+The common terminal path covers Shrine, Healer, Crossing, Mine, Wishing Fountain and Dice; it is not limited to Curse trades. Intermediate Dice steps create no acquisition result, and empty terminal outcomes skip the view. Card Fusion remains the delegated exception described above.
 
 A Shrine contract produces Gold plus one Item. Mine exploration produces Gold alone or Gold plus the actual selected Item. Each Curse has one `ITEM` entry, not an extra `NEGATIVE_EFFECT` entry for the same ownership. Descriptions explain future battle/player-reconstruction effects rather than immediate stat deductions.
 
@@ -535,27 +546,28 @@ A Shrine contract produces Gold plus one Item. Mine exploration produces Gold al
 
 The session owns a stable result ID and caches its mapped result. Repeated queries use the same committed data and ID without settling again. A premature query while pending or failed yields no result and does not prevent a later successful result.
 
-`ChanceAcquisitionSession.getResult()` exposes this data. `EncounterGameArea` prepares and exposes the session adapter for a future UI owner. Its `show(AcquisitionView, onContinue, onClose)` delegates to Zixuan's `AcquisitionPresentation`, which rejects duplicate IDs, busy/disposed views, and stale or repeated dismissal callbacks. The same view/presentation is retained for that session.
+`ChanceAcquisitionSession.getResult()` exposes this data. `EncounterGameArea` prepares the session adapter, and the current `ChanceEncounterDisplay` consumes it after successful normal settlement. Its `show(AcquisitionView, onContinue, onClose)` delegates to Zixuan's `AcquisitionPresentation`, which rejects duplicate IDs, busy/disposed views, and stale or repeated dismissal callbacks. The same view/presentation is retained for that session.
 
 Missing views, empty results, and display exceptions leave the old Outcome/Continue flow available; they never rerun `ChanceOutcomeApplier`. Closing the adapter invalidates presentation callbacks without completing the Event or changing rewards.
 
-**UI integration boundary:** the new Event Acquisition Display popup is not wired into the current Chance display at this checkpoint. Guoqing owns the display and UI actions. The intended wiring is:
+**Current UI boundary:** result presentation is wired into the group branch, but final manual acceptance remains pending.
 
-- **Continue:** invoke the existing Event-completion and Map-return action.
-- **Close:** dismiss only the acquisition view and restore the already-settled Outcome page, awaiting its original Continue.
-- **Screen disposal:** clean up presentation only; do not synthesize completion.
+- **Continue:** play presentation-only feedback, then invoke the existing Event-completion and Map-return action.
+- **Close:** the adapter still supports restoring the settled Outcome page; the current visible result view has no Close button and exposes Continue only.
+- **Screen disposal:** cancel presentation actions, clean up view assets and invalidate callbacks without synthesizing completion.
+- **Fallback:** missing/failed/empty presentation retains the existing Outcome/Continue flow without reapplying rewards.
 
-These are the adapter contract and integration requirements, not a claim of accepted player-visible behaviour. Dice and Fusion retain their dedicated interaction flows. Team 7's battle reward/feedback UI is a separate source flow and must not be used to claim the same Event reward again.
+Dice retains its staged interaction before terminal presentation. Fusion retains its dedicated result flow. Team 7's battle reward/feedback UI is a separate reward source and must not be used to claim an already-settled Event reward again.
 
-For the shared API and ownership boundary, see [`docs/shop-refresh-and-acquisition-integration.md`](https://github.com/UQcsse3200/2026-studio-3/blob/70189e6db6c0a57125ecad80b43feec77060e1f7/docs/shop-refresh-and-acquisition-integration.md). #442 owns settlement and result mapping, Zixuan owns the shared contracts, and Guoqing owns display/layout/navigation wiring.
+For the shared API and ownership boundary, see [`docs/shop-refresh-and-acquisition-integration.md`](https://github.com/UQcsse3200/2026-studio-3/blob/9f9d354c54cb65ccaa78cc76760d337854987fa3/docs/shop-refresh-and-acquisition-integration.md). #442 owns settlement, configuration and result mapping; Zixuan owns shared contracts; Guoqing/Jun own display, layout and presentation/navigation wiring.
 
-### Sprint 4 player-visible result presentation (Guoqing, PR #499)
+### Sprint 4 player-visible result presentation (Guoqing / Jun)
 
-[PR #499](https://github.com/UQcsse3200/2026-studio-3/pull/499) proposes the read-only `AcquisitionResultDisplay` on the upstream `task/439-guoqing-sp4-results` branch. The view receives Zixuan's immutable `AcquisitionResult` through `AcquisitionView`; it lists actual signed Gold/HP changes, card and item quantities, and configured effect descriptions. Available cards use the existing `CardWidget` preview. It neither calculates a reward nor invokes a purchase.
+The earlier [PR #499](https://github.com/UQcsse3200/2026-studio-3/pull/499) proposal is superseded by the UI now present in the group snapshot, including [PR #529](https://github.com/UQcsse3200/2026-studio-3/pull/529). `AcquisitionResultDisplay` consumes the shared immutable `AcquisitionResult` through `AcquisitionView`; it does not calculate, grant or purchase rewards. Gold and damage entries use committed changes; positive Event healing uses configured display amounts as documented above. Item quantities and detailed Curse metadata remain available independently of the short Choice text.
 
-After a successful Event choice, `ChanceEncounterDisplay` asks the retained `ChanceAcquisitionSession` to present the committed result. **Continue** dismisses the view and follows the original Event completion action; **Close** dismisses it and reveals the settled Outcome page with its original Continue. Empty and unsuccessful results retain the existing Outcome flow. Shop uses the same view only after a successful purchase receipt, and dismissing it does not purchase again. Four Mysterious Shrine choices occupy separate full-width rows; the existing two-choice presentation remains.
+The view uses reward-style tiles, shared Item artwork, read-only CardWidget previews and presentation-only icon flights. Continue completes the existing Event flow after feedback. Empty and unsuccessful results retain Outcome/Continue. Shrine now places Offering/Brand/Blood Oath across its first row, with Leave centred below; Mine retains its two choices. Shop uses the same view for collected committed purchases when leaving, rather than interrupting every purchase.
 
-The PR adds `AcquisitionResultDisplayTest`, `ChanceCurseChoiceDispatchTest`, `ChanceEncounterDisplayTest`, and `ShopDisplayTest` checks for signed data, one-time dispatch, layout bounds, and purchase count. The branch is pending final automated checks, in-game visual/manual verification, review, and integration. Do not count this proposal as verified player-visible acceptance until those checks are recorded. A concise [source note](https://github.com/UQcsse3200/2026-studio-3/blob/task/439-guoqing-sp4-results/docs/encounter-acquisition-results.md) lists the manual paths.
+The associated display, dispatch, mapping, session and Shop tests cover data, one-time settlement and presentation callbacks. These checks and merged code do not establish final end-to-end visual acceptance. The current [source note](https://github.com/UQcsse3200/2026-studio-3/blob/9f9d354c54cb65ccaa78cc76760d337854987fa3/docs/encounter-acquisition-results.md) records the UI refinements and remaining manual paths; this Wiki update does not independently certify those paths.
 
 ## Encounter Lifecycle and Completion
 
@@ -620,7 +632,7 @@ Current test classes extend the earlier regression suite:
 | Fixed Item rewards, invalid IDs, duplicate copies, combined rewards, exact rollback, original choices | `ChanceCurseChoiceDispatchTest`, `ChanceCurseEncounterIntegrationTest`, `ChanceItemRewardIntegrationTest`, `PlayerRunStateItemAdapterTest`, `ChanceOutcomeApplierTest` |
 | Mine probability/pool parsing, invalid probabilities/weights/IDs, probability endpoints and weighted boundaries | `ChanceMineRiskConfigTest`, `AbandonedMineEncounterBehaviourTest` |
 | Four selectable Curses, cached Gold-only/Curse outcomes, failure retry, re-entry, new-session independence, Leave and unsafe rollback | `ChanceMineRiskIntegrationTest`, behaviour tests above |
-| Actual signed deltas, HP cap, repeated goods, no-effect/failed results, stable ID, presentation exceptions and duplicate callbacks | `ChanceAcquisitionResultsTest`, `ChanceAcquisitionSessionTest`, `ChanceEncounterSessionTest`, `AcquisitionPresentationTest` |
+| Actual Gold/damage deltas, configured healing display with capped settlement, repeated goods, no-effect/failed results, stable ID, presentation exceptions and duplicate callbacks | `ChanceAcquisitionResultsTest`, `ChanceAcquisitionSessionTest`, `ChanceEncounterSessionTest`, `AcquisitionPresentationTest` |
 | Formal Team 7 dependency, battle penalties, Energy reconstruction and shared state | `CurseItemEffectsTest`, `PlayerRunStateTest`, `EnergyComponentTest`, `CardEffectHandlerTest`, `BattleControllerTest` |
 
 Verification evidence for the integration checkpoint is distinguished by execution method:
@@ -628,7 +640,7 @@ Verification evidence for the integration checkpoint is distinguished by executi
 - **Independent Java/JUnit verification:** the isolated integration rehearsal recorded 2,357 passing full Core tests and 478 passing focused Chance/Item/Acquisition/Curse tests. The focused run is a subset, not an additional full-suite total. Core/Desktop compilation and formatting/diff checks were also recorded.
 - **Formal Windows Gradle:** Yihan subsequently reported `BUILD SUCCESSFUL in 38s`, `$LASTEXITCODE = 0`, on the final Team 2 merge, covering Core/Desktop compilation, the full Core suite, and `spotlessCheck`. The independent runner counts above are not presented as Gradle's reported test counts.
 - **Environment limitation:** earlier Codex Gradle attempts failed at loopback initialization before tasks executed; those attempts are not Gradle passes.
-- **Manual acceptance:** the final Acquisition Display, four-button Shrine layout, Mine long-text rendering, and complete player-visible Event-to-Map flow have not been accepted by a new Sprint 4 end-to-end gameplay test.
+- **Manual acceptance:** the current result UI and compact Shrine/Mine copy are merged, but this documentation review does not establish final acceptance of their layout, card previews, feedback animations or every real-map Event-to-Map path. The earlier checkpoint runs do not validate later UI revisions.
 
 The formal command is run from the repository's `source` directory in ordinary Windows PowerShell:
 
@@ -646,11 +658,11 @@ These are checkpoint records, not a claim that tests were rerun when preparing t
 - **Retry after partial failure:** Duplicate-safe retry is guaranteed for fully restored failures. Item-bearing `ROLLBACK_FAILED` outcomes are blocked from further settlement; do not treat every partial failure as safely retryable.
 - **Catalog-less loading:** The loader overload without a card catalog cannot reject unknown but syntactically valid card IDs. Production uses catalog-aware loading.
 - **Cancellation UI:** Cancellation exists in the session API but is not exposed as a dedicated Chance display control.
-- **Legacy result text:** The existing Chance display derives card text from the stable ID and formats only the first card ID of a multi-card Dice outcome. The new mapper supports metadata and all copy counts, but this does not upgrade the legacy UI by itself.
+- **Outcome fallback text:** The fallback formats card IDs into names and lists card rewards, but does not list Item rewards. Positive healing text uses the requested/configured amount, not necessarily the actual capped recovery. The acquisition mapper preserves all acquired-copy counts and detailed Item metadata; UI presentation must not be mistaken for another grant.
 - **Legacy deck fallback:** Persistent rewards use the shared `PlayerDeck`; `InventoryDeckAdapter` remains as a fallback when no shared deck is supplied.
 
-- **Acquisition UI pending:** Shared result data and the session adapter are implemented; Guoqing's final display/layout and Continue/Close wiring are not yet integrated or manually accepted. Preserve the existing Outcome/Continue fallback.
-- **Shrine/Mine presentation:** Shrine has four configured choices awaiting themed layout verification. Mine has two choices, but its detailed risk/effect text still needs a rendering check. No new artwork or layout is implied by the data changes.
+- **Acquisition UI acceptance pending:** Result display and Continue feedback are integrated; the current visible view is Continue-only, while Close remains supported by the adapter. Final real-game verification by Jun/Guoqing is still required. Preserve the Outcome/Continue fallback.
+- **Shrine/Mine presentation:** Choice buttons are narrative-only. Shrine Leave is last (index 3); the compact three-plus-one layout and Mine description require final visual checks at supported window sizes. Full Curse effects remain in acquisition metadata, not in button copy.
 - **Pending-Event persistence:** Save/Load records durable inventory and resources, not an unfinished Event's behaviour, cached Mine draw, or result ID. Stable results are guaranteed only within the retained session, not across loading or a newly constructed screen/session.
 - **Balance and repeat visits:** Mine's 60 Gold, 50% trigger, and equal weights are initial values. There is no per-run acquisition cap; repeated encounters and multiple Curse copies require later balance/playtest review.
 
