@@ -119,3 +119,58 @@ The tall and crawler asset test checks all seven non-empty combinations of the t
 | Animation polish could disturb existing multi-status playback | Retained the orbit behaviour and checked it with regression tests |
 
 In-game visual checks were used to review size and alignment. Automated tests verify the rules and rendering calculations; they do not replace visual inspection.
+
+## Reward, Inventory, Victory and Defeat UI (Keyue Lu)
+
+Tests for the player-facing Gold/item reward flow, the compact battle inventory, and the two normal end-of-battle screens. These tests focus on a useful boundary: viewing a reward must not grant it; a successful claim changes run state once; visual feedback and screen navigation happen afterwards. Card generation and Chance Event grants remain owned by their respective teams.
+
+### Unit tests: reward generation and claiming
+
+| Test | Scenario | Expected |
+|---|---|---|
+| `RewardGeneratorTest.generatedGoldShouldAlwaysBeWithinRange` | Generate Gold offers repeatedly | Base Gold stays within 20–30 |
+| `RewardGeneratorTest.itemRewardPoolIncludesOnlyPostBattleItems` | Generate ordinary item rewards | Curse and event-only items do not appear |
+| `PlayerRunStateTest.luckyCoinPreviewMatchesClaimedGold` | Preview and claim a Gold reward while owning a Shard of Fortune | Preview matches the actual bonus and final balance |
+| `RewardDisplayTest.goldClaimConsumesOneLuckyCoinAndSavesBeforeFeedbackCompletes` | Claim Gold with two Shards, then advance the flight animation | Gold and one-copy consumption are settled; the checkpoint callback runs before navigation/feedback completes |
+| `RewardDisplayTest.claimingCardUpdatesDeckAndRunsCheckpointBeforeNavigation` | Open Card candidates, choose one, and send repeated selection input | Exactly one card enters the deck; checkpoint precedes the single navigation event |
+| `RewardDisplayTest.failedGoldClaimDoesNotSaveOrNavigateAndCanBeRetried` | First claim attempt throws, then the player retries | No claim/checkpoint/navigation on failure; the later successful attempt is accepted |
+| `RewardDisplayTest.emptyCardPoolLeavesOnlyGoldAndItemPanelCards` | No selectable Card candidates exist | Only Gold and Item options are shown, with no empty Card choice |
+
+### Unit tests: inventory, item effects and artwork
+
+| Test | Scenario | Expected |
+|---|---|---|
+| `InventoryPopupComponentTest.curseRowShowsTypeCountAndStackedEffectWithoutUseAction` | Open inventory with stacked curse copies | CURSE, count and combined effect appear; no USE action |
+| `InventoryPopupComponentTest.usingLastAegisImmediatelyRemovesItsRowAndGrantsArmour` | Use the last Aegis Fragment during a valid turn | Armour increases and its inventory row disappears |
+| `InventoryPopupComponentTest.useButtonRechecksTurnStateWhenClickedAfterOpening` | Turn permission changes after the popup opens | The click cannot use an item outside the permitted player turn |
+| `InventoryPopupComponentTest.crestFeedbackShowsZeroWhenCurseCancelsTheStrengthGain` | Use Blessed Crest under Brand of the Damned | The short feedback shows the actual +0 Strength, not a fixed +1 |
+| `InventoryPopupComponentTest.healingItemIsDisabledAtFullHealthAndEnabledAfterDamage` | View Ambrosia at full Health, then after taking damage | USE is unavailable at full Health and available when healing can work |
+| `PlayerRunStateTest.eternalVitalityImmediatelyRaisesMaxHealthHealsAndIsNotReappliedOnNewScreens` | Gain Eternal Vitality, then recreate the player | +20 max Health and immediate full heal occur once; screen recreation does not grant another +20 |
+| `ItemLibraryDisplayTest.everyItemHasTransparentCutoutWhileLibraryKeepsFramedArtwork` | Check the assets used by inventory/rewards and the Item Library | Every item has a cutout; the Library retains its framed artwork |
+
+### Unit tests: result-screen timing and interaction
+
+| Test | Scenario | Expected |
+|---|---|---|
+| `VictoryAnimationControllerTest.titleLettersRevealFromLeftToRight` | Advance the Victory entrance in steps | VICTORY letters appear in order |
+| `VictoryAnimationControllerTest.wingsOpenWhileVictoryLettersAreAppearing` | Advance title and crest actions together | Wings open during the title reveal rather than after it |
+| `VictoryAnimationControllerTest.entranceBecomesInteractiveOnlyAfterPresentationCompletes` | Attempt input before and after entrance completion | Reward choices become active only when the entrance is ready |
+| `RewardDisplayTest.victoryPanelKeepsItsLogicalSizeAcrossViewportWidths` | Rebuild the Victory UI at different viewport widths | Panel and reward cards retain their intended logical dimensions |
+| `DefeatDisplayTest.intactWingHoldsThenBreaksWithDampedShiverAndFragments` | Advance the Defeat animation by time | Wing stays intact briefly, then breaks and settles with fragments/shiver |
+| `DefeatDisplayTest.backgroundInputDoesNotReturnButButtonReturnsOnlyOnce` | Click the background and then the Return button repeatedly | Background does nothing; the button triggers one return |
+| `EndBattleScreenTest.victoryCannotLeaveUntilRewardClaimedThenContinuesToMapOnce` | Try to leave Victory before claiming, then claim | No early exit; one continuation after claim |
+
+### Validation and design decisions
+
+| Found / risk | Change or check |
+|---|---|
+| Reward cards could be clicked twice or during entrance | Guard claims and keep input disabled until the entrance is ready; tests check single settlement and navigation |
+| A visual flight could be mistaken for the reward transaction | Assert the run-state change and checkpoint occur before the flight finishes; the flight is feedback only |
+| Long item text and varied window sizes could disturb the UI | Use fixed logical layout dimensions and compact descriptions; inventory, Library, Victory and Defeat resize tests check the resulting structure |
+| Fixed USE feedback could say +1 Strength even when a curse cancels it | Derive feedback from the actual before/after value and test the +0 case |
+| An item icon frame looked doubled in inventory/rewards | Use transparent item cutouts there while retaining framed artwork in the Item Library; asset tests check both variants |
+| Any-key dismissal could accidentally leave Defeat | Require the visible Return button and guard repeated activation |
+
+**Validation run:** On 21 October 2026, a focused `:core:test` run for `RewardDisplayTest`, `VictoryAnimationControllerTest`, `DefeatDisplayTest`, `InventoryPopupComponentTest`, `ItemLibraryDisplayTest`, `PlayerRunStateTest`, `RewardGeneratorTest`, `RewardServiceTest`, `ItemEffectApplierTest` and `EndBattleScreenTest` completed with `BUILD SUCCESSFUL`. This is a selected test run, not a claim that every test in the repository ran here. Automated tests verify state, layout values and event ordering; the final pixel-art appearance and animation feel also need in-game visual review.
+
+Test source: `source/core/src/test/com/csse3200/game/` (`rewards/`, `maps/`, `components/battle/`, `components/library/`, `components/spritedisplay/displaying/` and `screens/`). Related implementation details: [Reward System](Reward-System), [Inventory and Item Persistence](Inventory-and-Item-Persistence), [Victory Screen and Reward Feedback](Victory-Screen-and-Reward-Feedback), and [Defeat Screen and Return Flow](Defeat-Screen-and-Return-Flow).
