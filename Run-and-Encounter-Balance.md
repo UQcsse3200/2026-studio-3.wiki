@@ -124,6 +124,19 @@ Checked on `main` at `43474905` (19 Oct 2026). The tests are in `ArmourAndStatus
 The test covers all four Forbidden cards, plus an upgraded Iron Oath that stays upgraded after save and load. `ForbiddenCardsTest` checks the configured values and that upgraded copies resolve to the upgraded numbers; `CardUpgradeStandardTest` checks the upgrades meet the standard.
 
 To verify manually: claim a Forbidden card after a battle, quit and load the run, then enter the next combat and play that card.
+### Manual check (20 Oct 2026) — Zeyu Wang
+
+| Step | Result |
+| --- | --- |
+| Acquire Forbidden (Iron Oath) | Pass |
+| Campfire upgrade to Iron Oath+ (6 Armour) | Pass |
+| Save then Load; upgraded copy persists | Pass |
+| Next battle: play Iron Oath+ (FORTIFY 6) | Pass |
+| Quit without saving after upgrade | Upgrade lost (expected without save) |
+
+Automated `ForbiddenRewardPersistenceTest` (base + upgraded) still Pass.
+
+Still open for #431: live baselines table; joint-review sign-off with Teams 1 / 2 / 7 (owners on the findings table).
 
 ## Ownership
 
