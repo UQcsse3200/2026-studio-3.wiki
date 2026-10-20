@@ -80,3 +80,42 @@ Curse effects are not stored as permanent stat changes. Each battle rebuilds the
 | Code review: Ember of the Divine and Ashen Ember gave different max energy depending on which was obtained first | Their net change is applied once after all other items; the first attempt applied it once per owned item and failed 2 tests, so it was moved out of the loop |
 | Adding curse items broke the reward pool test, which expected every item type to appear as a battle reward | The test now excludes curse items and also checks they never appear |
 | The Strength regression test was lost while resolving a merge conflict in `CardEffectHandlerTest` | Restored on the group branch |
+
+## Vulnerable Reapplication and Enemy Status Visuals
+
+Tests for Vulnerable reapplication rules and the sizing and alignment of Poison, Vulnerable and Feeble animations.
+
+### Unit tests (`ArmorAndStatusEffectTest`)
+
+| Test | Scenario | Expected |
+|---|---|---|
+| `vulnerableReapplicationExtendsShorterDuration` | Apply Vulnerable for 2 turns, then 5 turns | Remaining duration becomes 5 |
+| `vulnerableReapplicationUsesRemainingDurationWithoutStacking` | Apply for 4 turns, tick to 3, then reapply shorter, equal and longer durations | Keeps the longer current remaining duration without adding durations; value stays 1 |
+| `permanentVulnerableWinsInEitherApplicationOrder` | Apply permanent and finite Vulnerable in both orders | Remains permanent with value 1 |
+| `mergedVulnerableExpiresWithOneNotificationPerApplicationAndRemoval` | Apply twice, then tick until expiry | Duration counts down 3 → 2 → 1 → removed; two application events and one removal event |
+
+Affected integration tests also expect an applied Vulnerable value of 1. Damage, target and duration assertions were unchanged.
+
+### Unit tests (`EnemyStatusEffectVisualComponentTest`)
+
+| Test | Scenario | Expected |
+|---|---|---|
+| `realTallAndCrawlerAssetsUseCenteredSinglesAndUniformForegroundOrbits` | Apply single and combined statuses to tall and short enemy sprites at different positions and scales | Burst centres on the visible body; each effect stays within its size limits; existing orbit layout is preserved |
+| `rectangularEffectKeepsItsAspectRatioInBothPhases` | Render a rectangular effect during application and persistent playback | Preserves aspect ratio and fits within 90% of target width and height |
+| `realStatusSheetsKeepTheirVisibleCentreOnTheMovingTarget` | Render the real Poison, Vulnerable and Feeble sheets while moving the target | Visible effect artwork stays centred on the target despite transparent margins |
+| `orbitUsesSharedFrameTimeAndRedistributesWithoutResetOnReplay` | Change active status combinations and replay application effects | Effects share orbit timing and redistribute without resetting the orbit |
+| `clearedOrDeadStatusesStopDrawingEvenBeforeCoordinatorCleanup` | Remove a status or kill its target | The corresponding persistent effect stops drawing |
+
+The tall and crawler asset test checks all seven non-empty combinations of the three statuses. The size limit applies to each effect, not the combined orbit footprint.
+
+### Validation and design decisions
+
+| Found | Change |
+|---|---|
+| A shorter Vulnerable application replaced a longer remaining duration | Reused Feeble's non-stacking merge rule: keep the longer remaining duration, fix value at 1 and prioritise permanent status |
+| Existing integration tests expected Vulnerable value 2 | Updated those assertions to 1; Team 6 confirmed the fixed 1.5 damage multiplier was unaffected |
+| Status visuals were too large compared with enemy artwork | Limited effect size using visible enemy bounds while preserving aspect ratio |
+| Poison and application bursts appeared offset from the enemy | Accounted for transparent image margins and centred bursts on the visible body |
+| Animation polish could disturb existing multi-status playback | Retained the orbit behaviour and checked it with regression tests |
+
+In-game visual checks were used to review size and alignment. Automated tests verify the rules and rendering calculations; they do not replace visual inspection.
