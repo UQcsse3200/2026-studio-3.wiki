@@ -1,70 +1,58 @@
 # Economy System
 
-**Team 7 | Core API: stable, Persistence: confirmed with Team 4 | Issues: [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10)**
+**Team 7 | Gold API and cross-screen state** · Issues [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10), [#271](https://github.com/UQcsse3200/2026-studio-3/issues/271) · Related: [Reward System](Reward-System), [Inventory and Item Persistence](Inventory-and-Item-Persistence)
 
-## Overview
+## Why this exists
+The player needs one reliable Gold balance: rewards increase it, purchases spend it, and the HUD must show the same number. The initial Sprint 1 API lives in `InventoryComponent`; the later run-wide source of truth is `PlayerRunState` because a battle can create a **new player entity**. The old assumption that the same entity survives every room is not the final implementation.
 
-This page describes how other teams interact with the player's gold resource. The component is `InventoryComponent` — it tracks the player's gold, exposes safe spend/add methods for the shop and reward systems, and enforces a hard floor of 0 (gold can never go negative).
+## The two layers
+| Layer | Purpose | Key operations |
+| --- | --- | --- |
+| `PlayerRunState` | Holds Gold for the current run and carries it between screens. Save/load serialises this value. | `getGold()`, `addGold()`, `claimGoldReward()`, `applyTo()`, `captureFrom()` |
+| `InventoryComponent` | Holds Gold on the current live player entity and notifies the HUD when it changes. | `getGold()`, `hasGold()`, `setGold()`, `addGold()`, `spendGold()`, `subtractGold()` |
 
-There's no separate inventory class for enemies — `InventoryComponent` is player-only, attached directly by `PlayerFactory`.
+`PlayerRunState.applyTo(player)` copies the durable balance to a newly created entity. `InventoryComponent.setGold()` clamps the live value at zero and triggers **`updateMoney`**, which `PlayerStatsTopDisplay.updatePlayerMoneyUI()` listens to. There is no `updateGold` event in the current component.
 
-## Quick Start
-
-**Real game (inside a GameArea)**
-
-```java
-Entity player = PlayerFactory.createPlayer();
-InventoryComponent inventory = player.getComponent(InventoryComponent.class);
+```mermaid
+flowchart LR
+  A[Reward claim or shop transaction] --> B[PlayerRunState Gold]
+  B --> C[New player entity: applyTo]
+  C --> D[InventoryComponent.setGold]
+  D --> E[updateMoney event]
+  E --> F[PlayerStatsTopDisplay HUD]
+  B --> G[Save snapshot]
 ```
 
-**Tests / isolated usage — no factory needed**
+## Gold API: what each call means
+| Method | Changes Gold? | Rule |
+| --- | --- | --- |
+| `getGold()` | No | Return current value. |
+| `hasGold(amount)` | No | Return whether a non-negative amount is affordable. |
+| `setGold(value)` | Yes | Set directly, floor at zero, emit `updateMoney` on an attached entity. |
+| `addGold(delta)` | Yes | Add a signed delta, then use `setGold()`; a large negative delta bottoms out at zero. Not a purchase validator. |
+| `spendGold(amount)` / `subtractGold(amount)` | Only on success | Return `false` without changing Gold when invalid or unaffordable. |
 
-```java
-Entity entity = new Entity();
-InventoryComponent inventory = new InventoryComponent(/* gold */ 100);
-entity.addComponent(inventory);
+**Simple example:** 20 Gold + `addGold(5)` = 25. `hasGold(50)` returns `false` without spending. `subtractGold(50)` also returns `false` and leaves 25. This is why a read-only affordability check is different from an attempted spend.
 
-inventory.subtractGold(40);   // deducts gold if affordable
-inventory.addGold(20);        // adds gold (also accepts negative deltas)
-```
+## Gold rewards and Shard of Fortune
+A normal Gold reward starts with a uniformly generated **20–30** base amount. Merely displaying the offer does not grant it. The code item `LUCKY_COIN` is shown to players as **Shard of Fortune**. When one is owned and Gold is actually selected, `PlayerRunState.claimGoldReward()` adds the base amount first, calculates `min(20, Math.round(0.10 × post-reward balance))`, adds that bonus and consumes **one** Shard. Multiple copies do not all fire on one claim. Choosing Item/Card leaves the Shard untouched.
 
-## Core Economy API
+| Starting Gold | Base reward | Post-reward subtotal | Shard bonus | Final Gold |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 | 30 | 80 | 8 | **88** |
+| 200 | 25 | 225 | 20 (cap) | **245** |
 
-| Method | Description |
-|---|---|
-| `InventoryComponent(int gold)` | Initializes with the given starting gold, floored at 0 |
-| `int getGold()` | Current gold |
-| `Boolean hasGold(int gold)` | Read-only check for whether current gold covers the amount. Does not modify state |
-| `void setGold(int gold)` | Sets gold directly, clamped to a minimum of 0. Fires `updateGold` |
-| `void addGold(int gold)` | Adds to gold; accepts negative deltas (e.g. for effects that drain gold). Result is clamped at 0 |
-| `boolean subtractGold(int amount)` | Deducts gold if affordable. Fails safely (no state change, returns `false`) if insufficient funds or `amount` is negative |
+The Gold card previews the same calculation via `calculateLuckyCoinBonus()`; the claim path uses it again when applying the reward. See [Reward System](Reward-System) for option generation and settlement.
 
-## Persistence
+## Shop boundary
+The shop reads the run's balance through its transaction gateway and charges the price produced by `ShopService`. Relic of Commerce (`MERCHANTS_FAVOR`) gives 10% off per copy, capped at 50%; `ShopService` discounts once, while the gateway charges the already-discounted price. Team 2 owns shop purchasing and UI; Team 7's Gold/run-state API supplies the consistent balance.
 
-Per the sprint spec, the `Player` entity (and therefore this component) must remain the **same instance** across node/room transitions — gold should never reset or be recreated when moving between combat and the map.
+## Where to look in code and tests
+- `source/core/src/main/com/csse3200/game/components/player/InventoryComponent.java` — Gold API and `updateMoney` event.
+- `source/core/src/main/com/csse3200/game/components/player/PlayerStatsTopDisplay.java` — HUD listener/`updatePlayerMoneyUI()`.
+- `source/core/src/main/com/csse3200/game/maps/PlayerRunState.java` — durable Gold, Shard formula, `applyTo()` and `captureFrom()`.
+- `source/core/src/main/com/csse3200/game/rewards/RewardService.java` / `RewardGenerator.java` — offer and claim paths.
+- `source/core/src/main/com/csse3200/game/encounters/integration/IntegratedShopTransactionGateway.java` — shop transaction boundary.
+- Tests: `InventoryComponentTest`, `PlayerRunStateTest`, `RewardServiceTest`, `RewardGeneratorTest`, `IntegratedShopTransactionGatewayTest`.
 
-**Confirmed with Team 4 (Discord, 2026.08.31):** the map system currently only manages node generation, connections, and progression state — it does **not** create or recreate the `Player` entity during node transitions, and there is no map-side save/load mechanism. As a result, `InventoryComponent` state (gold) persists automatically across rooms without additional save/load logic.
-
-This was verified with an automated test (`shouldRetainGoldAcrossSimulatedNodeTransition`) confirming the same `InventoryComponent` instance is retained across a simulated transition.
-
-
-## Open Questions
-
-**Should shop purchases use `subtractGold()` or `addGold(-price)`?**
-Open — the two behave differently on insufficient funds. Recommend standardizing on `subtractGold()` for anything that should be able to fail (purchases), and reserving `addGold()` for gains and effects that shouldn't block gameplay.
-
-**Does gold need a naming-convention pass to match `EnergyComponent`'s `canAfford()`?**
-`hasGold()` here is equivalent to `canAfford()` on `EnergyComponent`. Not blocking, but worth aligning naming across resource components for consistency if other teams expect it.
-
-## Where to Get It
-
-Currently on: `Feature-7`
-Contact: `Keira0206` (Team 7)
-
-## Related Pages
-
-- Energy System
-- Combat Stats System
-- Player API
-- Event System
-- Components
+**History:** [PR #60](https://github.com/UQcsse3200/2026-studio-3/pull/60) delivered the initial Gold component. [PR #296](https://github.com/UQcsse3200/2026-studio-3/pull/296) covered later reward/run integration. The proposed standalone `MoneyComponent` and `savePersistentPlayerState()` / `loadPersistentPlayerState()` stubs were not part of the delivered API.
