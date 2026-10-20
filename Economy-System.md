@@ -48,11 +48,11 @@ The Gold card previews the same calculation via `calculateLuckyCoinBonus()`; the
 The shop reads the run's balance through its transaction gateway and charges the price produced by `ShopService`. Relic of Commerce (`MERCHANTS_FAVOR`) gives 10% off per copy, capped at 50%; `ShopService` discounts once, while the gateway charges the already-discounted price. Team 2 owns shop purchasing and UI; Team 7's Gold/run-state API supplies the consistent balance.
 
 ## Where to look in code and tests
-- `source/core/src/main/com/csse3200/game/components/player/InventoryComponent.java` — Gold API and `updateMoney` event.
-- `source/core/src/main/com/csse3200/game/components/player/PlayerStatsTopDisplay.java` — HUD listener/`updatePlayerMoneyUI()`.
-- `source/core/src/main/com/csse3200/game/maps/PlayerRunState.java` — durable Gold, Shard formula, `applyTo()` and `captureFrom()`.
-- `source/core/src/main/com/csse3200/game/rewards/RewardService.java` / `RewardGenerator.java` — offer and claim paths.
-- `source/core/src/main/com/csse3200/game/encounters/integration/IntegratedShopTransactionGateway.java` — shop transaction boundary.
+- [InventoryComponent.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/player/InventoryComponent.java#L30) — Gold API and `updateMoney` event.
+- [PlayerStatsTopDisplay.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/player/PlayerStatsTopDisplay.java#L42) — HUD listener/`updatePlayerMoneyUI()`.
+- [PlayerRunState.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/maps/PlayerRunState.java#L60) — durable Gold, Shard formula, `applyTo()` and `captureFrom()`.
+- [RewardService.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/RewardService.java#L88) / [RewardGenerator.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/RewardGenerator.java#L33) — offer and claim paths.
+- [IntegratedShopTransactionGateway.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/encounters/integration/IntegratedShopTransactionGateway.java) — shop transaction boundary.
 - Tests: `InventoryComponentTest`, `PlayerRunStateTest`, `RewardServiceTest`, `RewardGeneratorTest`, `IntegratedShopTransactionGatewayTest`.
 
 **History:** [PR #60](https://github.com/UQcsse3200/2026-studio-3/pull/60) delivered the initial Gold component. [PR #296](https://github.com/UQcsse3200/2026-studio-3/pull/296) covered later reward/run integration. The proposed standalone `MoneyComponent` and `savePersistentPlayerState()` / `loadPersistentPlayerState()` stubs were not part of the delivered API.
