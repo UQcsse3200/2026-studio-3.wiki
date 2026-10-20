@@ -289,6 +289,8 @@ Configuration review is complete for all 26 cards, but final balance approval re
 Complete two playtest and revision rounds using starter and realistically acquired or upgraded decks, multiple seeds and low-health entry states. Record the tested build, deck, modifiers, actions, route, choices and realised outcomes. Separate correctness bugs from balance concerns, document decisions and retest accepted changes before final acceptance.
 
 
+## Sprint 4 outcome
+
 ### Playtest records
 
 I reviewed two recordings: one gameplay progression session and one debug-assisted boss session. These are not two controlled playtest-and-revision rounds. Seeds were not captured and are recorded as unavailable.
@@ -383,10 +385,10 @@ These recordings supersede the earlier pending status for the specific Strength 
 **Poison Mark+ — cost, Poison output and attack amplification supported.** Energy changed 3 → 2. Two Poison ticks of 3 were observed. Strike reported DAMAGE 9 while Vulnerable was active. The HP sequence was 150 → 147, then 146 after the defended Strike, then 143 after the second Poison tick. A controlled attack comparison after Vulnerable expires remains unverified.
 
 **Evidence files:**
-- `Inner Focus＋Sealed Pact.mp4(https://drive.google.com/file/d/14ePuZom77C1G4DR2pYay7Vn1DYUMvHiF/view?usp=sharing)`
-- `poison_flask+.mp4(https://drive.google.com/file/d/1WtuWFhCbUr7ISjNJ1p1mg3lZJgTW8PmB/view?usp=sharing)`
-- `poison_blade+.mp4(https://drive.google.com/file/d/1UUysvIwKnZoFE7qmM-wDFgNssBOzJiDL/view?usp=sharing)`
-- `poison_cloud+.mp4(https://drive.google.com/file/d/126gfa6gET3rf4PX6Bqdt_EgdgbvLUXdc/view?usp=sharing)`
-- `poison_mark+.mp4(https://drive.google.com/file/d/1VmYUJEepHi7apbA3B7Rt3SMAQvaKU4me/view?usp=sharing)`
+- [Inner Focus＋Sealed Pact.mp4](https://drive.google.com/file/d/14ePuZom77C1G4DR2pYay7Vn1DYUMvHiF/view?usp=sharing)
+- [poison_flask+.mp4](https://drive.google.com/file/d/1WtuWFhCbUr7ISjNJ1p1mg3lZJgTW8PmB/view?usp=sharing)
+- [poison_blade+.mp4](https://drive.google.com/file/d/1UUysvIwKnZoFE7qmM-wDFgNssBOzJiDL/view?usp=sharing)
+- [poison_cloud+.mp4](https://drive.google.com/file/d/126gfa6gET3rf4PX6Bqdt_EgdgbvLUXdc/view?usp=sharing)
+- [poison_mark+.mp4](https://drive.google.com/file/d/1VmYUJEepHi7apbA3B7Rt3SMAQvaKU4me/view?usp=sharing)
 
 **Decision:** Retain the implemented values provisionally. The specific boss Strength stacking check is complete, and the four Poison upgrades have runtime evidence. Remaining checks include Cloud+ multi-target coverage and post-expiry observation, Mark+ post-expiry attack damage, and separate evidence of campfire upgrade confirmation. These checks do not constitute a second complete progression playtest round.
