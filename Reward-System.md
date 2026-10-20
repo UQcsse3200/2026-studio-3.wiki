@@ -1,8 +1,8 @@
-Team 7 | Issues: #144, #271, #311, #446, #447 | Current implementation: 20 Oct 2026
+Team 7 | Issues: [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10), [#144](https://github.com/UQcsse3200/2026-studio-3/issues/144), [#271](https://github.com/UQcsse3200/2026-studio-3/issues/271), [#311](https://github.com/UQcsse3200/2026-studio-3/issues/311), [#446](https://github.com/UQcsse3200/2026-studio-3/issues/446), [#447](https://github.com/UQcsse3200/2026-studio-3/issues/447) | Current implementation: 20 Oct 2026
 
 ## Overview
 
-This page follows a reward from **offer → player choice → run-state claim → feedback/save → next screen**. Seeing an offer does not grant it. Gold, Item and (when eligible) Card are mutually exclusive options; the Card option opens a second choice of fixed candidates before a card is added. The ordinary item pool is separate from curses and event-only items.
+This page follows a reward from **offer → player choice → run-state claim → save → feedback → next screen**. Seeing an offer does not grant it. Gold, Item and (when eligible) Card are mutually exclusive options; the Card option opens a second choice of fixed candidates before a card is added. The ordinary item pool is separate from curses and event-only items.
 
 The reward data/generation, settlement UI, persistent run state, Item Library discovery and shop transaction are distinct responsibilities. Team 7's related personal work is tracked in #144, #271, #311, #446 and #447; Team 5 owns the Library discovery rules and Team 2 owns Chance Event grants/shop purchase flow. This page describes integration without attributing another team's implementation to one person.
 
@@ -176,16 +176,16 @@ Display names are centralised in `ItemFormatting`; the stable enum IDs remain in
 
 ## Code Map and Ownership
 
-| Question | Start here |
+| Question | Jump to code |
 |---|---|
-| How are options generated? | `source/core/src/main/com/csse3200/game/rewards/RewardGenerator.java`, `RewardService.java` |
-| What happens when a card/reward is clicked? | `source/core/src/main/com/csse3200/game/components/spritedisplay/displaying/RewardDisplay.java` |
-| Where is the durable result stored? | `source/core/src/main/com/csse3200/game/maps/PlayerRunState.java`, `source/core/src/main/com/csse3200/game/rewards/ItemInventory.java` |
-| How does a new player receive the run state? | `PlayerRunState.applyTo()`; see [Inventory and Item Persistence](Inventory-and-Item-Persistence) |
-| How are item names/icons resolved? | `source/core/src/main/com/csse3200/game/rewards/ItemFormatting.java`, `ItemArtwork.java` |
-| Where is the UI and claim sequence documented? | [Victory Screen and Reward Feedback](Victory-Screen-and-Reward-Feedback), [Issue #446](https://github.com/UQcsse3200/2026-studio-3/issues/446) |
+| How are Gold and Item options generated? | [RewardGenerator.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/RewardGenerator.java), [RewardService.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/RewardService.java#L88) |
+| What happens when a reward/card is clicked? | [RewardDisplay.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/components/spritedisplay/displaying/RewardDisplay.java#L570) |
+| Where is the durable result stored? | [PlayerRunState.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/maps/PlayerRunState.java#L82), [ItemInventory.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/ItemInventory.java) |
+| How does a new player get the run state? | [PlayerRunState.applyTo()](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/maps/PlayerRunState.java#L190) |
+| How are names and pictures resolved? | [ItemFormatting.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/rewards/ItemFormatting.java), [ItemArtwork.java](https://github.com/UQcsse3200/2026-studio-3/blob/main/source/core/src/main/com/csse3200/game/ui/ItemArtwork.java) |
+| Where is the animation/claim sequence explained? | [Victory Screen and Reward Feedback](Victory-Screen-and-Reward-Feedback), [Issue #446](https://github.com/UQcsse3200/2026-studio-3/issues/446) |
 
-Team 7's personal work is tracked in [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10), [#144](https://github.com/UQcsse3200/2026-studio-3/issues/144), [#271](https://github.com/UQcsse3200/2026-studio-3/issues/271), [#311](https://github.com/UQcsse3200/2026-studio-3/issues/311), [#446](https://github.com/UQcsse3200/2026-studio-3/issues/446) and [#447](https://github.com/UQcsse3200/2026-studio-3/issues/447). Team 5 owns Item Library discovery; Team 2 owns Chance Event grant paths and shared result UI. This page does not assign teammates' implementations to one person.
+The related Team 7 work is tracked in Issues [#10](https://github.com/UQcsse3200/2026-studio-3/issues/10), [#144](https://github.com/UQcsse3200/2026-studio-3/issues/144), [#271](https://github.com/UQcsse3200/2026-studio-3/issues/271), [#311](https://github.com/UQcsse3200/2026-studio-3/issues/311), [#446](https://github.com/UQcsse3200/2026-studio-3/issues/446) and [#447](https://github.com/UQcsse3200/2026-studio-3/issues/447). Team 5 owns Item Library discovery; Team 2 owns Chance Event grant paths and shared result UI. This page describes the interfaces between those systems without claiming their implementations as one person's work.
 
 ## Related Pages
 
