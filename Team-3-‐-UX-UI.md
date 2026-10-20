@@ -56,6 +56,12 @@ Omit the ID or pass `null` to use the original terrain. The documented `BattleSc
 *Based on `task/background-framework`, commit `a702bee`.*
 
 # Battle encounter background references
+* Cave: [https://au.pinterest.com/pin/708542953886865257/](https://au.pinterest.com/pin/708542953886865257/)
+* God Mountain: [https://au.pinterest.com/pin/588282770101334105/](https://au.pinterest.com/pin/588282770101334105/)
+* Sky Tower: [https://au.pinterest.com/pin/1477812375271747/](https://au.pinterest.com/pin/1477812375271747/)
+* God Statues: [https://au.pinterest.com/pin/1052857219119466977/](https://au.pinterest.com/pin/1052857219119466977/)
+* Church: [https://au.pinterest.com/pin/991847517906288932/](https://au.pinterest.com/pin/991847517906288932/)
+* Mystical Tree, Stones Ruins, Cemetery: [https://craftpix.net/freebies/free-pixel-art-fantasy-2d-battlegrounds/](https://craftpix.net/freebies/free-pixel-art-fantasy-2d-battlegrounds/)
 
 # Player stats icons references 
 * Money/Gold icon: [https://lovelyov.click/product_details/13883108.html](https://lovelyov.click/product_details/13883108.html)
