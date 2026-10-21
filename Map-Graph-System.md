@@ -97,6 +97,9 @@ MapNode now has a method `setHeight(Integer height)` which is needed for any uni
 * `EncounterCallback` - allows encounter completion events to update map progression.
 * `MapGenerationController` - handles procedural generation of MapGraph
 
+## UML Diagram
+<img width="742" height="672" alt="Untitled Diagram drawio" src="https://github.com/user-attachments/assets/98642377-fec8-4c02-bb8b-3b8cbdccce46" />
+
 ## Testing
 
 Unit tests for the Map Graph System are located in:
