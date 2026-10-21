@@ -335,5 +335,4 @@ Verification
       Outcome -->|"Victory"| Release["Play enemy release animations<br/>if present"] 
       Release --> Victory["Victory result screen"] 
       Outcome -->|"Defeat"| Defeat["Defeat result screen"]
-end
 ```
