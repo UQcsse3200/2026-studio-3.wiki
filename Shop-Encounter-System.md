@@ -4,7 +4,7 @@
 
 **Final integration update (21 October 2026):** [PR #531](https://github.com/UQcsse3200/2026-studio-3/pull/531) has merged into `main` at `da7bf888`. The baseline and acceptance notes below record the earlier backend checkpoint, rather than the current PR state. Jun Xu's subsequent merchant-scene, uninterrupted shopping, grouped card inspection and acquisition-feedback upgrades are documented in [Chance and Shop Encounter UI](Chance-and-Shop-Encounter-UI#sprint-4-final-presentation-upgrades--jun-xu). These extend the shared backend contracts without transferring transaction ownership into the display.
 
-At integration commit `4436c3df`, the full project suite passed 2,705 tests with zero failures, errors or skips; Desktop compilation and formatting checks also passed. This automated evidence does not substitute for screenshot-based visual acceptance.
+At integration commit `4436c3df`, the full project suite passed 2,705 tests with zero failures, errors or skips; Desktop compilation and formatting checks also passed. This automated evidence does not substitute for screenshot-based visual acceptance. [Current gameplay screenshots](Chance-and-Shop-Encounter-UI#current-gameplay-screenshots), supplied by Jun Xu on 21 October, document the merchant entry, post-purchase Shop state, SHOP RESULTS and mixed Event result layout; they do not by themselves verify the complete end-to-end lifecycle.
 
 **Owner:** Zixuan Yang (@yangzixuan840-gif), Shop logic and shared acquisition contract. Related work: [personal ticket #441](https://github.com/UQcsse3200/2026-studio-3/issues/441), [team feature #439](https://github.com/UQcsse3200/2026-studio-3/issues/439), and [personal PR #453](https://github.com/UQcsse3200/2026-studio-3/pull/453).
 

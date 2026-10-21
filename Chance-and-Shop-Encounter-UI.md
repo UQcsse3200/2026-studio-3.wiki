@@ -43,6 +43,26 @@ The fusion selector lists actual owned Common card copies, not a fixed set of ei
 
 Demo Shop and Demo Event entry points were removed. Shop/Event presentation is reached through normal Map nodes, preserving the active run's gold, deck and encounter progression. Demo screenshots from earlier sections are historical, not the current entry path.
 
+### Current gameplay screenshots
+
+The following screenshots were supplied by Jun Xu on 21 October 2026. They illustrate the presentation states described above; they are separate captures, not a continuous transaction trace. Static screenshots do not establish animation timing, pagination behaviour or one-time settlement on their own.
+
+![Merchant entry scene and interaction marker](images/jun-sprint4/merchant-entry.png)
+
+*Figure S4-1. The Wayside Merchant entry scene uses a prominent diamond-and-chevron interaction marker above the merchant, with visible clearance from the hood. The scene retains its contextual text and Leave control.*
+
+![Shop remains open after a successful purchase](images/jun-sprint4/shop-after-purchase.png)
+
+*Figure S4-2. The Shop remains available after a purchase: Strike is marked Sold, the gold counter shows 22, and the remaining offers, Refresh (4 GOLD) and Leave controls stay visible. Purchase feedback is shown without an acquisition modal interrupting the shopping screen.*
+
+![Shop results with a single card inspection entry](images/jun-sprint4/shop-results.png)
+
+*Figure S4-3. SHOP RESULTS reuses the ornate acquisition layout and presents a single CARD REWARD entry with a “click to check” prompt. This capture illustrates the summary entry and layout; the acquired-card count and inspection pages are not visible here.*
+
+![Event results displaying gold and a card reward together](images/jun-sprint4/event-gold-card-results.png)
+
+*Figure S4-4. EVENT RESULTS displays Gold +10 alongside a card-reward inspection entry. Both result types share the same tile styling, with a wider Continue control beneath them. The settled outcome mentions the Expose card behind the overlay.*
+
 ### Verification evidence
 
 At integration commit `4436c3df`, the full project suite reported **2,705 passing tests**, with no failures, errors or skipped tests; Desktop compilation and formatting checks also passed. This is the project-wide total, not a count of tests authored by Jun. Focused coverage includes acquisition display, Shop display/refresh integration, Event presentation, fusion selection, result shading and healing-result mapping. PR #531 subsequently merged into main. Priority Sonar fixes were delivered through #534; this does not claim that every Sonar finding was eliminated.
