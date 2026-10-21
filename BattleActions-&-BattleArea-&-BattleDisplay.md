@@ -295,6 +295,7 @@ stateDiagram-v2
     DEFEAT --> [*]
 ```
 ### Turn Timing 
+
 BattleActions manages automatic turn ending and the presentation of the next player turn. When the player’s energy reaches zero, the turn ends on the next update after the final card resolves. If that card restores energy, the player’s turn remains open. 
  
   Enemy actions and effects are shown before a 1.5-second pause. During this pause, the player’s hand remains hidden. Once the delay finishes, the hand returns and the next player turn is announced. This behaviour applies to both automatic turn ending and the End Turn button. 
@@ -306,3 +307,33 @@ Verification
  
   For manual verification, spend the last energy or press End Turn. Confirm that enemy effects appear before the pause and that the hand returns afterwards. Repeat while pausing during the wait.
 
+```mermaid
+  flowchart TD 
+      subgraph BattleScreen["BattleScreen — turn flow"] 
+          Start["Battle starts"] --> Player["Player turn<br/>Hand visible; controls enabled"] 
+
+          Player -->|"Play a card"| Card["Resolve card effects<br/>Update energy and hand"] 
+          Card --> Energy{"Energy remaining<br/>after resolution?"} 
+          Energy -->|"Yes, including restored energy"| Player 
+          Energy -->|"No: next update"| EndTurn["End player turn<br/>Hide hand"] 
+
+          Player -->|"Press End Turn"| EndTurn 
+          EndTurn --> Enemy["Enemy turn<br/>Player controls blocked"] 
+          Enemy --> RevealWait["Enemy presentation delay<br/>1.2 seconds"] 
+          RevealWait --> Effects["Reveal queued enemy log<br/>and effects"] 
+          Effects --> ReturnWait["Wait 1.5 seconds<br/>Hand stays hidden"] 
+          ReturnWait --> Return["Announce player turn<br/>Show hand; enable controls"] 
+          Return --> Player 
+
+          ReturnWait -->|"Pause gameplay"| Paused["Timer stops"] 
+          Paused -->|"Resume gameplay"| ReturnWait 
+      end 
+
+      Card -.->|"Battle ends"| Outcome{"Battle result"} 
+      Enemy -.->|"Battle ends"| Outcome 
+
+      Outcome -->|"Victory"| Release["Play enemy release animations<br/>if present"] 
+      Release --> Victory["Victory result screen"] 
+      Outcome -->|"Defeat"| Defeat["Defeat result screen"]
+end
+```
