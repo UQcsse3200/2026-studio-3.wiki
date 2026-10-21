@@ -50,6 +50,10 @@ The old single `pendingReward` slot and the old claim that `PlayerRunState` dire
 ## Inventory popup: what the player sees
 `InventoryPopupComponent.refresh()` reads current copies from `PlayerRunState` whenever it opens. Rows use a fixed compact layout: 590-wide panel, 56-size cutout icon, name, short **effective stacked value**, quantity and a status/action. Three rows are visible before scrolling. Curse values are distinguished by colour and `CURSE`; positive passive items use `PASSIVE`; Shard uses `ON GOLD`; consumables show `USE`, enabled only when their turn/condition permits it. A disabled `USE` action has a muted label and cannot consume an item.
 
+<img src="images/team7-inventory/inventory-popup-statuses.png" width="520" alt="In-game inventory showing Shard of Fortune x3 with ON GOLD, Relic of Commerce x1 with PASSIVE, and Blessed Crest x2 with a disabled USE button">
+
+*In-game inventory example: owned counts and three activation states. The muted USE button is unavailable in this context. This image shows positive items, not CURSE styling or curse-effect verification.*
+
 The brief use cue reports the **actual** applied gain. For example, if Brand cancels Blessed Crest's +1 Strength, the cue shows +0 rather than claiming +1. The curse reduction cue is temporary and non-modal. The popup is available in battle and read-only where there is no valid player-turn use; the Item Library supplies longer descriptions.
 
 Artwork is mapped through `ItemArtwork`: inventory/reward UI use transparent `images/ui/item-cutouts/` assets, while the Item Library uses the framed `images/ui/` versions. This avoids a second item border inside reward cards.
@@ -76,4 +80,4 @@ The save file stores owned enum names (not pre-applied passive bonuses). Restore
 
 Focused tests include `ItemInventoryTest`, `PlayerRunStateTest`, `RewardGeneratorTest`, `RewardServiceTest`, `ItemEffectApplierTest`, `InventoryPopupComponentTest`, `PlayerSaveDataTest` and `PlayerItemEffectsSaveTest`. These verify logic/UI units; use a current gameplay capture for the final visual layout.
 
-**Related integration:** [PR #327](https://github.com/UQcsse3200/2026-studio-3/pull/327) (Sprint 3) and [PR #479](https://github.com/UQcsse3200/2026-studio-3/pull/479) (Sprint 4 UI/event items). A current in-game inventory screenshot would help beside the popup section; no older mockup is presented as final visual evidence here.
+**Related integration:** [PR #327](https://github.com/UQcsse3200/2026-studio-3/pull/327) (Sprint 3) and [PR #479](https://github.com/UQcsse3200/2026-studio-3/pull/479) (Sprint 4 UI/event items). The in-game capture above documents the current positive-item popup layout; no older mockup is presented as final visual evidence here.
