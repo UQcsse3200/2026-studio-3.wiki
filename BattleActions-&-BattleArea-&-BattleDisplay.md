@@ -190,11 +190,10 @@ sequenceDiagram
 
   Each card becomes a ClickableRecord with one of two variants:
 
-   Card target     Variant    Interaction                                                                                                                                                                                                                                                                          
-  ━━━━━━━━━━━━━━  ━━━━━━━━━  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   SELF            inout      The player clicks the card and the target is automatically set to "player"
-  ──────────────  ─────────  ────────────────────────────────────────────────────────────────────────────
-   Enemy target    drag       The player drags the card onto an enemy drop target
+| Card Target | Variant | Interaction |
+|---|---|---|
+| SELF | `inout` | The player clicks the card, and the target is automatically set to "player". |
+| Enemy target | `drag` | The player drags the card onto an enemy drop target. |
 
   When a card is successfully played, the controller moves it from the hand to the discard pile and draws a replacement. It then fires handChanged.
 
