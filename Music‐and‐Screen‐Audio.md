@@ -14,14 +14,24 @@ Related: [Pause Menu](../wiki/Pause-Menu), [Setting Menu](../wiki/Setting-Menu),
 
 ```
 GdxGame.setScreen(screen)
-    -> the old screen is disposed and the new one is built
+    -> the old screen is disposed
     -> AudioService.onScreenChanged(screen, runState)
-    -> pick the playlist for that screen -> play a random track from it
+         pick the playlist for that screen, crossfade to a random track from it
+    -> the new screen is built
+    -> AudioService.onScreenShown(screen)
+         add the button clicks if it's a menu screen
 ```
 
-Every screen change goes through `GdxGame.setScreen`, which makes one call into `AudioService`
-once the new screen exists. That call is the only hook into the screens. None of them have
-music code of their own, so giving a new screen music only takes a line in `onScreenChanged`.
+Every screen change goes through `GdxGame.setScreen`, which makes two calls into
+`AudioService`. `onScreenChanged` runs before the new screen is built and handles the music.
+`onScreenShown` runs once the new screen exists, because the button clicks go on its stage.
+Those two calls are the only hooks into the screens. None of them have music code of their
+own, so giving a new screen music only takes a line in `onScreenChanged`.
+
+Story text goes through `GdxGame.showNarration`, which runs `onScreenChanged` for the screen
+that comes after the story. So the story already plays that screen's music: map music for the
+opening story, boss music before the final boss, and menu music for the victory and defeat
+stories.
 
 The pause menu is the exception, because opening it doesn't change the screen. It has its own
 hook in `PauseMenuFactory`, covered under [Pause menu music](#pause-menu-music).
@@ -32,19 +42,22 @@ hook in `PauseMenuFactory`, covered under [Pause menu music](#pause-menu-music).
 | --- | --- |
 | Main menu | Menu playlist, 3 tracks |
 | Map | Map playlist, 3 tracks |
+| Elite portal and temple screens, after an elite win | Map playlist, and the same song carries on into the map |
 | Battle | Battle playlist, 3 tracks |
+| Tutorial battle | Battle playlist |
 | Battle in an elite room | Elite track |
 | Battle against the final boss | Boss track |
 | Encounter that is a shop | Shop track |
 | Encounter that is an event | The map music keeps going |
-| Library, Card Library, Bestiary | Library playlist, 3 tracks, shared by all three |
-| Victory | Music stops, victory fanfare |
-| Defeat | Music stops, defeat sound |
-| Pause menu, on any screen that has one | The song pauses and the pause track plays |
-| Settings, Save/Load, Campfire, Elite Portal, temple screens | No change, whatever was playing keeps playing |
+| Library, Card Library, Item Library, Bestiary | Library playlist, 3 tracks, shared by all four |
+| Victory | Music fades out, victory fanfare |
+| Defeat | Music fades out, defeat sound |
+| Story text | The music of the screen that comes after it |
+| Pause menu, on any screen that has one | The song fades out and pauses, and the pause track fades in |
+| Settings, Save/Load, Campfire | No change, whatever was playing keeps playing |
 
-Moving between the library, card library and bestiary keeps the same song going, since they
-share a playlist. Going into the settings and back doesn't restart the menu music either.
+Moving between the library screens keeps the same song going, since they share a playlist.
+Going into the settings and back doesn't restart the menu music either.
 
 ## Playlists
 
@@ -67,11 +80,28 @@ private enum Playlist {
 `next()` picks a random track from the list, but never the one that playlist picked last time.
 Coming back to the map after a fight always gives a different song from the one before.
 
-`startPlaylist` does nothing if that playlist is already the one playing. Otherwise it stops the
-current song, picks the next track and plays it on loop at the current music volume.
+`startPlaylist` does nothing if that playlist is already the one playing. Otherwise it picks the
+next track and crossfades to it, see [Crossfades](#crossfades). Tracks play on loop.
+
+The tutorial battle isn't part of a run, so it always gets the normal battle playlist, even if
+a room from an earlier run is still recorded.
 
 All the music is OGG. MP3 encoders pad the start and end of a file, which leaves a short gap
 every time a track loops. OGG loops cleanly.
+
+## Crossfades
+
+Changing songs doesn't cut straight over. The old song fades out over one second
+(`CROSSFADE_SECONDS`) while the new one fades in from silence.
+
+Each fade is a small `Fade` object that holds the song, which way it's fading, and what to do
+when it finishes: stop the old song, or pause it for the pause menu. A libGDX `Timer` task moves
+every fade along about 60 times a second, and cancels itself once nothing is fading.
+
+A fade-in heads for the current music volume rather than a fixed one, so moving the volume
+during a fade still ends at the right level. `stopMusic()` also stops songs that are still
+fading out. The tests move the fades along by hand with `updateFades`, so they don't depend on
+timing.
 
 ## Elite, boss and shop music
 
@@ -88,34 +118,60 @@ type alone isn't enough. `AudioService` looks up the room the player walked into
 
 ## Victory and defeat
 
-Arriving on the victory or defeat screen stops the music and plays a short sound: a fanfare for
-a win, and a slow falling flute line for a loss. Both go through `playSound`, so the sound
+Arriving on the victory or defeat screen fades out the music and plays a short sound: a fanfare
+for a win, and a slow falling flute line for a loss. Both go through `playSound`, so the sound
 effects volume applies to them.
+
+After an elite win the game goes to the elite portal instead of the map. The music is off at
+that point because of the victory sound, so the portal and the temple screens start the map
+playlist again, and the same song carries on when the player gets back to the map.
 
 ## Button clicks
 
-Every button on the menu screens clicks: main menu, settings, save/load, library, card library
-and bestiary. None of those screens were changed to do it.
+Every button on the menu screens clicks: main menu, settings, save/load, library, card library,
+item library and bestiary. None of those screens were changed to do it.
 
 Buttons in scene2d fire a `ChangeEvent` when pressed, and change events bubble up to the stage's
-root. On those screens `onScreenChanged` adds one `ChangeListener` to the root, which plays the
-click whenever the actor that changed is a `Button`. Sliders and select boxes fire change events
-too but aren't buttons, so dragging a slider doesn't click. Checkboxes are buttons, so they do.
+root. Once a menu screen has been built, `onScreenShown` adds one `ChangeListener` to its root,
+which plays the click whenever the actor that changed is a `Button`. Sliders and select boxes
+fire change events too but aren't buttons, so dragging a slider doesn't click. Checkboxes are
+buttons, so they do.
+
+This used to happen in `onScreenChanged`. That now runs before the new screen is built, so the
+listener was going onto the old screen's stage and the clicks went silent. `onScreenShown` was
+added for that, and a test drives `GdxGame.setScreen` to check the clicks end up on the new
+screen.
 
 Gameplay screens are left out on purpose, since battles and the shop have their own sounds.
 
-## Screens with their own ResourceService
+## Escape on menu screens
 
-`AudioService.load()` loads all the audio on the main menu, map and main game screens. Some
-screens register a fresh `ResourceService` with nothing in it: save/load, campfire, the elite
-portal and the temple screens. Playing a sound there that isn't loaded would crash the game.
+Menu screens get one more listener once they're built. `GdxGame.setScreen` calls
+`BackOnEscape.attach` right after `onScreenShown`, and on the settings, save/load, library, card
+library, item library and bestiary screens it makes Escape press the screen's Back button. It
+looks for a visible button labelled "Back", so none of those screens had to change. Anything on
+the screen that uses Escape itself, like an open dropdown, gets the key first.
 
-So everything `AudioService` plays for a screen goes through `ensureLoaded` first. If the
-current `ResourceService` doesn't have the file, it's loaded there before it plays.
+It isn't audio, but it's set up in the same place as the clicks, and pressing Back with Escape
+clicks the same as pressing it with the mouse.
+
+## Where the audio is loaded
+
+Music isn't kept in the screens' `ResourceService`. `AudioService` has its own store
+(`musicStore`, a `ResourceService` it owns), and each track is loaded into it the first time it
+plays. The library screens dispose their `ResourceService` when they close, so a song kept
+there was cut off when going from the library into the item library.
+
+`AudioService.load()` loads the sound effects into the current screen's `ResourceService`, and
+the main menu, map and main game screens call it. Some screens register a fresh
+`ResourceService` with nothing in it, like save/load and the library screens. Playing a sound
+there that isn't loaded would crash the game, so the victory and defeat sounds and the clicks
+go through `ensureLoaded` first. If the current `ResourceService` doesn't have the file, it's
+loaded there before it plays.
 
 ## Volume settings
 
-The settings panel has Master, Music and Sound Effects sliders and a Mute box. Pressing Apply
+The settings panel has Master, Music and Sound Effects sliders and a Mute box. Changing one
 saves the settings and passes two volumes to whatever is registered as the
 `AudioSettingsApplier` in the `ServiceLocator`. Both already have the master volume and mute
 worked in, by `getEffectiveMusicVolume()` and `getEffectiveSoundEffectsVolume()` in
@@ -124,24 +180,21 @@ worked in, by `getEffectiveMusicVolume()` and `getEffectiveSoundEffectsVolume()`
 `AudioService` registers its `applyVolumes` method as the applier:
 
 - Music plays at the music volume × `FULL_MUSIC_VOLUME` (0.5). 0.5 is the level the music was
-  balanced at against the sound effects, so 100% on the sliders sounds the same as it did
-  before the sliders were connected. The song that's playing changes straight away.
+  balanced at against the sound effects. The song that's playing changes straight away.
 - `playSound` multiplies the volume it's given by the sound effects volume.
 
 `ServiceLocator.registerAudioSettingsApplier` applies the saved settings as soon as it's called,
 so the first song of a session already starts at the saved volume.
 
-Some screens (campfire, the elite portal and the temple screens) call `ServiceLocator.clear()`
-when they close, which drops the applier. `onScreenChanged` checks on every screen change and
-registers it again if it's missing.
-
-The volume changes when you press Apply, not while dragging, because that's when the settings
-panel saves.
+A screen can call `ServiceLocator.clear()` when it closes (the item library does), which drops
+the applier. `onScreenChanged` checks on every screen change and registers it again if it's
+missing.
 
 ## Pause menu music
 
-Opening the pause menu (Escape, or the pause button) pauses the song that's playing and puts on
-a calm pause track. Resume stops the pause track, and the song carries on from where it stopped.
+Opening the pause menu (Escape or the pause button) fades out the song that's playing, pauses
+it, and fades in a calm pause track. Resume, or pressing Escape again, fades the pause track out,
+and the song fades back in from where it stopped.
 
 `PauseMenuFactory` builds the pause menu for every screen that has one (map, battle, encounters
 and the main game screen), so the hook goes there, next to the Save & Load listener:
@@ -151,14 +204,15 @@ uiEntity.getEvents().addListener(PauseMenuDisplay.PAUSE_EVENT, AudioService::onG
 uiEntity.getEvents().addListener(PauseMenuDisplay.RESUME_EVENT, AudioService::onGameResumed);
 ```
 
-`onGamePaused` keeps hold of the paused song (`heldTrack`) and plays the pause track.
-`onGameResumed` stops the pause track and plays the held song again, at the current music volume
-in case it was changed in the settings while paused. Pausing twice in a row doesn't stack, and
-resuming when nothing was paused does nothing.
+`onGamePaused` keeps hold of the paused song (`heldTrack`) and fades in the pause track.
+`onGameResumed` fades the pause track out and the held song back in, up to the current music
+volume in case it was changed in the settings while paused. Resuming before the song has
+finished fading out doesn't pause it. Pausing twice in a row doesn't stack, and resuming when
+nothing was paused does nothing.
 
 Leaving the screen from the pause menu, like Exit to Main Menu, doesn't fire the resume event.
-`onScreenChanged` handles that instead: if the pause menu was open, it stops both the pause
-track and the held song before the new screen's music starts.
+`onScreenChanged` handles that instead: if the pause menu was open, it fades out the pause track
+and stops the held song before the new screen's music starts.
 
 ## Diagrams
 
@@ -177,20 +231,35 @@ classDiagram
         -boolean gamePaused$
         -float musicVolume$
         -float soundEffectsVolume$
+        -ResourceService musicStore$
+        -List~Fade~ fades$
         +load()$
         +playSound(SoundId, float)$
         +playMusic(MusicId)$
         +stopMusic()$
         +setMusicVolume(float)$
         +onScreenChanged(ScreenType, RunState)$
+        +onScreenShown(ScreenType)$
         +onGamePaused()$
         +onGameResumed()$
         -startPlaylist(Playlist)$
+        -fadeInTrack(MusicId)$
+        -fadeOutMusic()$
+        -fade(Music, boolean, Runnable)$
+        ~updateFades(float)$
         -followVolumeSettings()$
         -applyVolumes(float, float)$
         -leavePauseMenu()$
-        -ensureLoaded(String, Class) boolean$
+        -ensureLoaded(String) boolean$
         -addButtonClicks()$
+    }
+    class Fade {
+        -Music music
+        -boolean fadingIn
+        -Runnable whenDone
+        -float from
+        -float elapsed
+        -update(float) boolean
     }
     class Playlist {
         <<enumeration>>
@@ -235,15 +304,16 @@ classDiagram
     class ResourceService
 
     GdxGame "1" *-- "1" RunState
-    GdxGame ..> AudioService : onScreenChanged on every screen change
+    GdxGame ..> AudioService : onScreenChanged and onScreenShown on every screen change
     AudioService ..> RunState : reads the current room
     AudioService *-- Playlist
+    AudioService *-- "0..*" Fade
     Playlist --> "1..*" MusicId
     AudioService ..> SoundId
-    AudioService ..> ResourceService : loads and gets audio
+    AudioService ..> ResourceService : music in its own store, sounds in the screen's
     AudioService ..> AudioSettingsApplier : registers applyVolumes as
     ServiceLocator o-- AudioSettingsApplier
-    SettingsPanel ..> UserSettings : Apply
+    SettingsPanel ..> UserSettings : saves on every change
     UserSettings ..> ServiceLocator : looks up the applier
     PauseMenuFactory ..> AudioService : pause and resume events
 ```
@@ -261,11 +331,10 @@ sequenceDiagram
     participant Audio as AudioService
     participant SL as ServiceLocator
     participant List as Playlist
-    participant RS as ResourceService
+    participant Store as Music store
 
     Old->>Game: setScreen(MAP)
     Game-xOld: dispose()
-    Game->>Game: build the new MapScreen
     Game->>Audio: onScreenChanged(MAP, runState)
 
     opt no settings applier registered
@@ -273,20 +342,22 @@ sequenceDiagram
         SL->>Audio: applyVolumes(saved music, saved effects)
     end
     opt the pause menu was open
-        Audio->>Audio: stop the pause track and the held song
+        Audio->>Audio: fade out the pause track, stop the held song
     end
 
     alt the map playlist is already playing
         Note over Audio: nothing changes
     else anything else
-        Audio->>Audio: stopMusic()
         Audio->>List: next()
         List-->>Audio: a random map track, not the last one
-        Audio->>RS: load it if this screen hasn't
-        Audio->>RS: getAsset(track, Music)
-        RS-->>Audio: Music
-        Audio->>Audio: play on loop at the music volume
+        Audio->>Store: load it the first time it plays
+        Store-->>Audio: Music
+        Audio->>Audio: fade the old song out and the new one in over 1 s
     end
+
+    Game->>Game: build the new MapScreen
+    Game->>Audio: onScreenShown(MAP)
+    Note over Audio: menu screens get their button clicks here
 ```
 
 ### Pausing
@@ -302,22 +373,21 @@ sequenceDiagram
 
     Player->>Menu: Escape or the pause button
     Menu->>Audio: onGamePaused()
-    Audio->>Song: pause()
-    Audio->>Pause: play on loop
+    Audio->>Song: fade out, then pause()
+    Audio->>Pause: play on loop and fade in
     Note over Song: keeps its place
 
     alt Resume
         Player->>Menu: Resume
         Menu->>Audio: onGameResumed()
-        Audio->>Pause: stop()
-        Audio->>Song: setVolume(music volume)
-        Audio->>Song: play()
+        Audio->>Pause: fade out, then stop()
+        Audio->>Song: play() and fade in to the music volume
         Note over Song: carries on from the same spot
     else Exit to Main Menu
         Player->>Menu: Exit to Main Menu
         Menu->>Game: setScreen(MAIN_MENU)
         Game->>Audio: onScreenChanged(MAIN_MENU)
-        Audio->>Pause: stop()
+        Audio->>Pause: fade out, then stop()
         Audio->>Song: stop()
         Audio->>Audio: start the menu playlist
     end
@@ -334,8 +404,8 @@ sequenceDiagram
     participant Audio as AudioService
     participant Song as Current song
 
-    Player->>Panel: moves the sliders and clicks Apply
-    Panel->>US: set(settings, true)
+    Player->>Panel: moves a slider or ticks Mute
+    Panel->>US: save the new settings
     US->>US: save to settings.json
     US->>SL: getAudioSettingsApplier()
     SL-->>US: AudioService.applyVolumes
@@ -355,6 +425,33 @@ sequenceDiagram
 
 `everyMusicAndSoundPointsAtARealFile` in `AudioServiceTest` fails if an id and a path don't
 line up, or if the file is missing.
+
+
+- **Instruments** are built from basic waveforms rather than recorded samples:
+  - plucked strings and harp: stacked harmonics, with the higher ones dying away faster, like a
+    real string
+  - bells, music box and electric piano: FM synthesis, one sine wave wobbling the phase of
+    another
+  - pads and strings: several slightly detuned saw waves through a low-pass filter
+  - brass: saw waves whose filter opens up on each note's attack
+  - flute: a soft triangle wave with vibrato and a little breath noise
+  - chiptune leads: square and pulse waves
+  - drums: a kick from a sine wave that drops quickly in pitch, and snares, hats and shakers
+    from filtered noise
+- **Composing:** each track is written note by note, with its own tempo, key and chord
+  progression. Each instrument part is rendered on its own.
+- **Mixing:** each part is set to a target level, then reverb is added by convolving the mix
+  with a fading noise burst, which acts like a room.
+- **Loudness:** every track is normalised to the same loudness, so changing screens doesn't
+  jump in volume. The pause track sits a little quieter.
+- **Looping:** the reverb tail at the end of each track is folded back onto its start, so the
+  end joins the start cleanly.
+- **Export:** tracks are encoded as OGG (Vorbis) with ffmpeg. Each file was checked for its
+  exact length and a clean join at the loop point before it went into the game.
+- **Choosing:** three options were made for each of the main menu, map, battle and library
+  screens and auditioned as MP3 previews. All three were kept as that screen's shuffled
+  playlist. The victory sound and the click were each picked from three options, and the defeat
+  sound was made the same way.
 
 ## Audio files
 
@@ -382,45 +479,54 @@ line up, or if the file is missing.
 
 ## Testing
 
-`AudioServiceTest` has 33 tests and doesn't need a graphics context or a sound device.
+`AudioServiceTest` has 49 tests and doesn't need a graphics context or a sound device.
 `ResourceService` is mocked so the tests can see which tracks were started, the stage root is a
 real `Group` that button events can be fired at, and the settings file points at a temp folder
-so the tests never touch the real one.
+so the tests never touch the real one. The fades are moved along by hand instead of on a timer.
 
 What it covers:
 
 - the right playlist for each screen, and the elite, boss and shop tracks from the room type
+- the tutorial battle, the item library, and the elite portal and temple screens
 - no restart when moving between screens that share music (settings, events, the library
-  screens)
+  screens, the portal and temple screens on the way back to the map)
 - shuffling never repeating the last track
+- crossfading, and stopping songs that are still fading out
+- music staying in its own store when a screen throws its resources away
 - victory and defeat stopping the music
-- clicks on menu screens only, only from buttons, and on the save screen
+- clicks on menu screens only, only from buttons, on the save screen, and on the screen
+  `GdxGame.setScreen` just built rather than the old one
 - the saved volume at start, the sliders, mute, and the settings staying connected after a
   screen clears the `ServiceLocator`
-- pausing, resuming, pausing twice, resuming without pausing, quitting from the pause menu, and
-  changing the volume while paused
+- pausing, resuming, resuming mid-fade, pausing twice, resuming without pausing, quitting from
+  the pause menu, and changing the volume while paused
+- the settings panel's live sliders and mute, including after the audio restarts (added with the
+  live volume settings)
 - every `MusicId` and `SoundId` pointing at a real file
+
+`BackOnEscapeTest` has 6 more tests for Escape on the menu screens: it presses Back, other keys
+don't, hidden buttons are skipped, an open dropdown keeps its Escape, other screens are left
+alone, and it's added to the screen `GdxGame.setScreen` just built.
 
 To run just these:
 
 ```
 cd source
-./gradlew :core:test --tests "*AudioServiceTest"
+./gradlew :core:test --tests "*AudioServiceTest" --tests "*BackOnEscapeTest"
 ```
 
 What the tests can't check is how it sounds. By hand:
 
 - go from the main menu into the settings and back, and the song should keep going
-- start a run, enter a fight, a shop and an event, and check each one's music
-- win and lose a fight
+- click buttons on every menu screen, including the item library
+- start a run, enter a fight, a shop and an event, and check each one's music and that the
+  change fades rather than cuts
+- win and lose a fight, and win an elite fight to check the portal has map music
 - press Escape on the map and in a fight, then resume, and the song should pick up where it
   stopped
-- move each slider and press Apply, tick Mute, then restart the game to check the saved volume
-  is used
+- press Escape on the settings, save/load and library screens, and it should go back
+- move each slider and tick Mute, then restart the game to check the saved volume is used
 
 ## Known limitations
 
-- The volume only changes on Apply, not while a slider is being dragged.
-- The victory sound stops the music, and the elite portal and temple screens don't have music
-  of their own, so after an elite win they're quiet until you're back on the map.
 - Events use the map music rather than their own.
