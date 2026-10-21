@@ -294,5 +294,15 @@ stateDiagram-v2
     VICTORY --> [*]
     DEFEAT --> [*]
 ```
-
+### Turn Timing 
+BattleActions manages automatic turn ending and the presentation of the next player turn. When the player’s energy reaches zero, the turn ends on the next update after the final card resolves. If that card restores energy, the player’s turn remains open. 
+ 
+  Enemy actions and effects are shown before a 1.5-second pause. During this pause, the player’s hand remains hidden. Once the delay finishes, the hand returns and the next player turn is announced. This behaviour applies to both automatic turn ending and the End Turn button. 
+ 
+  Duplicate auto-end-turn logic was removed from CardActions because it bypassed the intended delay. CardActions now follows the presented battle phases to show and hide the hand. The delay uses the pause-aware GameTime service, so pausing gameplay also pauses the timer. Repeated End Turn presses are ignored while enemy presentation or the hand-return delay is pending.
+Verification 
+ 
+  BattleActionsTest covers depleted energy, energy restoration, manual turn ending, hand visibility, repeated End Turn presses, and pausing. Timing tests check that the hand stays hidden after 0.75 seconds and returns after 1.5 seconds of active gameplay. 
+ 
+  For manual verification, spend the last energy or press End Turn. Confirm that enemy effects appear before the pause and that the hand returns afterwards. Repeat while pausing during the wait.
 
