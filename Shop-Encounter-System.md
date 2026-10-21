@@ -2,6 +2,10 @@
 
 ## Sprint 4 Overview and Delivery Status
 
+**Final integration update (21 October 2026):** [PR #531](https://github.com/UQcsse3200/2026-studio-3/pull/531) has merged into `main` at `da7bf888`. The baseline and acceptance notes below record the earlier backend checkpoint, rather than the current PR state. Jun Xu's subsequent merchant-scene, uninterrupted shopping, grouped card inspection and acquisition-feedback upgrades are documented in [Chance and Shop Encounter UI](Chance-and-Shop-Encounter-UI#sprint-4-final-presentation-upgrades--jun-xu). These extend the shared backend contracts without transferring transaction ownership into the display.
+
+At integration commit `4436c3df`, the full project suite passed 2,705 tests with zero failures, errors or skips; Desktop compilation and formatting checks also passed. This automated evidence does not substitute for screenshot-based visual acceptance.
+
 **Owner:** Zixuan Yang (@yangzixuan840-gif), Shop logic and shared acquisition contract. Related work: [personal ticket #441](https://github.com/UQcsse3200/2026-studio-3/issues/441), [team feature #439](https://github.com/UQcsse3200/2026-studio-3/issues/439), and [personal PR #453](https://github.com/UQcsse3200/2026-studio-3/pull/453).
 
 **Source baseline:** `Feature-2-Sprint4` at [4af84db9](https://github.com/UQcsse3200/2026-studio-3/commit/4af84db9b21c7e4d2f17cd4c61616ad6c6fcdda0), checked on 20 October 2026. The backend and shared contract are connected to the production Shop and Event screens. PR #453 was approved by Jun and merged into the group branch. [Team integration PR #531](https://github.com/UQcsse3200/2026-studio-3/pull/531) is still open; this page does not claim that the group branch has merged into main or passed complete manual acceptance.

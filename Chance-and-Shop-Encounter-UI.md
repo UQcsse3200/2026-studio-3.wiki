@@ -3,6 +3,56 @@
 
 # Chance and Shop Encounter UI
 
+## Sprint 4 final presentation upgrades — Jun Xu
+
+**Current integration:** [PR #531](https://github.com/UQcsse3200/2026-studio-3/pull/531) merged into `main` at `da7bf888`. This section supersedes the historical layouts, demo entry points and per-purchase result flows below. Related work: [task #440](https://github.com/UQcsse3200/2026-studio-3/issues/440), [feature #439](https://github.com/UQcsse3200/2026-studio-3/issues/439), [PR #529](https://github.com/UQcsse3200/2026-studio-3/pull/529) and [priority Sonar fixes #534](https://github.com/UQcsse3200/2026-studio-3/pull/534).
+
+### Contribution boundary
+
+Building on Guoqing Sun's original read-only acquisition result overlay, Jun Xu refined the visual presentation and extended the Shop/Event acquisition experience. Zixuan's transaction, refresh and shared acquisition contracts remain responsible for Shop operations; Yihan's encounter integration remains responsible for Event settlement. The result UI displays settled outcomes and does not grant rewards again. Shared card, item and heart artwork retains its original authorship.
+
+### Merchant scene and uninterrupted shopping
+
+- The merchant interaction marker uses a larger, thicker, symmetric diamond and chevron, separated from the merchant's head.
+- Buying a card updates gold, stock and affordability without opening a result modal after every purchase.
+- On **Leave**, a visit with no purchases returns through the existing encounter completion path. A visit with purchases first opens **SHOP RESULTS**, using the Event result layout and controls.
+- **Continue** completes the visit once; viewing or dismissing a preview neither charges gold nor adds cards again.
+- Base card prices are Common **8–12**, Uncommon **15–20**, and Rare **25–30** gold. Existing discount rules remain separate. Refresh costs are **free, 2, 4, 8, 16**, then continue doubling.
+
+### Acquisition layout and card inspection
+
+- The ornate result panel uses fitted descriptions to keep long item effects inside their tiles. Continue is wider and positioned higher for clearer separation from the frame.
+- Multiple acquired cards share one card-reward cover in the result summary. Clicking it opens a read-only inspection view showing the acquired copies, rather than another reward-selection screen.
+- Inspection shows up to **three cards per page**, with left/right navigation when needed and a **Back** button. Cards are not selectable rewards.
+- A dark backdrop separates previews from the underlying Shop offers, controls and scene; the backdrop remains present when changing pages. The result Continue control is not available while inspection is open.
+- Gold and acquired card/item feedback travel from the result presentation toward the corresponding left-side HUD icons. The healer's signed gold expenditure also receives this feedback; it is not a second transaction.
+
+### Event presentation consistency
+
+- HP result tiles reuse the Map heart icon instead of the backpack icon.
+- Healing labels show the configured reward, such as **HP +20**, not only the effective difference. Actual health is still capped at the player's current maximum: **97/100 +20 becomes 100/100**, while an increased maximum is respected. No extra full-health message replaces the reward label.
+- Shrine item outcomes include Brand of the Damned and Blood-Oath Sigil presentation and acquisition feedback without moving their gameplay effects into the UI.
+- Wishing Fountain feedback animation is retained, with the animated cross aligned to the scene cross.
+- Event choice labels omit numeric prefixes and are centred horizontally and vertically within each button's visible face. The first Flooded Crossing option is wider to keep its label on one line.
+- Shrine actions use three compact, equal-width buttons in one row, with Leave centred below.
+- Leave outcomes omit the **OUTCOME** heading. Text uses a soft black shade, strongest in the centre and fading toward both ends, sized around the message rather than a hard rectangular panel. The Mine frame is removed; brighter Healer/Fountain scenes use a subtler shade. Outcome text sizing is consistent.
+
+### Fusion and normal Map integration
+
+The fusion selector lists actual owned Common card copies, not a fixed set of eight cards. It shows up to eight copies per page, supports paging and preserves selections across pages. Eligible copies must match the deck; the existing fusion service remains authoritative for consuming cards and granting the result.
+
+Demo Shop and Demo Event entry points were removed. Shop/Event presentation is reached through normal Map nodes, preserving the active run's gold, deck and encounter progression. Demo screenshots from earlier sections are historical, not the current entry path.
+
+### Verification evidence
+
+At integration commit `4436c3df`, the full project suite reported **2,705 passing tests**, with no failures, errors or skipped tests; Desktop compilation and formatting checks also passed. This is the project-wide total, not a count of tests authored by Jun. Focused coverage includes acquisition display, Shop display/refresh integration, Event presentation, fusion selection, result shading and healing-result mapping. PR #531 subsequently merged into main. Priority Sonar fixes were delivered through #534; this does not claim that every Sonar finding was eliminated.
+
+See [Shop Encounter System](Shop-Encounter-System), [Chance Encounter System](Chance-Encounter-System) and [Encounter Acceptance Test Plan](Encounter-Acceptance-Test-Plan) for the underlying contracts and acceptance scope.
+
+## Historical implementation notes and screenshots
+
+The sections below retain their original authorship and checkpoint evidence. Their screenshots, draft-PR status and interaction descriptions are historical where they differ from the current Sprint 4 section above.
+
 **Team 2 - Non-Battle Encounters**<br>
 Related tasks: [#25 - Encounter UI and Player Interaction](https://github.com/UQcsse3200/2026-studio-3/issues/25) · [#170 - Sprint 2 Chance and Shop UI/UX Improvements](https://github.com/UQcsse3200/2026-studio-3/issues/170)
 
@@ -226,7 +276,7 @@ The display implements Zixuan's AcquisitionView interface; AcquisitionPresentati
 - Manual visual and end-to-end acceptance remains **pending**: inspect each configured Event at normal and narrow window sizes; complete a successful Shop purchase and a failed purchase; check Close/Continue and one-time reward behaviour; then enter Event and Shop from Map and return to the same run after the branches and Team 7 definitions are integrated. Record actual results and screenshots when performed.
 - For integration notes and reproducible checks, see [the Sprint 4 guide in this PR](https://github.com/UQcsse3200/2026-studio-3/blob/task/439-guoqing-event-results-integration/docs/sprint4-event-preview-and-acquisition-display.md).
 
-## Sprint 4 current integration: confirmed result display (PR #499)
+## Sprint 4 historical integration checkpoint: confirmed result display (PR #499)
 
 The earlier [draft PR #471](https://github.com/UQcsse3200/2026-studio-3/pull/471) recorded an Event preview and result-screen checkpoint on Yihan's branch. The current [upstream PR #499](https://github.com/UQcsse3200/2026-studio-3/pull/499) starts from and targets `Feature-2-Sprint4`, which already has the Demo Event picker and committed-result mapper. PR #499 limits the remaining UI changes to presentation and its tests; the old draft's two-row Shrine layout is superseded by four full-width rows to keep the long choices distinct.
 
