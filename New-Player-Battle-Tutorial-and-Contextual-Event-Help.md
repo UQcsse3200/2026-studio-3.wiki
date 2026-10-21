@@ -1,3 +1,38 @@
+# New Player Battle Tutorial and Contextual Event Help
+
+## Sprint 4 delivered updates
+
+**Reviewed:** 21 October 2026 against main `80a33a33`. The original feature is [#339](https://github.com/UQcsse3200/2026-studio-3/issues/339); the current additions are [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448) under Team 2 [#439](https://github.com/UQcsse3200/2026-studio-3/issues/439). They entered main through [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531).
+
+| Page | Owner and delivered scope |
+| --- | --- |
+| [Map Introduction](Map-Introduction) | Joel: lightweight goal/route explanation, fresh-run display, collapse/reopen and shared Inventory styling; #450/#493. |
+| [Tutorial Status Teaching](Tutorial-Status-Teaching) | Joel: real Poison card action, animation/effect readiness and live status-row guidance; #501. |
+| [Tutorial Victory Screen](Tutorial-Victory-Screen) | Joel: actual-win/release flow, completion screen and once-only Continue to a clean Map; #460/4af84db9. |
+| [Card Keyword Tooltips](Card-Keyword-Tooltips) | Joel: six supported keyword explanations beside battle hand cards, coordinated with Ray/Team 6 inspection; #449/#432. |
+| [Entry and Fresh Run Transition](Tutorial-Entry-and-Fresh-Run-Transition) | Joel: current entry/reset routes, main-sync compatibility and the repeated-narration correction. |
+
+The current active route includes Item Inventory and dedicated Poison/Status teaching. The Sprint 3 statement that Status is deferred no longer describes this route. This delivery does not imply dedicated drawing or full win/loss-rule lessons. Team 1's Votive Attendant and tutorial AI are connected; see [Team 1 integration](Tutorial-Enemy-Integration-Debug-Commands-and-Forms). Safety claims must retain the scope of its actual tests.
+
+Enter Tutorial plays opening narration before the battle. Real victory waits for release and opens the completion page; Continue resets and opens Map without another narration. Voluntary Exit also resets directly to Map. Skip still resets and plays narration before Map. Full details are in the linked entry/victory pages.
+
+### Sprint 4 integration and code quality
+
+- Joel's [#500](https://github.com/UQcsse3200/2026-studio-3/pull/500) synced main while retaining team features and resolving tutorial-initialisation compatibility. [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531) is the team delivery PR; its Shop/Event work and later conflict repairs retain their respective authors' ownership.
+- Additional [#543](https://github.com/UQcsse3200/2026-studio-3/pull/543) is **open, not merged** as reviewed on 21 October. It addresses code associated with 79 audited Sonar candidates across Team 2 encounters/tutorials: drawing arithmetic, maintainability cleanup and test restructuring. This is not a verified count of resolved platform issues.
+- Six findings are deliberately retained: three callback/lifecycle guards pending focused analysis, two eight-parameter drawing helpers and one LibGDX button inheritance finding. No rules/statuses were suppressed. Reasons are recorded in `docs/team2-sonar-cleanup.md` on that PR.
+- #543 records 2,711 tests across 336 suites, zero failures/errors/skips, Desktop classes, formatting and diff checks, and a Main Menu startup smoke check. These are whole-project/branch results, not Joel's personal test count or full manual gameplay acceptance. Its Sonar quality gate passed while reporting seven new issues.
+
+### Changes from plan and reflection
+
+Status was deliberately deferred in Sprint 3 and is now connected to real gameplay, rather than inferred from prepared text. Team 3 feedback prompted reuse of Inventory styling instead of a separate Map skin. Moving narration before the tutorial required the later direct-to-Map correction. These changes preserve the intended lightweight onboarding while adapting to shared systems. Rejected-action tests, complete-route regression and side-by-side visual checks are needed in addition to isolated component tests. Code-quality review also added scoped cleanup while deferring changes whose lifecycle risk or refactoring cost needs separate verification.
+
+The original team ownership and historical evidence remain below. Current execution records are in [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan). Codex assisted with drafting and source/evidence checking; no new gameplay test execution is claimed for this Wiki edit.
+
+## Historical Sprint 3 reference
+
+The material below is retained as the original Sprint 3 implementation and build-specific evidence. Its pending-work statements and navigation descriptions apply to those historical builds. The Sprint 4 section above supersedes them for current behaviour; the old test results have not been relabelled as new executions.
+
 ## Overview
 
 **Team:** Team 2  

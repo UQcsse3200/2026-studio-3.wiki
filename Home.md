@@ -74,6 +74,9 @@ UML: [Battle components UML](https://github.com/UQcsse3200/2026-studio-3/wiki/Ba
 * [New Player Battle Tutorial and Contextual Event Help](New-Player-Battle-Tutorial-and-Contextual-Event-Help) — Feature overview, player flow, contributor documentation, and acceptance testing.
 * [Tutorial-Entry-and-Fresh-Run-Transition](https://github.com/UQcsse3200/2026-studio-3/wiki/Tutorial-Entry-and-Fresh-Run-Transition)
 * [Card Keyword Tooltips](Card-Keyword-Tooltips)
+* [Map Introduction](Map-Introduction) — Fresh-run goal and route guidance.
+* [Tutorial Status Teaching](Tutorial-Status-Teaching) — Real Poison play and live status guidance.
+* [Tutorial Victory Screen](Tutorial-Victory-Screen) — Release animation, completion and clean Map transition.
 
 ## Map & Procedural Generation
 * [Map Graph System](https://github.com/UQcsse3200/2026-studio-3/wiki/Map-Graph-System)

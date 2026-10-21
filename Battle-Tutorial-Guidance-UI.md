@@ -1,5 +1,19 @@
 # Battle Tutorial Guidance UI
 
+## Sprint 4 status guidance and current presentation
+
+The ten #424 screenshots below remain the 8 October Sprint 3 visual record. They are not the complete current teaching sequence. Joel's [#501](https://github.com/UQcsse3200/2026-studio-3/pull/501) added Poison/Status teaching on Jun's existing positioned guidance UI; Jun retains ownership of that original UI and compatibility repair.
+
+After Enemy Health, the designated Poison Dagger and enemy use the existing dimming, gold frames and drag arrow. Only the exact card accepts the required play. The next prompt targets the live enemy status row after successful play, active Poison and settled animation. Status hover details remain readable over the dimming. Enemy Armour, Player Health and End Turn follow. See [Tutorial Status Teaching](Tutorial-Status-Teaching) for source, gates and test evidence.
+
+The current battle uses Team 1's Votive Attendant, not the ordinary enemy in historical screenshots. [Tutorial Victory Screen](Tutorial-Victory-Screen) documents the later completion presentation and [Map Introduction](Map-Introduction) the next-screen guidance. Those pages label the build/date of retained images. No new Poison screenshot is claimed in this edit. See the [acceptance plan](Tutorial-Acceptance-Test-Plan) for the distinction between automated, owner-recorded and reviewer-reported checks.
+
+Reviewed against main `80a33a33` on 21 October 2026. Codex assisted with the source/evidence-based update.
+
+## Historical Sprint 3 reference
+
+The material below is retained as the original Sprint 3 implementation and build-specific evidence. Its pending-work statements and navigation descriptions apply to those historical builds. The Sprint 4 section above supersedes them for current behaviour; the old test results have not been relabelled as new executions.
+
 ## Version and purpose
 
 This guide documents the current battle tutorial after [PR #424](https://github.com/UQcsse3200/2026-studio-3/pull/424) was merged into main at [ff81a12a](https://github.com/UQcsse3200/2026-studio-3/commit/ff81a12a). These ten supplied gameplay screenshots show the latest main test build on 8 October 2026, replacing the historical PR #410 images as this page's visual reference.

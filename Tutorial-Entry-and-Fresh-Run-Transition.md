@@ -1,3 +1,30 @@
+# Tutorial Entry and Fresh Run Transition
+
+## Sprint 4 current routing
+
+**Owner:** Joel Zhan, Team 2. **Reviewed:** 21 October 2026 against main `80a33a33`. New work is [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448) under [#439](https://github.com/UQcsse3200/2026-studio-3/issues/439), delivered through [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531).
+
+| Entry or outcome | Current route |
+| --- | --- |
+| Enter Tutorial | `startTutorialBattle()` -> opening narration -> isolated teaching battle. |
+| Real tutorial victory | Complete enemy release -> [Tutorial Victory Screen](Tutorial-Victory-Screen) -> Continue once -> `startRunAfterTutorial()` -> reset -> fresh Map. |
+| Voluntary Exit Tutorial | `startRunAfterTutorial()` -> reset -> Map; no victory screen. |
+| Skip Tutorial | `startNewRun()` -> reset -> opening narration -> fresh Map. |
+
+Both fresh-run methods reuse `resetRunState()`, which disposes the outgoing screen before clearing the old run. This prevents final screen state capture from restoring tutorial values into the new player/deck. Tutorial rewards and active Map progress do not carry into the normal run. The fresh Map displays its [Map Introduction](Map-Introduction).
+
+### Integration and the reason for the route change
+
+[Main sync #500](https://github.com/UQcsse3200/2026-studio-3/pull/500) retained Team 2's work while adapting tutorial initialisation to `setupTutorialGuidance`; its recorded checks include Core tests, formatting, Desktop classes and in-game tooltip/tutorial checks. [#501](https://github.com/UQcsse3200/2026-studio-3/pull/501) added [live Poison teaching](Tutorial-Status-Teaching). The current scene uses Team 1's Votive Attendant and `TutorialEnemyAI`, as documented in [their integration page](Tutorial-Enemy-Integration-Debug-Commands-and-Forms).
+
+[#460](https://github.com/UQcsse3200/2026-studio-3/pull/460) originally reused the ordinary new-run route after victory. When integration placed narration before the tutorial, that call replayed the opening story. [4af84db9](https://github.com/UQcsse3200/2026-studio-3/commit/4af84db9b21c7e4d2f17cd4c61616ad6c6fcdda0) changed Continue to the direct-to-Map reset path. Regression evidence verifies no second narration, clean state and repeated-input protection. This shows why a shared method must still be checked in the complete entry-to-completion journey after cross-team routing changes.
+
+See [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan) for build-specific Sprint 4 records. Joel owns the entry/reset and these extensions; teammates retain their original controller, view, content and enemy-system contributions. Codex assisted with this evidence-based documentation update.
+
+## Historical Sprint 3 reference
+
+The material below is retained as the original Sprint 3 implementation and build-specific evidence. Its pending-work statements and navigation descriptions apply to those historical builds. The Sprint 4 section above supersedes them for current behaviour; the old test results have not been relabelled as new executions.
+
 ## Overview
 
 **Contributor:** Joel Zhan (@Joel9368)  
@@ -184,4 +211,3 @@ Centralising the Help frame and button feedback keeps the supported views visual
 ## AI Assistance Disclosure
 
 ChatGPT/Codex assisted with drafting and reviewing this documentation. Descriptions were checked against the linked issues, PR evidence, and source. Individual implementation ownership and the limits of recorded verification are identified above.
-

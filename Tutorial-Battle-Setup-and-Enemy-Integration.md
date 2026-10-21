@@ -1,3 +1,19 @@
+# Tutorial Battle Setup and Enemy Integration
+
+## Sprint 4 integration status
+
+Guoqing retains ownership of the original isolated battle setup. The provisional-view and ordinary-Bone-Crawler descriptions below are the historical #402 state. Current main `80a33a33`, reviewed 21 October 2026, uses `BattleTutorialGuidanceView`, Team 1's `votive_attendant` and `TutorialEnemyAI`. Team 1's behaviour, resolved attack cap and limits are documented in [its integration page](Tutorial-Enemy-Integration-Debug-Commands-and-Forms).
+
+Joel's [#500](https://github.com/UQcsse3200/2026-studio-3/pull/500) adapted tutorial initialisation to `setupTutorialGuidance`; [#501](https://github.com/UQcsse3200/2026-studio-3/pull/501) connected exact Strike/Poison instances and [Status teaching](Tutorial-Status-Teaching). [#460](https://github.com/UQcsse3200/2026-studio-3/pull/460) added actual-victory release handling and the [completion screen](Tutorial-Victory-Screen). These contributions extend the shared battle rather than reassigning its original ownership.
+
+Enter Tutorial plays opening narration before the battle. Victory waits for release, then Continue resets directly to Map; voluntary Exit resets directly to Map without the completion page. Both use `startRunAfterTutorial()`. Skip retains `startNewRun()` and narration. The tutorial does not grant normal rewards, complete a normal Map node or request its autosave. Current checks and remaining manual scope are recorded separately in [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan); historical PASS results below are not new runs of today's main.
+
+Codex assisted with documenting the current interfaces and retained evidence.
+
+## Historical Sprint 3 reference
+
+The material below is retained as the original Sprint 3 implementation and build-specific evidence. Its pending-work statements and navigation descriptions apply to those historical builds. The Sprint 4 section above supersedes them for current behaviour; the old test results have not been relabelled as new executions.
+
 ## Overview
 
 **Owner:** Guoqing Sun ([@Sunqing050114](https://github.com/Sunqing050114))  

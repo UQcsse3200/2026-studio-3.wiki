@@ -35,3 +35,7 @@ This class is responsible for drawing a line to represent a connection (a valid 
 * MapDisplay is tested visually instead since it’s the UI implementation. The nodes should have at least a node’s width distance apart if they are to be next to each other. The map should be scrollable and the height of the map will scale with the number of layers. Connections should be drawn below nodes. The image for each node is dependant on it’s RoomType and NodeState
 
 
+
+## Sprint 4 Map introduction integration
+
+Joel's [Map Introduction](Map-Introduction), task #448 and PRs #450/#493, adds lightweight goal/route help to the existing Map UI. Current `MapDisplay` owns `MapIntroduction`, positions/resizes it below the HUD and disposes it with the view. `RunState` controls first display per fresh run; returning encounters and loaded saves keep it collapsed. The panel uses shared Inventory assets and does not replace Map generation, selection or progression. See the linked page for source, tests, screenshots and ownership. Reviewed against main `80a33a33` on 21 October 2026; the existing Map-system documentation above retains its original authorship.

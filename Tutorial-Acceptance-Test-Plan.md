@@ -1,5 +1,40 @@
 # Tutorial Acceptance Test Plan
 
+## Sprint 4 execution evidence
+
+**Added:** 21 October 2026. **Current source review:** main `80a33a33`. This section records existing PR evidence; no new gameplay or Gradle suite was executed solely for this documentation update. The Sprint 3 rows below retain their original dates and builds.
+
+| Area and build | Recorded result | Scope and verification limit |
+| --- | --- | --- |
+| Keywords, #449 / `e732e42e` | 18 focused tests; push CI unit tests/formatting and owner-confirmed hover/drag/end-turn checks passed. | [Published screenshots](https://github.com/UQcsse3200/2026-studio-3/pull/449#issuecomment-6135540633); battle hand cards. |
+| Map, #450 / `73a05f3b` | 73 focused tests, build/format/diff checks and retained desktop scenarios passed. | Fresh display, collapse/reopen, return/restore, new run and resize. |
+| Inventory-style follow-up, #493 / `c385c909` | 31 focused checks and Desktop/format/diff checks passed. | Retained images at 1280 x 800 and 1600 x 900 are in [Map Introduction](Map-Introduction). |
+| Victory presentation, #460 / `c7562f1e` | 268 focused/regression tests, Desktop/format/diff checks and desktop outcome/button checks passed. | Historical 14 October record used post-victory narration; it does not establish final narration order. |
+| Main sync, #500 / `641b0aa4` | Core, Spotless and Desktop classes passed; in-game tooltip, teaching/Exit, victory/Continue and status UI checks recorded. | Integration snapshot before the final repeated-narration fix. |
+| Poison teaching, #501 / `1e1b2820` | Core, Spotless and Desktop classes passed; status teaching/pause-menu in-game checks recorded. | Exact-card gating, readiness, live status targets, real Poison countdown/expiry and source-deck preservation are covered by the tests. |
+| Narration fix, `4af84db9` / #531 | Regression failed against old behaviour, then passed; #531 reports 2,618 Core tests at this snapshot. | Continue opens Map without constructing another narration screen, resets state and handles repeated input once. Whole-project total. |
+| Final team delivery, #531 | Merged as `da7bf888`; [final reviewer](https://github.com/UQcsse3200/2026-studio-3/pull/531#pullrequestreview-5586366668) reported a playthrough and passing suite. | Reviewer-reported group evidence; not a new Joel manual run or a personal authorship claim over teammate fixes. |
+| Additional quality cleanup, #543 / `6e399e94` | 2,711 tests/336 suites, Desktop/format/diff checks and Main Menu startup passed. | PR remains open. Startup smoke check is not complete manual gameplay acceptance. |
+
+PR links: [#449](https://github.com/UQcsse3200/2026-studio-3/pull/449), [#450](https://github.com/UQcsse3200/2026-studio-3/pull/450), [#493](https://github.com/UQcsse3200/2026-studio-3/pull/493), [#460](https://github.com/UQcsse3200/2026-studio-3/pull/460), [#500](https://github.com/UQcsse3200/2026-studio-3/pull/500), [#501](https://github.com/UQcsse3200/2026-studio-3/pull/501), [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531), [#543](https://github.com/UQcsse3200/2026-studio-3/pull/543).
+
+### Current combined-flow checklist
+
+For a further current-build manual run, record actual date, commit, OS/JDK, resolution, actions, expected/observed result and screenshot/log. Keep an unexecuted scenario separate from a retained earlier-build PASS.
+
+1. Fresh Map: explanation visible once, nodes usable, collapse/reopen works; encounter return and restore stay collapsed.
+2. Tutorial: rejected/other-card plays cannot bypass the designated Strike/Poison gates; animation must settle and Poison exist before status highlighting.
+3. Status: icon stacks and hover duration match live rules; expiry clears the application; normal deck ownership is unchanged.
+4. Real victory: every enemy release completes before the completion page; repeated Continue creates one clean Map and no second narration.
+5. Exit/Skip: voluntary Exit resets directly to Map; Skip resets through opening narration. Compare HP, gold, deck, items and pending rewards, not only screen appearance.
+6. Interaction/lifecycle: hover/drag, End Turn, re-entry, resize, disposal and ordinary battles retain their expected behaviour.
+
+Team 1 safety implementation is now connected, but its guarantee must be assessed using [Team 1's specific verification](Tutorial-Enemy-Integration-Debug-Commands-and-Forms), not inferred from green UI tests. Drawing/full outcome teaching is not established by the Poison lesson. Codex assisted with evidence organisation; no historical result was promoted to a new manual PASS.
+
+## Historical Sprint 3 reference
+
+The material below is retained as the original Sprint 3 implementation and build-specific evidence. Its pending-work statements and navigation descriptions apply to those historical builds. The Sprint 4 section above supersedes them for current behaviour; the old test results have not been relabelled as new executions.
+
 **Team:** Team 2<br>
 **Sprint:** 3<br>
 **Feature:** [#339](https://github.com/UQcsse3200/2026-studio-3/issues/339)<br>
@@ -109,4 +144,3 @@ The production-event regression BattleTutorialBattleIntegrationTest covers the o
 ## Next-Sprint Expansion
 
 Add dedicated Buff/status, drawing/draw-pile and full win/loss teaching with their real prompt/highlight/step wiring and execution records. Do not mark these future lessons PASS from prepared text alone. Preserve current NOT TESTED statuses until actual tests are performed.
-

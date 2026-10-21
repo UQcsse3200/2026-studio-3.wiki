@@ -2,7 +2,7 @@
 
 Related task: [#448 — Map Introduction, Tutorial Improvements and Card Keyword Tooltips](https://github.com/UQcsse3200/2026-studio-3/issues/448).
 
-Implementation PR: [#449 — Add battle card keyword tooltips](https://github.com/UQcsse3200/2026-studio-3/pull/449), targeting `Feature-2-Sprint4`.
+Implementation PR: [#449 — Add battle card keyword tooltips](https://github.com/UQcsse3200/2026-studio-3/pull/449); delivered to main through [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531). Reviewed 21 October 2026 against main `80a33a33`.
 
 ## Player behaviour
 
@@ -28,7 +28,8 @@ Both Armour and Armor are recognised as the same keyword. Status duration remain
 - `CardKeyword.findIn(description)` returns supported keywords using case-insensitive whole-word matching. Each keyword provides `title()` and `description()`.
 - `CardKeywordTooltip.attachTo(actor, description)` attaches hover behaviour to an outer interactive card actor. The screen owns the shared tooltip and its skin.
 - `BattleScreen.installHandCardWidget()` supplies the button and resolved card description. Hand refresh, screen hide and disposal clear the panel.
-- The implementation currently serves battle hand cards. Card-face highlighting and inspection integration are coordinated with Team 6 through [#432](https://github.com/UQcsse3200/2026-studio-3/issues/432).
+- The implementation serves battle hand cards. Current `BattleScreen.installHandCardWidget()` attaches the keyword panel and registers the same outer card actor with Team 6's `CardInspectionController` ([#432](https://github.com/UQcsse3200/2026-studio-3/issues/432)). Joel owns keyword explanations; Team 6 owns inspection. This does not claim keyword-panel coverage across every Library view.
+- Main-sync compatibility and interaction regression are recorded in [#500](https://github.com/UQcsse3200/2026-studio-3/pull/500). The original 18-test and screenshot evidence below retains its #449 scope; no tests were rerun solely for this Wiki edit.
 
 ## Verification
 
@@ -57,3 +58,7 @@ Poison Blade shows Block, Armour and Poison in description order. Block and Armo
 Iron Oath shows the Armour explanation on its left when there is insufficient space on the right.
 
 ![Iron Oath with the Armour explanation displayed on the left](https://github.com/user-attachments/assets/88e3bbea-0058-46ab-8924-12837d0ddccc)
+
+## Related Sprint 4 work
+
+[Map Introduction](Map-Introduction), [Tutorial Status Teaching](Tutorial-Status-Teaching), [Tutorial Victory Screen](Tutorial-Victory-Screen) and [acceptance evidence](Tutorial-Acceptance-Test-Plan). Codex assisted with drafting/checking this documentation against current source and retained PR records.

@@ -1,5 +1,21 @@
 # Battle Tutorial Steps and Progression
 
+## Sprint 4 extension to the active route
+
+**Reviewed:** 21 October 2026 against main `80a33a33`. Zixuan retains ownership of the original controller/progression module. Joel's [#501](https://github.com/UQcsse3200/2026-studio-3/pull/501), task [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448), extends it with [Tutorial Status Teaching](Tutorial-Status-Teaching).
+
+The active reference route is Hand -> Card Inventory -> Item Inventory -> Energy -> Card Cost -> designated Strike -> settled Strike animation/Enemy Health -> designated Poison Dagger -> settled Poison animation -> live Status row -> Enemy Armour -> Player Health -> End Turn -> free play. End Turn may be dismissed; performing it waits for the real enemy animation before free play.
+
+`PLAY_POISON_CARD` accepts only successful play of the exact supplied Poison card instance. `POISON_ANIMATION` additionally requires an active Poison effect and settled visuals before `STATUS_EFFECTS`. Rejected drops, another card and taps do not satisfy these gates. Detailed effect rules remain in existing card/status hover descriptions. Dedicated drawing and full win/loss teaching are not implied by the extension.
+
+Current `BattleScreen` registers `BattleTutorialGuidanceView` and passes both card IDs to the five-argument component constructor. Team 1's Votive Attendant/`TutorialEnemyAI` is connected. Real battle outcomes use the release/[victory-screen](Tutorial-Victory-Screen) route; voluntary cancellation uses `startRunAfterTutorial()`. The historical temporary-view, ordinary-enemy and common-`startNewRun()` statements below no longer describe current main.
+
+See [the Sprint 4 acceptance records](Tutorial-Acceptance-Test-Plan). The original module, shared UI/content and Team 1 behaviour retain their authorship. Codex assisted with documenting this extension against source and PR evidence.
+
+## Historical Sprint 3 reference
+
+The material below is retained as the original Sprint 3 implementation and build-specific evidence. Its pending-work statements and navigation descriptions apply to those historical builds. The Sprint 4 section above supersedes them for current behaviour; the old test results have not been relabelled as new executions.
+
 **Team:** Team 2<br>
 **Owner:** Zixuan Yang (`@yangzixuan840-gif`)<br>
 **Sprint:** 3<br>

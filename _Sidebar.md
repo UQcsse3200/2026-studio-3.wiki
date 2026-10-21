@@ -79,6 +79,9 @@
   * [Contextual Event Help and Tutorial Content](Contextual-Event-Help-and-Tutorial-Content)
   * [Tutorial Acceptance Test Plan](Tutorial-Acceptance-Test-Plan)
   * [Card Keyword Tooltips](Card-Keyword-Tooltips)
+  * [Map Introduction](Map-Introduction)
+  * [Tutorial Status Teaching](Tutorial-Status-Teaching)
+  * [Tutorial Victory Screen](Tutorial-Victory-Screen)
 
 
 </details>
