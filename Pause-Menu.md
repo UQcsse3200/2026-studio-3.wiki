@@ -1,7 +1,7 @@
 # Pause Menu
 
 ## Overview
-The pause menu provides an in-game overlay that lets the player temporarily stop gameplay, resume the current run, open pause-related settings, or return to the main menu. It can be opened during gameplay by pressing Escape. When opened, it displays a full-screen overlay above the active game screen. While the menu is open, gameplay time is paused, and both gameplay and debug input is blocked so the player cannot accidentally interact with the battle or underlying UI.
+The pause menu provides an in-game overlay that lets the player temporarily stop gameplay, resume the current run, open pause-related settings, or return to the main menu. It can be opened during gameplay by pressing Escape, and closed again with Escape from the root menu. When opened, it displays a full-screen overlay above the active game screen. While the menu is open, gameplay time is paused, and both gameplay and debug input is blocked so the player cannot accidentally interact with the battle or underlying UI.
 
 The pause menu currently supports:
 
@@ -41,9 +41,9 @@ All four event names are `public static final` constants on `PauseMenuDisplay`, 
 | `NAV_UP_EVENT` | `"navUp"` | fired by PauseMenuInput (Up/W) | Move keyboard focus to the previous option. |
 | `NAV_DOWN_EVENT` | `"navDown"` | fired by PauseMenuInput (Down/S) | Move keyboard focus to the next option. |
 | `NAV_SELECT_EVENT` | `"navSelect"` | fired by PauseMenuInput (Enter/Space) | Activate the focused option. |
-| `NAV_BACK_EVENT` | `"navBack"` | fired by PauseMenuInput (Esc while paused) | Back out of the settings/save subview or dialog. |
+| `NAV_BACK_EVENT` | `"navBack"` | fired by PauseMenuInput (Esc while paused) | Back out of the settings/save subview or dialog, or close the menu when already at the root (Escape toggles it). |
 
-`PAUSE_EVENT` / `RESUME_EVENT` are the pair that drives visibility; `pause` opens, `resume` closes. Pressing Escape again while paused does nothing (open is idempotent).
+`PAUSE_EVENT` / `RESUME_EVENT` are the pair that drives visibility; `pause` opens, `resume` closes. Opening is idempotent (a second pause does nothing), but at the root pause menu, Escape now fires navBack → resume, so Escape toggles the menu closed. Inside a settings/save subview or a confirm dialog, Escape backs out one level instead.
 
 ## Event flow
 
@@ -122,8 +122,12 @@ sequenceDiagram
 ## `PauseMenuInput` (the Escape key)
 
 - Extends `InputComponent` with priority **100**, above the gameplay and debug input handlers, so their shortcuts can't leak through while the menu is up.
-- `keyDown(ESCAPE)` → fires `PAUSE_EVENT` and returns `true` (consumed).
-- While paused, `keyDown` / `keyTyped` / `keyUp` all return `true` (checked via `GamePauseService.isPaused()`), swallowing gameplay input behind the overlay.
+- When not paused: keyDown(ESCAPE) fires PAUSE_EVENT (open the menu) and consumes it; all other keys pass through untouched.
+- While paused, it keyboard-drives the menu and swallows everything else:
+  * Up / W → navUp, Down / S → navDown, Enter / Space → navSelect,
+  * Escape → navBack, which backs out of a settings/save subview or confirm dialog, or closes the menu when already at the root (so Escape toggles it).
+  * keyTyped / keyUp are consumed too, so no gameplay input leaks through behind the overlay.
+- When a settings text field has keyboard focus, non-Escape keys are forwarded to that field so it stays editable, while gameplay input is still blocked.
 
 ### On-screen Pause button (`PauseButtonDisplay`)
 
