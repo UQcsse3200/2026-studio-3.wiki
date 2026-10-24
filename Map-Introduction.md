@@ -1,5 +1,27 @@
 # Map Introduction
 
+## 24 October personal gameplay evidence
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
+Fresh display, collapse/reopen, Combat return and save restoration were checked. These are new execution records; earlier #493 images retain their build-specific captions.
+
+![Fresh Map introduction after Skip; HUD shows 100/100 HP and 50 Gold.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-01-map-introduction.png)
+
+*Fresh Map introduction after Skip; HUD shows 100/100 HP and 50 Gold.*
+
+![Map help collapsed to the question-mark control.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-02-map-help-collapse.png)
+
+*Map help collapsed to the question-mark control.*
+
+![Map after returning from Combat; help remains collapsed.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-03-map-return-collapsed.png)
+
+*Map after returning from Combat; help remains collapsed.*
+
+![Restored Map with collapsed help, 100/100 HP and 75 Gold. Restoration comparison and working question-mark control were confirmed by the tester.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-13-restored-map.png)
+
+*Restored Map with collapsed help, 100/100 HP and 75 Gold. Restoration comparison and working question-mark control were confirmed by the tester.*
+
 **Owner:** Joel Zhan (@Joel9368), Team 2<br>
 **Sprint:** 4<br>
 **Task:** [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448)<br>

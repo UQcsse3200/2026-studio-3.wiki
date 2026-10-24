@@ -1,5 +1,9 @@
 # New Player Battle Tutorial and Contextual Event Help
 
+## 24 October closeout evidence
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
 ## Sprint 4 delivered updates
 
 **Reviewed:** 21 October 2026 against main `80a33a33`. The original feature is [#339](https://github.com/UQcsse3200/2026-studio-3/issues/339); the current additions are [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448) under Team 2 [#439](https://github.com/UQcsse3200/2026-studio-3/issues/439). They entered main through [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531).
@@ -19,7 +23,7 @@ Enter Tutorial plays opening narration before the battle. Real victory waits for
 ### Sprint 4 integration and code quality
 
 - Joel's [#500](https://github.com/UQcsse3200/2026-studio-3/pull/500) synced main while retaining team features and resolving tutorial-initialisation compatibility. [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531) is the team delivery PR; its Shop/Event work and later conflict repairs retain their respective authors' ownership.
-- Additional [#543](https://github.com/UQcsse3200/2026-studio-3/pull/543) is **open, not merged** as reviewed on 21 October. It addresses code associated with 79 audited Sonar candidates across Team 2 encounters/tutorials: drawing arithmetic, maintainability cleanup and test restructuring. This is not a verified count of resolved platform issues.
+- Additional [#543](https://github.com/UQcsse3200/2026-studio-3/pull/543) was peer-reviewed and **merged into main** on 21 October as `6c7a8d37`. It addresses code associated with 79 audited Sonar candidates across Team 2 encounters/tutorials: drawing arithmetic, maintainability cleanup and test restructuring. This is not a verified count of resolved platform issues.
 - Six findings are deliberately retained: three callback/lifecycle guards pending focused analysis, two eight-parameter drawing helpers and one LibGDX button inheritance finding. No rules/statuses were suppressed. Reasons are recorded in `docs/team2-sonar-cleanup.md` on that PR.
 - #543 records 2,711 tests across 336 suites, zero failures/errors/skips, Desktop classes, formatting and diff checks, and a Main Menu startup smoke check. These are whole-project/branch results, not Joel's personal test count or full manual gameplay acceptance. Its Sonar quality gate passed while reporting seven new issues.
 

@@ -18,7 +18,7 @@ flowchart LR
     D --> E[Enemy Armour and remaining lessons]
 ```
 
-The designated card, enemy and drag direction use the existing dimming and highlights. Playing another card, rejecting a drop or tapping the prompt does not complete the Poison action gate. The next lesson highlights the actual enemy status row after the effect exists and its animations finish. The status hover panel remains readable above the teaching overlay.
+The designated card, enemy and drag direction use the existing dimming and highlights. Playing another card, rejecting a drop or tapping the prompt does not complete the Poison action gate. The next lesson highlights the actual enemy status row after the effect exists and its animations finish. The status hover panel is intended to remain readable above the teaching overlay; the 24 October record below identifies a remaining overlap.
 
 The status-row prompt is deliberately general. Per-effect details come from the existing live hover UI and card descriptions: the icon number shows stacks, while remaining turns are shown separately; expired applications disappear. Poison deals damage at enemy turn start and bypasses Block and Armour. The tutorial demonstrates production rules rather than granting a scripted replacement effect.
 
@@ -39,7 +39,29 @@ Joel owns this teaching extension and its integration. Zixuan owns the original 
 
 [PR #501](https://github.com/UQcsse3200/2026-studio-3/pull/501), head `1e1b2820`, records successful Core tests, Spotless and Desktop classes, plus in-game status-lesson and tutorial pause-menu checks. Controller/component tests cover rejected/wrong-card plays and readiness gates; view tests cover the exact card, fixed prompt and moving status target. The live battle test checks Poison countdown/expiry and preservation of the source deck.
 
-These are retained results, not a new full manual run for this documentation update. No separately retained Poison screenshot is published here; #501 and the named tests are the evidence for this lesson. The shared [acceptance plan](Tutorial-Acceptance-Test-Plan) separates these results from final combined-flow manual verification.
+These are retained results, not a new full manual run for this documentation update. The original #501 record did not retain a separate Poison screenshot; the 24 October captures below now supplement that automated and tester-reported evidence. The shared [acceptance plan](Tutorial-Acceptance-Test-Plan) separates these results from final combined-flow manual verification.
+
+## 24 October gameplay evidence
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
+![Designated Poison Dagger action, enemy highlight and drag cue.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-04-poison-action-guide.png)
+
+*Designated Poison Dagger action, enemy highlight and drag cue.*
+
+![Live Status teaching and Poison hover: 3 stacks and 3 turns. Known limitation: the teaching prompt overlaps part of the hover duration text.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-05-poison-status-hover.png)
+
+*Live Status teaching and Poison hover: 3 stacks and 3 turns. Known limitation: the teaching prompt overlaps part of the hover duration text.*
+
+![Poison hover later shows the same 3 stacks with 1 turn remaining; tutorial player has taken damage (95/100 HP).](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-06-poison-countdown.png)
+
+*Poison hover later shows the same 3 stacks with 1 turn remaining; tutorial player has taken damage (95/100 HP).*
+
+![Poison has expired and its icon is absent from the enemy status row.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-07-poison-expired.png)
+
+*Poison has expired and its icon is absent from the enemy status row.*
+
+The action gate, invalid drop, real damage/countdown and expiry were confirmed by Joel. Static images establish the captured states, not every intermediate frame. Functional progression passed; completely unobstructed hover duration text during this teaching state is not claimed.
 
 ## Changes from plan and reflection
 

@@ -1,5 +1,15 @@
 # Card Keyword Tooltips
 
+## 24 October personal gameplay evidence
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
+The new ordinary-battle capture shows Poison. Hover dismissal, dragging/playing and End Turn were reported passed; this capture alone does not establish every supported keyword.
+
+![Poison keyword explanation beside a hovered card in an ordinary battle, without tutorial guidance.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-12-keyword-tooltip.png)
+
+*Poison keyword explanation beside a hovered card in an ordinary battle, without tutorial guidance.*
+
 Related task: [#448 — Map Introduction, Tutorial Improvements and Card Keyword Tooltips](https://github.com/UQcsse3200/2026-studio-3/issues/448).
 
 Implementation PR: [#449 — Add battle card keyword tooltips](https://github.com/UQcsse3200/2026-studio-3/pull/449); delivered to main through [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531). Reviewed 21 October 2026 against main `80a33a33`.

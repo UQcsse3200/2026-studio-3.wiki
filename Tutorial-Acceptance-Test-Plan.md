@@ -1,5 +1,11 @@
 # Tutorial Acceptance Test Plan
 
+## 24 October personal acceptance
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
+The dated rows below are retained earlier-build results, not reruns of this session. The newer record supersedes the old #543 pending-merge status.
+
 ## Sprint 4 execution evidence
 
 **Added:** 21 October 2026. **Current source review:** main `80a33a33`. This section records existing PR evidence; no new gameplay or Gradle suite was executed solely for this documentation update. The Sprint 3 rows below retain their original dates and builds.
@@ -14,7 +20,7 @@
 | Poison teaching, #501 / `1e1b2820` | Core, Spotless and Desktop classes passed; status teaching/pause-menu in-game checks recorded. | Exact-card gating, readiness, live status targets, real Poison countdown/expiry and source-deck preservation are covered by the tests. |
 | Narration fix, `4af84db9` / #531 | Regression failed against old behaviour, then passed; #531 reports 2,618 Core tests at this snapshot. | Continue opens Map without constructing another narration screen, resets state and handles repeated input once. Whole-project total. |
 | Final team delivery, #531 | Merged as `da7bf888`; [final reviewer](https://github.com/UQcsse3200/2026-studio-3/pull/531#pullrequestreview-5586366668) reported a playthrough and passing suite. | Reviewer-reported group evidence; not a new Joel manual run or a personal authorship claim over teammate fixes. |
-| Additional quality cleanup, #543 / `6e399e94` | 2,711 tests/336 suites, Desktop/format/diff checks and Main Menu startup passed. | PR remains open. Startup smoke check is not complete manual gameplay acceptance. |
+| Additional quality cleanup, #543 / `6e399e94` | 2,711 tests/336 suites, Desktop/format/diff checks and Main Menu startup passed. | Merged into main as `6c7a8d37`; the original PR verification was a startup smoke check, not complete manual gameplay acceptance. The 24 October personal run is recorded separately above. |
 
 PR links: [#449](https://github.com/UQcsse3200/2026-studio-3/pull/449), [#450](https://github.com/UQcsse3200/2026-studio-3/pull/450), [#493](https://github.com/UQcsse3200/2026-studio-3/pull/493), [#460](https://github.com/UQcsse3200/2026-studio-3/pull/460), [#500](https://github.com/UQcsse3200/2026-studio-3/pull/500), [#501](https://github.com/UQcsse3200/2026-studio-3/pull/501), [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531), [#543](https://github.com/UQcsse3200/2026-studio-3/pull/543).
 

@@ -1,5 +1,19 @@
 # Tutorial Entry and Fresh Run Transition
 
+## 24 October personal gameplay evidence
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
+Skip retained opening narration; tutorial entry played it before battle. Continue and voluntary Exit reset directly to Map without replaying it, as reported by Joel. Visible post-transition HUD is 100/100 HP and 50 Gold; exact deck/item counts were not captured.
+
+![Fresh Map after Continue; introduction is visible and HUD has reset to 100/100 HP and 50 Gold. Absence of repeated narration is tester-reported.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-10-victory-to-fresh-map.png)
+
+*Fresh Map after Continue; introduction is visible and HUD has reset to 100/100 HP and 50 Gold. Absence of repeated narration is tester-reported.*
+
+![Fresh Map after voluntary Exit Tutorial; HUD shows 100/100 HP and 50 Gold.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-11-tutorial-exit-map.png)
+
+*Fresh Map after voluntary Exit Tutorial; HUD shows 100/100 HP and 50 Gold.*
+
 ## Sprint 4 current routing
 
 **Owner:** Joel Zhan, Team 2. **Reviewed:** 21 October 2026 against main `80a33a33`. New work is [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448) under [#439](https://github.com/UQcsse3200/2026-studio-3/issues/439), delivered through [#531](https://github.com/UQcsse3200/2026-studio-3/pull/531).

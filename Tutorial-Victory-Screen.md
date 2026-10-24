@@ -1,5 +1,23 @@
 # Tutorial Victory Screen
 
+## 24 October personal gameplay evidence
+
+**24 October final acceptance:** [Sprint 4 Tutorial Acceptance 24 October 2026](Sprint-4-Tutorial-Acceptance-24-October-2026) records main `6c7a8d37`, 15 captures, 2,711 tests/336 suites and the tester-reported combined player journey. The Status prompt/Poison-hover overlap is retained as a known UI limitation; resizing was not tested.
+
+Real victory, release-before-completion and Continue to a fresh Map were checked. Joel reported no second narration or ordinary battle reward screen. Screenshots do not independently prove timing or narration absence.
+
+![Current Votive Attendant at 0 HP during the release animation, before the completion page.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-08-enemy-release.png)
+
+*Current Votive Attendant at 0 HP during the release animation, before the completion page.*
+
+![Tutorial Complete screen and Continue button.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-09-tutorial-victory.png)
+
+*Tutorial Complete screen and Continue button.*
+
+![Fresh Map after Continue; introduction is visible and HUD has reset to 100/100 HP and 50 Gold. Absence of repeated narration is tester-reported.](https://raw.githubusercontent.com/wiki/UQcsse3200/2026-studio-3/images/joel-sprint4/2026-10-24/S4-10-victory-to-fresh-map.png)
+
+*Fresh Map after Continue; introduction is visible and HUD has reset to 100/100 HP and 50 Gold. Absence of repeated narration is tester-reported.*
+
 **Owner:** Joel Zhan (@Joel9368), Team 2<br>
 **Sprint:** 4<br>
 **Task:** [#448](https://github.com/UQcsse3200/2026-studio-3/issues/448), under [#439](https://github.com/UQcsse3200/2026-studio-3/issues/439)<br>
