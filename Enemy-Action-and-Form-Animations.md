@@ -110,6 +110,8 @@ All tools are single-file Java under `assets/enemies/tools/` (run with `java <To
 
 1. **Source:** the new poses are transparent PNGs in `assets/enemies/<enemy>/source/`
    (`defend.png`, `cast.png`, `idle_taunt.png`).
+   These source poses were generated with an AI image tool (Doubao / Jimeng) from prompts I wrote,
+   with each enemy's existing sprite as the reference, and were only used after the steps below.
 2. **Place:** `PlaceFrame.java` scales the pose into a 512 frame lined up with `idle_0`, feet on the
    ground line. The Tomb Guardian poses are matched by eye-to-feet distance so the body size doesn't jump.
 3. **Pixelate:** `Pixelate.java --palette <idle_0>,<attack_0>` reuses the colours of the enemy's
@@ -140,3 +142,12 @@ expected results and evidence are in the
   the silence is removed; other statuses, defeated Bosses and other enemies are unaffected.
 - Manual: in a battle, press `F1` and use `forceintent <slot> defend|taunt|silence` or
   `setenemyhp <slot> <hp>` to make an enemy act straight away (see the test plan for each case).
+
+## AI use
+
+- The source images for the four `defend` poses and the Tomb Guardian's `cast` and `idle_taunt`
+  poses were generated with Doubao / Jimeng from my prompts. The original enemy frames, the Riven
+  Knight's enraged form, all hurt frames and the Boss silence form were made from existing frames.
+- The Java art tools, the `EnemyFactory` and `BattleController` changes and their tests were written
+  with help from Claude Code, then reviewed, explained and tested before merging.
+- Both are declared in the Sprint 4 achievement form.
