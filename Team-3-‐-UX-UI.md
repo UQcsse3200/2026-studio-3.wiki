@@ -70,7 +70,7 @@ It also has a method to retrieve the current `backgroundId`.
 
 This function is dependent on the current node that player is on in the map. That is how the background changes from level to level. This backgroundId is passed to `BattleGameArea` via `BattleScreen`, and `BattleGameArea` passes it to `ForestGameArea` where the id the evaluated and the background is rendered. 
 
-Here is the UML diagram of the interactions between the classes for further clarification:
+Here is the Sequence diagram of the interactions between the classes for further clarification:
 
 ```mermaid
 sequenceDiagram
